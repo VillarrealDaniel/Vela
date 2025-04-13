@@ -34,6 +34,8 @@ if 'notification_thread' not in st.session_state:
     st.session_state.notification_thread = None
 if 'notification_active' not in st.session_state:
     st.session_state.notification_active = False
+if 'notifications' not in st.session_state:
+    st.session_state.notifications = []
 if 'user_preferences' not in st.session_state:
     st.session_state.user_preferences = load_user_preferences()
 if 'stress_history' not in st.session_state:
