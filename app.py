@@ -21,56 +21,88 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Initialize session state variables if they don't exist
-if 'user_token' not in st.session_state:
-    st.session_state.user_token = None
-if 'last_refresh' not in st.session_state:
-    st.session_state.last_refresh = None
-if 'current_tab' not in st.session_state:
-    st.session_state.current_tab = "Dashboard"
-if 'stress_level' not in st.session_state:
-    st.session_state.stress_level = None
-if 'notification_thread' not in st.session_state:
-    st.session_state.notification_thread = None
-if 'notification_active' not in st.session_state:
-    st.session_state.notification_active = False
-if 'notifications' not in st.session_state:
-    st.session_state.notifications = []
-if 'user_preferences' not in st.session_state:
-    st.session_state.user_preferences = load_user_preferences()
-if 'stress_history' not in st.session_state:
-    st.session_state.stress_history = []
+# Initialize all session state variables
+def init_session_state():
+    """Initialize all session state variables"""
+    if 'initialized' not in st.session_state:
+        # Core app variables
+        st.session_state.user_token = None
+        st.session_state.last_refresh = None
+        st.session_state.current_tab = "Dashboard"
+        st.session_state.stress_level = None
+        st.session_state.latest_data = None
+        
+        # Notification related
+        st.session_state.notification_thread = None
+        st.session_state.notification_active = False
+        st.session_state.notifications = []
+        st.session_state.notification_history = []
+        
+        # Data storage
+        st.session_state.user_preferences = load_user_preferences()
+        st.session_state.stress_history = []
+        
+        # Mark as initialized
+        st.session_state.initialized = True
+
+# Call initialization function
+init_session_state()
+
+# Function to update stress data (called by button or background)
+def update_stress_data():
+    """Update stress data from OURA Ring"""
+    if st.session_state.user_token:
+        try:
+            oura_api = OuraAPI(st.session_state.user_token)
+            latest_data = oura_api.get_latest_data()
+            
+            if latest_data:
+                # Calculate stress level
+                stress_level = get_stress_level(latest_data)
+                
+                # Update session state
+                st.session_state.stress_level = stress_level
+                st.session_state.latest_data = latest_data
+                st.session_state.last_refresh = datetime.datetime.now()
+                
+                # Check for high stress notification
+                threshold = st.session_state.user_preferences.get('stress_threshold', 7)
+                if stress_level >= threshold and st.session_state.user_preferences.get('notifications_enabled', True):
+                    check_stress_and_notify(stress_level)
+                
+                # Add to history
+                timestamp = datetime.datetime.now()
+                st.session_state.stress_history.append({
+                    'timestamp': timestamp,
+                    'stress_level': stress_level,
+                    'heart_rate': latest_data.get('heart_rate', 0),
+                    'hrv': latest_data.get('hrv', 0),
+                    'respiratory_rate': latest_data.get('respiratory_rate', 0)
+                })
+                
+                # Keep only the last 1000 entries
+                if len(st.session_state.stress_history) > 1000:
+                    st.session_state.stress_history = st.session_state.stress_history[-1000:]
+                
+                return True
+            else:
+                return False
+        except Exception as e:
+            print(f"Error updating stress data: {e}")
+            return False
+    return False
 
 # Background thread for checking stress levels and notifications
 def background_check():
-    while st.session_state.notification_active:
-        if st.session_state.user_token:
-            try:
-                oura_api = OuraAPI(st.session_state.user_token)
-                latest_data = oura_api.get_latest_data()
-                if latest_data:
-                    stress_level = get_stress_level(latest_data)
-                    if stress_level > st.session_state.user_preferences.get('stress_threshold', 7):
-                        check_stress_and_notify(stress_level)
-                    
-                    # Update stress history
-                    timestamp = datetime.datetime.now()
-                    st.session_state.stress_history.append({
-                        'timestamp': timestamp,
-                        'stress_level': stress_level,
-                        'heart_rate': latest_data.get('heart_rate', 0),
-                        'hrv': latest_data.get('hrv', 0),
-                        'respiratory_rate': latest_data.get('respiratory_rate', 0)
-                    })
-                    
-                    # Keep only the last 1000 entries to prevent memory issues
-                    if len(st.session_state.stress_history) > 1000:
-                        st.session_state.stress_history = st.session_state.stress_history[-1000:]
-            except Exception as e:
-                print(f"Error in background thread: {e}")
-                
-        # Check every minute
-        time.sleep(60)
+    """Background thread for checking stress levels and sending notifications"""
+    try:
+        while True:  # Changed from using session state which isn't accessible in threads
+            if 'user_token' in st.session_state and st.session_state.user_token:
+                update_stress_data()
+            # Check every minute
+            time.sleep(60)
+    except Exception as e:
+        print(f"Background thread error: {e}")
 
 # Function to refresh data
 def refresh_data():
@@ -195,13 +227,34 @@ with st.sidebar:
 
 # Main content area
 if st.session_state.user_token:
+    # Add a prominent button to generate stress data at the top of each page
+    col1, col2 = st.columns([3, 1])
+    with col2:
+        if st.button("⚡ Generate Stress Data Now", type="primary"):
+            with st.spinner("Generating your stress data..."):
+                success = update_stress_data()
+                if success:
+                    st.success("Stress data generated successfully!")
+                    time.sleep(1)  # Give user time to see the success message
+                    st.rerun()
+                else:
+                    st.error("Could not generate stress data. Please try again.")
+    
     # Display content based on selected tab
     if st.session_state.current_tab == "Dashboard":
-        display_dashboard(st.session_state.stress_history)
+        with col1:
+            st.title("Teacher Stress Dashboard")
+        
+        # Check if there's any stress data to display
+        if not st.session_state.stress_history:
+            st.info("No stress data available yet. Click the 'Generate Stress Data Now' button to see your dashboard.")
+        else:
+            display_dashboard(st.session_state.stress_history)
         
     elif st.session_state.current_tab == "Self-Regulation":
         # Display stress regulation tools
-        st.title("Self-Regulation Tools")
+        with col1:
+            st.title("Self-Regulation Tools")
         
         if st.session_state.stress_level is not None:
             strategies = get_regulation_strategies(st.session_state.stress_level)
@@ -218,15 +271,16 @@ if st.session_state.user_token:
                 if selected_strategy:
                     display_regulation_tool(selected_category, selected_strategy)
         else:
-            st.info("Refresh your data to get personalized regulation strategies.")
-            if st.button("Refresh Now"):
-                refresh_data()
+            st.info("No stress data available. Click the 'Generate Stress Data Now' button above to see personalized regulation strategies.")
                 
     elif st.session_state.current_tab == "Journal":
+        with col1:
+            st.title("Teacher Reflection Journal")
         display_journal(st.session_state.stress_level)
         
     elif st.session_state.current_tab == "Settings":
-        st.title("Settings")
+        with col1:
+            st.title("Settings")
         
         st.header("Notification Settings")
         notification_threshold = st.slider(

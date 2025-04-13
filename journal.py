@@ -134,7 +134,7 @@ def display_journal(stress_level):
     Args:
         stress_level (int): Current stress level (1-10)
     """
-    st.title("Teacher Reflection Journal")
+    # Title is now handled in the main app
     
     tab1, tab2 = st.tabs(["New Entry", "View Past Entries"])
     
