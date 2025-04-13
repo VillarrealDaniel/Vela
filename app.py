@@ -319,6 +319,70 @@ if st.session_state.user_token:
             value=st.session_state.user_preferences.get('teaching_schedule', '')
         )
         
+        # Calendar Integration Section
+        st.header("Calendar Integration")
+        st.markdown("""
+        Connect your calendar to track stress levels during your scheduled teaching times and receive timely notifications.
+        """)
+        
+        # Calendar selection options
+        calendar_options = ["None", "Apple Calendar (iOS/MacOS)", "Google Calendar", "Canvas LMS Calendar"]
+        selected_calendar = st.selectbox(
+            "Select calendar service to integrate with:",
+            options=calendar_options,
+            index=calendar_options.index(st.session_state.user_preferences.get('calendar_service', 'None'))
+        )
+        
+        # Show appropriate inputs based on selection
+        if selected_calendar == "Apple Calendar (iOS/MacOS)":
+            st.info("To integrate with Apple Calendar, you'll need to authorize this app in your Apple ID settings.")
+            apple_id = st.text_input(
+                "Apple ID email:", 
+                value=st.session_state.user_preferences.get('apple_id', '')
+            )
+            st.markdown("A notification will be sent to your Apple ID to authorize the connection.")
+            
+        elif selected_calendar == "Google Calendar":
+            st.info("To integrate with Google Calendar, you'll need to authorize this app in your Google account.")
+            google_email = st.text_input(
+                "Google email:", 
+                value=st.session_state.user_preferences.get('google_email', '')
+            )
+            st.markdown("A notification will be sent to your Google account to authorize the connection.")
+            
+        elif selected_calendar == "Canvas LMS Calendar":
+            st.info("To integrate with Canvas LMS, you'll need to provide your Canvas API credentials.")
+            canvas_url = st.text_input(
+                "Canvas URL (e.g., https://myschool.instructure.com):", 
+                value=st.session_state.user_preferences.get('canvas_url', '')
+            )
+            canvas_token = st.text_input(
+                "Canvas API Token:", 
+                type="password",
+                value=st.session_state.user_preferences.get('canvas_token', '')
+            )
+            st.markdown("You can generate an API token in your Canvas Account Settings.")
+            
+        # Calendar sync settings
+        if selected_calendar != "None":
+            st.subheader("Calendar Sync Settings")
+            
+            sync_frequency = st.select_slider(
+                "Sync frequency:",
+                options=["Manual", "Hourly", "Every 6 hours", "Daily"],
+                value=st.session_state.user_preferences.get('calendar_sync_frequency', 'Daily')
+            )
+            
+            stress_calendar_entry = st.checkbox(
+                "Add stress level entries to my calendar", 
+                value=st.session_state.user_preferences.get('stress_calendar_entry', False)
+            )
+            
+            teaching_only = st.checkbox(
+                "Only record stress during teaching hours", 
+                value=st.session_state.user_preferences.get('teaching_only_stress', True)
+            )
+        
         # Save settings button
         if st.button("Save Settings"):
             user_preferences = {

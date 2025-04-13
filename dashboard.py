@@ -109,33 +109,51 @@ def display_dashboard(stress_history):
         st.write(f"Last updated: {latest_record['timestamp'].strftime('%Y-%m-%d %H:%M:%S')}")
     
     with col2:
-        # Display recent biometric data
-        st.subheader("Recent Biometrics")
+        # Display biometric data for selected time period
+        st.subheader(f"{time_period} Biometrics")
         
         # Heart rate over time
         if 'heart_rate' in df.columns:
-            # Create line chart for heart rate
+            # Create line chart for heart rate using the filtered dataframe
             hr_fig = px.line(
                 df_filtered, 
                 x='timestamp', 
                 y='heart_rate',
-                title="Heart Rate (BPM)",
+                title=f"Heart Rate (BPM) - {time_period} View",
                 labels={"heart_rate": "BPM", "timestamp": "Time"}
             )
-            hr_fig.update_layout(height=200, margin=dict(l=20, r=20, t=30, b=20))
+            
+            # Customize the appearance
+            hr_fig.update_layout(
+                height=200, 
+                margin=dict(l=20, r=20, t=30, b=20),
+                xaxis=dict(
+                    title="",
+                    tickformat="%b %d" if time_period in ["Weekly", "Monthly"] else "%H:%M" if time_period == "Daily" else "%b %Y"
+                )
+            )
             st.plotly_chart(hr_fig, use_container_width=True)
         
         # HRV over time
         if 'hrv' in df.columns:
-            # Create line chart for HRV
+            # Create line chart for HRV using the filtered dataframe
             hrv_fig = px.line(
                 df_filtered, 
                 x='timestamp', 
                 y='hrv',
-                title="Heart Rate Variability (ms)",
+                title=f"Heart Rate Variability (ms) - {time_period} View",
                 labels={"hrv": "ms", "timestamp": "Time"}
             )
-            hrv_fig.update_layout(height=200, margin=dict(l=20, r=20, t=30, b=20))
+            
+            # Customize the appearance
+            hrv_fig.update_layout(
+                height=200, 
+                margin=dict(l=20, r=20, t=30, b=20),
+                xaxis=dict(
+                    title="",
+                    tickformat="%b %d" if time_period in ["Weekly", "Monthly"] else "%H:%M" if time_period == "Daily" else "%b %Y"
+                )
+            )
             st.plotly_chart(hrv_fig, use_container_width=True)
     
     # Display stress timeline
@@ -146,7 +164,7 @@ def display_dashboard(stress_history):
         df_filtered, 
         x='timestamp', 
         y='stress_level',
-        title="Stress Level Timeline",
+        title=f"Stress Level Timeline - {time_period} View",
         labels={"stress_level": "Stress Level (1-10)", "timestamp": "Time"}
     )
     
@@ -167,7 +185,15 @@ def display_dashboard(stress_history):
         layer="below", line_width=0,
     )
     
-    timeline_fig.update_layout(height=400, margin=dict(l=20, r=20, t=30, b=20))
+    # Customize the appearance for different time periods
+    timeline_fig.update_layout(
+        height=400, 
+        margin=dict(l=20, r=20, t=30, b=20),
+        xaxis=dict(
+            title="",
+            tickformat="%b %d" if time_period in ["Weekly", "Monthly"] else "%H:%M" if time_period == "Daily" else "%b %Y"
+        )
+    )
     st.plotly_chart(timeline_fig, use_container_width=True)
     
     # Display stress pattern analysis
