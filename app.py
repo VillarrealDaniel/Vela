@@ -385,13 +385,35 @@ if st.session_state.user_token:
         
         # Save settings button
         if st.button("Save Settings"):
+            # Initialize calendar-related fields for preferences
+            calendar_prefs = {
+                'calendar_service': selected_calendar,
+            }
+            
+            # Add service-specific settings
+            if selected_calendar == "Apple Calendar (iOS/MacOS)":
+                calendar_prefs['apple_id'] = apple_id
+            elif selected_calendar == "Google Calendar":
+                calendar_prefs['google_email'] = google_email
+            elif selected_calendar == "Canvas LMS Calendar":
+                calendar_prefs['canvas_url'] = canvas_url
+                calendar_prefs['canvas_token'] = canvas_token
+                
+            # Add calendar sync settings if a calendar was selected
+            if selected_calendar != "None":
+                calendar_prefs['calendar_sync_frequency'] = sync_frequency
+                calendar_prefs['stress_calendar_entry'] = stress_calendar_entry
+                calendar_prefs['teaching_only_stress'] = teaching_only
+            
+            # Create the complete user preferences dictionary
             user_preferences = {
                 'stress_threshold': notification_threshold,
                 'notifications_enabled': notification_enabled,
                 'data_collection_interval': data_collection_interval,
                 'name': teacher_name,
                 'school': school_name,
-                'teaching_schedule': teaching_schedule
+                'teaching_schedule': teaching_schedule,
+                **calendar_prefs  # Add all calendar preferences
             }
             
             # Save the preferences
