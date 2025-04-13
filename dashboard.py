@@ -1,0 +1,326 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+import plotly.graph_objects as go
+import plotly.express as px
+from datetime import datetime, timedelta
+from stress_detection import analyze_stress_patterns, get_stress_triggers
+
+def display_dashboard(stress_history):
+    """
+    Display the dashboard with stress metrics and visualizations
+    
+    Args:
+        stress_history (list): List of dictionaries containing stress history
+    """
+    st.title("Teacher Stress Dashboard")
+    
+    if not stress_history:
+        st.info("No stress data available yet. Please connect your OURA Ring and wait for data to be collected.")
+        return
+    
+    # Convert stress history to DataFrame
+    df = pd.DataFrame(stress_history)
+    
+    # Convert timestamps to datetime if they're strings
+    if df['timestamp'].dtype == 'object':
+        df['timestamp'] = pd.to_datetime(df['timestamp'])
+    
+    # Sort by timestamp
+    df = df.sort_values('timestamp')
+    
+    # Get time period for filtering
+    time_period = st.radio(
+        "Select time period:",
+        ["Daily", "Weekly", "Monthly", "Yearly"],
+        horizontal=True
+    )
+    
+    # Filter data based on selected time period
+    current_time = datetime.now()
+    if time_period == "Daily":
+        start_time = current_time - timedelta(days=1)
+        df_filtered = df[df['timestamp'] >= start_time]
+        timeline_title = "Today's Stress Levels"
+    elif time_period == "Weekly":
+        start_time = current_time - timedelta(days=7)
+        df_filtered = df[df['timestamp'] >= start_time]
+        timeline_title = "This Week's Stress Levels"
+    elif time_period == "Monthly":
+        start_time = current_time - timedelta(days=30)
+        df_filtered = df[df['timestamp'] >= start_time]
+        timeline_title = "This Month's Stress Levels"
+    else:  # Yearly
+        start_time = current_time - timedelta(days=365)
+        df_filtered = df[df['timestamp'] >= start_time]
+        timeline_title = "This Year's Stress Levels"
+    
+    # Handle empty filtered data
+    if df_filtered.empty:
+        st.warning(f"No data available for the selected {time_period.lower()} period.")
+        return
+    
+    # Create dashboard layout
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        # Display current stress level summary
+        latest_record = df.iloc[-1]
+        stress_level = latest_record['stress_level']
+        
+        st.subheader("Current Status")
+        
+        # Determine stress level category and color
+        if stress_level <= 3:
+            stress_category = "Low"
+            color = "#76c893"  # Green
+        elif stress_level <= 6:
+            stress_category = "Moderate"
+            color = "#f9c74f"  # Yellow
+        else:
+            stress_category = "High"
+            color = "#e63946"  # Red
+        
+        # Create gauge chart for current stress level
+        fig = go.Figure(go.Indicator(
+            mode="gauge+number",
+            value=stress_level,
+            title={'text': "Stress Level"},
+            gauge={
+                'axis': {'range': [0, 10]},
+                'bar': {'color': color},
+                'steps': [
+                    {'range': [0, 3], 'color': "#76c893"},  # Green
+                    {'range': [3, 7], 'color': "#f9c74f"},  # Yellow
+                    {'range': [7, 10], 'color': "#e63946"}  # Red
+                ],
+                'threshold': {
+                    'line': {'color': "black", 'width': 4},
+                    'thickness': 0.75,
+                    'value': stress_level
+                }
+            }
+        ))
+        
+        fig.update_layout(height=300, margin=dict(l=20, r=20, t=30, b=20))
+        st.plotly_chart(fig, use_container_width=True)
+        
+        st.write(f"Current stress category: **{stress_category}**")
+        st.write(f"Last updated: {latest_record['timestamp'].strftime('%Y-%m-%d %H:%M:%S')}")
+    
+    with col2:
+        # Display recent biometric data
+        st.subheader("Recent Biometrics")
+        
+        # Heart rate over time
+        if 'heart_rate' in df.columns:
+            # Create line chart for heart rate
+            hr_fig = px.line(
+                df_filtered, 
+                x='timestamp', 
+                y='heart_rate',
+                title="Heart Rate (BPM)",
+                labels={"heart_rate": "BPM", "timestamp": "Time"}
+            )
+            hr_fig.update_layout(height=200, margin=dict(l=20, r=20, t=30, b=20))
+            st.plotly_chart(hr_fig, use_container_width=True)
+        
+        # HRV over time
+        if 'hrv' in df.columns:
+            # Create line chart for HRV
+            hrv_fig = px.line(
+                df_filtered, 
+                x='timestamp', 
+                y='hrv',
+                title="Heart Rate Variability (ms)",
+                labels={"hrv": "ms", "timestamp": "Time"}
+            )
+            hrv_fig.update_layout(height=200, margin=dict(l=20, r=20, t=30, b=20))
+            st.plotly_chart(hrv_fig, use_container_width=True)
+    
+    # Display stress timeline
+    st.subheader(timeline_title)
+    
+    # Create stress timeline visualization
+    timeline_fig = px.line(
+        df_filtered, 
+        x='timestamp', 
+        y='stress_level',
+        title="Stress Level Timeline",
+        labels={"stress_level": "Stress Level (1-10)", "timestamp": "Time"}
+    )
+    
+    # Add colored zones for stress levels
+    timeline_fig.add_hrect(
+        y0=0, y1=3, 
+        fillcolor="green", opacity=0.1, 
+        layer="below", line_width=0,
+    )
+    timeline_fig.add_hrect(
+        y0=3, y1=7, 
+        fillcolor="yellow", opacity=0.1, 
+        layer="below", line_width=0,
+    )
+    timeline_fig.add_hrect(
+        y0=7, y1=10, 
+        fillcolor="red", opacity=0.1, 
+        layer="below", line_width=0,
+    )
+    
+    timeline_fig.update_layout(height=400, margin=dict(l=20, r=20, t=30, b=20))
+    st.plotly_chart(timeline_fig, use_container_width=True)
+    
+    # Display stress pattern analysis
+    st.subheader("Stress Pattern Analysis")
+    
+    # Analyze stress patterns
+    pattern_analysis = analyze_stress_patterns(stress_history)
+    
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        st.metric("Average Stress", f"{pattern_analysis['average_stress']}/10")
+    with col2:
+        st.metric("Peak Stress", f"{pattern_analysis['max_stress']}/10")
+    with col3:
+        st.metric("Stress Variability", f"{pattern_analysis['stress_variability']}")
+    
+    # High stress periods
+    st.subheader("High Stress Periods")
+    
+    if pattern_analysis['high_stress_periods']:
+        # Create a dataframe for high stress periods
+        high_stress_df = pd.DataFrame(pattern_analysis['high_stress_periods'])
+        
+        # Convert string timestamps to datetime
+        high_stress_df['start'] = pd.to_datetime(high_stress_df['start'])
+        high_stress_df['end'] = pd.to_datetime(high_stress_df['end'])
+        
+        # Format for display
+        high_stress_df['start_str'] = high_stress_df['start'].dt.strftime('%m/%d %H:%M')
+        high_stress_df['end_str'] = high_stress_df['end'].dt.strftime('%m/%d %H:%M')
+        high_stress_df['period'] = high_stress_df['start_str'] + ' - ' + high_stress_df['end_str']
+        
+        # Create bar chart of high stress periods
+        high_stress_fig = px.bar(
+            high_stress_df,
+            x='duration_minutes',
+            y='period',
+            orientation='h',
+            labels={"duration_minutes": "Duration (minutes)", "period": "Time Period"},
+            color='peak_stress',
+            color_continuous_scale=[(0, "yellow"), (1, "red")],
+            range_color=[7, 10],
+            title="High Stress Episodes"
+        )
+        
+        high_stress_fig.update_layout(height=300, margin=dict(l=20, r=20, t=30, b=20))
+        st.plotly_chart(high_stress_fig, use_container_width=True)
+        
+        # Recovery information
+        if pattern_analysis['typical_recovery_time'] > 0:
+            st.info(f"Typical recovery time from high stress: {pattern_analysis['typical_recovery_time']} minutes")
+    else:
+        st.info("No high stress periods detected in the selected time range.")
+    
+    # Display stress triggers if journal entries are available
+    try:
+        from journal import load_journal_entries
+        journal_entries = load_journal_entries()
+        
+        if journal_entries:
+            st.subheader("Potential Stress Triggers")
+            
+            # Get stress triggers
+            triggers = get_stress_triggers(stress_history, journal_entries)
+            
+            if triggers:
+                # Create dataframe for triggers
+                triggers_df = pd.DataFrame(triggers)
+                
+                # Create bar chart for triggers
+                triggers_fig = px.bar(
+                    triggers_df,
+                    x='frequency',
+                    y='trigger',
+                    orientation='h',
+                    labels={"frequency": "Frequency", "trigger": "Stressor"},
+                    title="Common Stressors from Journal Entries",
+                    color='frequency',
+                    color_continuous_scale=[(0, "blue"), (1, "red")]
+                )
+                
+                triggers_fig.update_layout(height=300, margin=dict(l=20, r=20, t=30, b=20))
+                st.plotly_chart(triggers_fig, use_container_width=True)
+            else:
+                st.info("No clear stress triggers identified yet. Continue journaling to get more insights.")
+    except Exception as e:
+        st.warning("Journal data not available. Continue journaling to see stress trigger analysis.")
+    
+    # Daily stress patterns (time of day analysis)
+    st.subheader("Daily Stress Patterns")
+    
+    # Add hour of day column
+    df_filtered['hour'] = df_filtered['timestamp'].dt.hour
+    
+    # Group by hour and calculate mean stress level
+    hourly_stress = df_filtered.groupby('hour')['stress_level'].mean().reset_index()
+    
+    # Create line chart for hourly stress
+    hourly_fig = px.line(
+        hourly_stress, 
+        x='hour', 
+        y='stress_level',
+        labels={"stress_level": "Avg Stress Level", "hour": "Hour of Day"},
+        title="Average Stress by Hour of Day"
+    )
+    
+    hourly_fig.update_layout(height=350, margin=dict(l=20, r=20, t=30, b=20))
+    hourly_fig.update_xaxes(tickvals=list(range(0, 24, 2)))
+    st.plotly_chart(hourly_fig, use_container_width=True)
+    
+    # Recommendations based on stress patterns
+    st.subheader("Recommendations")
+    
+    avg_stress = pattern_analysis['average_stress']
+    variability = pattern_analysis['stress_variability']
+    
+    if avg_stress >= 7:
+        st.warning("""
+        **Your stress levels are consistently high.**
+        
+        Consider:
+        - Scheduling a meeting with your administrator to discuss workload
+        - Prioritizing tasks and identifying what can be delegated or eliminated
+        - Implementing daily mindfulness practices
+        - Consulting with a healthcare provider about your stress levels
+        """)
+    elif avg_stress >= 4:
+        st.info("""
+        **Your stress levels are moderate.**
+        
+        Consider:
+        - Identifying peak stress times and preparing stress-reduction strategies for those periods
+        - Scheduling short breaks between classes for quick regulation
+        - Practicing mindfulness during your commute or lunch break
+        - Protecting your personal time outside of school
+        """)
+    else:
+        st.success("""
+        **Your stress levels are generally low. Great job!**
+        
+        To maintain this:
+        - Continue your current self-care practices
+        - Be mindful of potential stressors during high-demand periods
+        - Share your successful strategies with colleagues
+        """)
+    
+    if variability >= 3:
+        st.info("""
+        **Your stress levels fluctuate significantly throughout the day.**
+        
+        Consider:
+        - Identifying triggers for stress spikes
+        - Preparing quick regulation strategies for transitions between classes
+        - Creating a consistent routine for high-stress periods
+        """)

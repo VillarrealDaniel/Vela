@@ -1,0 +1,311 @@
+import streamlit as st
+import pandas as pd
+import datetime
+import time
+import threading
+import os
+
+from oura_api import OuraAPI
+from stress_detection import detect_stress, get_stress_level
+from self_regulation import get_regulation_strategies, display_regulation_tool
+from journal import display_journal, save_journal_entry
+from dashboard import display_dashboard
+from notifications import check_stress_and_notify
+from utils import load_user_preferences, save_user_preferences
+
+# Set page config
+st.set_page_config(
+    page_title="Teacher Stress Monitor",
+    page_icon="❤️",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Initialize session state variables if they don't exist
+if 'user_token' not in st.session_state:
+    st.session_state.user_token = None
+if 'last_refresh' not in st.session_state:
+    st.session_state.last_refresh = None
+if 'current_tab' not in st.session_state:
+    st.session_state.current_tab = "Dashboard"
+if 'stress_level' not in st.session_state:
+    st.session_state.stress_level = None
+if 'notification_thread' not in st.session_state:
+    st.session_state.notification_thread = None
+if 'notification_active' not in st.session_state:
+    st.session_state.notification_active = False
+if 'user_preferences' not in st.session_state:
+    st.session_state.user_preferences = load_user_preferences()
+if 'stress_history' not in st.session_state:
+    st.session_state.stress_history = []
+
+# Background thread for checking stress levels and notifications
+def background_check():
+    while st.session_state.notification_active:
+        if st.session_state.user_token:
+            try:
+                oura_api = OuraAPI(st.session_state.user_token)
+                latest_data = oura_api.get_latest_data()
+                if latest_data:
+                    stress_level = get_stress_level(latest_data)
+                    if stress_level > st.session_state.user_preferences.get('stress_threshold', 7):
+                        check_stress_and_notify(stress_level)
+                    
+                    # Update stress history
+                    timestamp = datetime.datetime.now()
+                    st.session_state.stress_history.append({
+                        'timestamp': timestamp,
+                        'stress_level': stress_level,
+                        'heart_rate': latest_data.get('heart_rate', 0),
+                        'hrv': latest_data.get('hrv', 0),
+                        'respiratory_rate': latest_data.get('respiratory_rate', 0)
+                    })
+                    
+                    # Keep only the last 1000 entries to prevent memory issues
+                    if len(st.session_state.stress_history) > 1000:
+                        st.session_state.stress_history = st.session_state.stress_history[-1000:]
+            except Exception as e:
+                print(f"Error in background thread: {e}")
+                
+        # Check every minute
+        time.sleep(60)
+
+# Function to refresh data
+def refresh_data():
+    if st.session_state.user_token:
+        with st.spinner("Refreshing data..."):
+            oura_api = OuraAPI(st.session_state.user_token)
+            latest_data = oura_api.get_latest_data()
+            
+            if latest_data:
+                st.session_state.stress_level = get_stress_level(latest_data)
+                st.session_state.last_refresh = datetime.datetime.now()
+                
+                # Update session state with latest data
+                st.session_state.latest_data = latest_data
+                
+                # Add to history
+                timestamp = datetime.datetime.now()
+                st.session_state.stress_history.append({
+                    'timestamp': timestamp,
+                    'stress_level': st.session_state.stress_level,
+                    'heart_rate': latest_data.get('heart_rate', 0),
+                    'hrv': latest_data.get('hrv', 0),
+                    'respiratory_rate': latest_data.get('respiratory_rate', 0)
+                })
+                
+                # Keep only the last 1000 entries
+                if len(st.session_state.stress_history) > 1000:
+                    st.session_state.stress_history = st.session_state.stress_history[-1000:]
+                    
+                st.success("Data refreshed successfully!")
+            else:
+                st.error("No data available. Please check your connection or OURA Ring.")
+        
+        # Force UI update
+        st.rerun()
+
+# Sidebar for navigation and settings
+with st.sidebar:
+    st.title("Teacher Stress Monitor")
+    st.markdown("---")
+    
+    # OURA Ring Authentication
+    if not st.session_state.user_token:
+        st.header("Authentication")
+        user_token = st.text_input("Enter your OURA Ring API token:", type="password")
+        if st.button("Connect OURA Ring"):
+            if user_token:
+                oura_api = OuraAPI(user_token)
+                try:
+                    # Test the connection
+                    if oura_api.test_connection():
+                        st.session_state.user_token = user_token
+                        st.success("Successfully connected to OURA Ring!")
+                        
+                        # Start notification thread
+                        if not st.session_state.notification_active:
+                            st.session_state.notification_active = True
+                            notification_thread = threading.Thread(target=background_check)
+                            notification_thread.daemon = True
+                            notification_thread.start()
+                            st.session_state.notification_thread = notification_thread
+                        
+                        st.rerun()
+                    else:
+                        st.error("Failed to connect. Please check your token.")
+                except Exception as e:
+                    st.error(f"Error connecting to OURA Ring: {str(e)}")
+            else:
+                st.warning("Please enter your OURA Ring API token.")
+    else:
+        # Show connected status
+        st.success("Connected to OURA Ring")
+        if st.button("Disconnect"):
+            st.session_state.user_token = None
+            st.session_state.notification_active = False
+            st.rerun()
+        
+        # Navigation
+        st.header("Navigation")
+        tabs = ["Dashboard", "Self-Regulation", "Journal", "Settings"]
+        selected_tab = st.radio("Go to:", tabs)
+        
+        if selected_tab != st.session_state.current_tab:
+            st.session_state.current_tab = selected_tab
+            st.rerun()
+        
+        # Manual refresh button
+        if st.button("Refresh Data"):
+            refresh_data()
+        
+        # Show last refresh time
+        if st.session_state.last_refresh:
+            st.write(f"Last refreshed: {st.session_state.last_refresh.strftime('%H:%M:%S')}")
+            
+        # Current stress level indicator
+        if st.session_state.stress_level is not None:
+            st.markdown("---")
+            st.subheader("Current Stress Level")
+            
+            # Display stress level with color coding
+            stress_color = "#76c893"  # Low stress - green
+            if st.session_state.stress_level > 7:
+                stress_color = "#e63946"  # High stress - red
+            elif st.session_state.stress_level > 4:
+                stress_color = "#f9c74f"  # Medium stress - yellow
+                
+            st.markdown(
+                f"""
+                <div style="background-color: {stress_color}; padding: 10px; border-radius: 5px; text-align: center;">
+                    <h1 style="margin:0; color: white;">{st.session_state.stress_level}/10</h1>
+                </div>
+                """, 
+                unsafe_allow_html=True
+            )
+            
+            if st.session_state.stress_level > 7:
+                st.warning("Your stress level is high. Consider taking a break.")
+            elif st.session_state.stress_level > 4:
+                st.info("Your stress level is moderate.")
+            else:
+                st.success("Your stress level is low. Good job!")
+
+# Main content area
+if st.session_state.user_token:
+    # Display content based on selected tab
+    if st.session_state.current_tab == "Dashboard":
+        display_dashboard(st.session_state.stress_history)
+        
+    elif st.session_state.current_tab == "Self-Regulation":
+        # Display stress regulation tools
+        st.title("Self-Regulation Tools")
+        
+        if st.session_state.stress_level is not None:
+            strategies = get_regulation_strategies(st.session_state.stress_level)
+            
+            # Display available strategies
+            st.header("Recommended Strategies")
+            strategy_categories = list(strategies.keys())
+            selected_category = st.selectbox("Select a category:", strategy_categories)
+            
+            if selected_category:
+                strategy_list = strategies[selected_category]
+                selected_strategy = st.selectbox("Choose a strategy:", strategy_list)
+                
+                if selected_strategy:
+                    display_regulation_tool(selected_category, selected_strategy)
+        else:
+            st.info("Refresh your data to get personalized regulation strategies.")
+            if st.button("Refresh Now"):
+                refresh_data()
+                
+    elif st.session_state.current_tab == "Journal":
+        display_journal(st.session_state.stress_level)
+        
+    elif st.session_state.current_tab == "Settings":
+        st.title("Settings")
+        
+        st.header("Notification Settings")
+        notification_threshold = st.slider(
+            "Stress level threshold for notifications (1-10):", 
+            min_value=1, 
+            max_value=10, 
+            value=st.session_state.user_preferences.get('stress_threshold', 7)
+        )
+        
+        notification_enabled = st.checkbox(
+            "Enable stress notifications", 
+            value=st.session_state.user_preferences.get('notifications_enabled', True)
+        )
+        
+        st.header("Data Collection")
+        data_collection_interval = st.slider(
+            "Data collection interval (minutes):", 
+            min_value=1, 
+            max_value=60, 
+            value=st.session_state.user_preferences.get('data_collection_interval', 5)
+        )
+        
+        st.header("Profile Information")
+        teacher_name = st.text_input(
+            "Your name:", 
+            value=st.session_state.user_preferences.get('name', '')
+        )
+        
+        school_name = st.text_input(
+            "School name:", 
+            value=st.session_state.user_preferences.get('school', '')
+        )
+        
+        teaching_schedule = st.text_area(
+            "Teaching schedule (Enter your class times):", 
+            value=st.session_state.user_preferences.get('teaching_schedule', '')
+        )
+        
+        # Save settings button
+        if st.button("Save Settings"):
+            user_preferences = {
+                'stress_threshold': notification_threshold,
+                'notifications_enabled': notification_enabled,
+                'data_collection_interval': data_collection_interval,
+                'name': teacher_name,
+                'school': school_name,
+                'teaching_schedule': teaching_schedule
+            }
+            
+            # Save the preferences
+            save_user_preferences(user_preferences)
+            st.session_state.user_preferences = user_preferences
+            st.success("Settings saved successfully!")
+else:
+    # Display welcome screen if not authenticated
+    st.title("Welcome to the Teacher Stress Monitor")
+    
+    st.markdown("""
+    ## Monitor your stress levels while teaching
+
+    This application connects to your OURA Ring to help you:
+    - Track your stress levels throughout the day
+    - Receive notifications when stress is detected
+    - Access personalized self-regulation strategies
+    - Journal about your experiences
+    - Visualize your biometric data
+    
+    ### Getting Started
+    1. Enter your OURA Ring API token in the sidebar
+    2. Click "Connect OURA Ring"
+    3. Start monitoring your stress levels
+    
+    ### How to get your OURA Ring API token
+    1. Go to [OURA Developer Portal](https://cloud.ouraring.com/personal-access-tokens)
+    2. Sign in with your OURA account
+    3. Create a new Personal Access Token
+    4. Copy and paste the token into the sidebar
+    """)
+    
+    st.info("Please enter your OURA Ring API token in the sidebar to continue.")
+
+# Footer
+st.markdown("---")
+st.markdown("© 2023 Teacher Stress Monitor | Powered by OURA Ring")
