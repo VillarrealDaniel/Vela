@@ -42,6 +42,11 @@ def init_session_state():
         st.session_state.user_preferences = load_user_preferences()
         st.session_state.stress_history = []
         
+        # Historical data and model training
+        st.session_state.historical_data = None
+        st.session_state.stress_baseline = None
+        st.session_state.model_trained = False
+        
         # Mark as initialized
         st.session_state.initialized = True
 
@@ -57,8 +62,16 @@ def update_stress_data():
             latest_data = oura_api.get_latest_data()
             
             if latest_data:
-                # Calculate stress level
-                stress_level = get_stress_level(latest_data)
+                # Calculate stress level with historical data if available
+                historical_data = st.session_state.historical_data if 'historical_data' in st.session_state and st.session_state.historical_data is not None else None
+                baseline = st.session_state.stress_baseline if 'stress_baseline' in st.session_state and st.session_state.stress_baseline is not None else None
+                
+                # Use personalized data if available
+                stress_level = get_stress_level(
+                    latest_data, 
+                    baseline=baseline, 
+                    historical_data=historical_data
+                )
                 
                 # Update session state
                 st.session_state.stress_level = stress_level
@@ -112,7 +125,16 @@ def refresh_data():
             latest_data = oura_api.get_latest_data()
             
             if latest_data:
-                st.session_state.stress_level = get_stress_level(latest_data)
+                # Calculate stress level with historical data if available
+                historical_data = st.session_state.historical_data if 'historical_data' in st.session_state and st.session_state.historical_data is not None else None
+                baseline = st.session_state.stress_baseline if 'stress_baseline' in st.session_state and st.session_state.stress_baseline is not None else None
+                
+                # Use personalized data if available
+                st.session_state.stress_level = get_stress_level(
+                    latest_data, 
+                    baseline=baseline, 
+                    historical_data=historical_data
+                )
                 st.session_state.last_refresh = datetime.datetime.now()
                 
                 # Update session state with latest data
@@ -382,6 +404,71 @@ if st.session_state.user_token:
                 "Only record stress during teaching hours", 
                 value=st.session_state.user_preferences.get('teaching_only_stress', True)
             )
+        
+        # Add Historical Data Retrieval section
+        st.header("Historical Data Retrieval & Model Training")
+        st.markdown("""
+        Use this section to retrieve your past OURA Ring data and train the stress detection model 
+        to better understand your personal stress patterns.
+        """)
+        
+        historical_col1, historical_col2 = st.columns(2)
+        
+        with historical_col1:
+            historical_days = st.slider(
+                "Number of days of historical data to retrieve:",
+                min_value=7,
+                max_value=365,
+                value=90,
+                step=1,
+                help="Choose how many days of past data to retrieve from your OURA Ring"
+            )
+        
+        with historical_col2:
+            include_tags = st.checkbox(
+                "Include tags and notes from OURA app", 
+                value=True,
+                help="Include any tags or notes you've added in the OURA app to help train the stress model"
+            )
+        
+        if st.button("Retrieve Historical Data & Train Stress Model"):
+            with st.spinner("Retrieving your historical data from OURA Ring..."):
+                try:
+                    # Get historical data for the specified number of days
+                    st.session_state.oura.get_historical_data(days=historical_days)
+                    
+                    # Get daily summaries based on the historical data
+                    historical_summaries = st.session_state.oura.get_daily_summaries(days=historical_days)
+                    
+                    if not historical_summaries.empty:
+                        st.session_state.historical_data = historical_summaries
+                        st.success(f"Successfully retrieved data for {len(historical_summaries)} days!")
+                        
+                        # Calculate and display some statistics about the retrieved data
+                        if "stress_score" in historical_summaries.columns:
+                            avg_stress = historical_summaries["stress_score"].mean()
+                            max_stress = historical_summaries["stress_score"].max()
+                            
+                            st.info(f"Average historical stress level: {avg_stress:.1f}/10")
+                            st.info(f"Maximum historical stress level: {max_stress:.1f}/10")
+                            
+                            # Store average and baseline values in session state for future reference
+                            st.session_state.stress_baseline = avg_stress
+                            
+                            # Analyze patterns
+                            if "date" in historical_summaries.columns:
+                                historical_summaries["weekday"] = historical_summaries["date"].dt.day_name()
+                                weekday_stress = historical_summaries.groupby("weekday")["stress_score"].mean()
+                                
+                                highest_stress_day = weekday_stress.idxmax()
+                                highest_stress_value = weekday_stress.max()
+                                
+                                st.info(f"Your typically most stressful day is: {highest_stress_day} ({highest_stress_value:.1f}/10)")
+                    else:
+                        st.warning("No historical data was found. Please check your OURA Ring connection.")
+                except Exception as e:
+                    st.error(f"Error retrieving historical data: {str(e)}")
+                    st.info("Please make sure your OURA Ring API token is valid and you have data available.")
         
         # Save settings button
         if st.button("Save Settings"):
