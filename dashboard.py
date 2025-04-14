@@ -43,6 +43,10 @@ def display_dashboard(stress_history):
     # Print current date (debugging)
     st.write(f"Current date: {current_time.strftime('%Y-%m-%d')}")
     
+    # Make timestamp column timezone-naive for comparison
+    # This solves timezone comparison issues
+    df['timestamp'] = df['timestamp'].dt.tz_localize(None)
+    
     # Determine the time window based on selection
     if time_period == "Daily":
         # Use just the current day, starting at midnight
@@ -53,6 +57,8 @@ def display_dashboard(stress_history):
     elif time_period == "Weekly":
         # Get start of week (previous Sunday or 6 days ago)
         start_time = current_time - timedelta(days=7)
+        # Convert to naive datetime for comparison
+        start_time = start_time.replace(tzinfo=None)
         df_filtered = df[df['timestamp'] >= start_time]
         timeline_title = "This Week's Stress Levels"
     elif time_period == "Monthly":
@@ -61,7 +67,12 @@ def display_dashboard(stress_history):
         
         # If we have limited data for this month, go back to previous month
         one_month_ago = current_time - timedelta(days=30)
-        if len(df[df['timestamp'] >= month_start]) < 3:
+        # Convert to naive datetime for comparison
+        one_month_ago = one_month_ago.replace(tzinfo=None)
+        
+        # Check if we have enough data in current month
+        month_data = df[df['timestamp'] >= month_start]
+        if len(month_data) < 3:
             start_time = one_month_ago
         else:
             start_time = month_start
@@ -73,8 +84,11 @@ def display_dashboard(stress_history):
         year_start = datetime(current_time.year, 1, 1)
         
         # If we have limited data for this year, use rolling 365 days
-        if len(df[df['timestamp'] >= year_start]) < 10:
+        year_data = df[df['timestamp'] >= year_start]
+        if len(year_data) < 10:
             start_time = current_time - timedelta(days=365)
+            # Convert to naive datetime for comparison
+            start_time = start_time.replace(tzinfo=None)
         else:
             start_time = year_start
             
