@@ -343,37 +343,78 @@ def display_dashboard(stress_history):
     # Recommendations based on stress patterns
     st.subheader("Recommendations")
     
-    avg_stress = pattern_analysis['average_stress']
+    # Use both the current stress level and average stress level
+    # This ensures recommendations are more consistent with what the user sees
+    current_stress = stress_level  # From the gauge display
+    avg_stress = pattern_analysis['average_stress']  # From historical analysis
     variability = pattern_analysis['stress_variability']
+    
+    # Print for debugging
+    print(f"Current stress: {current_stress}, Average stress: {avg_stress}")
+    
+    # Use the current stress level for immediate recommendations
+    # since this is what the user sees most prominently
+    if current_stress > 7:
+        st.warning("""
+        **Your current stress level is high.**
+        
+        Consider immediate actions:
+        - Take a short break and practice deep breathing
+        - Identify what is causing your current stress spike
+        - Use one of the self-regulation tools in the app
+        - Consider canceling non-essential meetings/tasks today
+        """)
+    elif current_stress > 4:
+        st.info("""
+        **Your current stress level is moderate.**
+        
+        Consider:
+        - Take a moment to check in with yourself
+        - Practice a quick breathing exercise between classes
+        - Stay hydrated and maintain regular breaks
+        - Use the journaling tool to reflect on current stressors
+        """)
+    else:
+        st.success("""
+        **Your current stress level is low. Great job!**
+        
+        To maintain this:
+        - Continue your current self-care practices
+        - Notice what is working well for you today
+        - Consider journaling about effective stress management strategies
+        """)
+    
+    # Also provide insights based on average stress trends
+    st.subheader("Longer-term Insights")
     
     if avg_stress >= 7:
         st.warning("""
-        **Your stress levels are consistently high.**
+        **Your average stress levels have been high.**
         
-        Consider:
+        Consider longer-term strategies:
         - Scheduling a meeting with your administrator to discuss workload
         - Prioritizing tasks and identifying what can be delegated or eliminated
-        - Implementing daily mindfulness practices
+        - Implementing daily mindfulness practices into your routine
         - Consulting with a healthcare provider about your stress levels
         """)
     elif avg_stress >= 4:
         st.info("""
-        **Your stress levels are moderate.**
+        **Your average stress levels have been moderate.**
         
-        Consider:
-        - Identifying peak stress times and preparing stress-reduction strategies for those periods
+        Consider sustainable strategies:
+        - Identifying peak stress times and preparing for those periods
         - Scheduling short breaks between classes for quick regulation
         - Practicing mindfulness during your commute or lunch break
         - Protecting your personal time outside of school
         """)
     else:
         st.success("""
-        **Your stress levels are generally low. Great job!**
+        **Your average stress levels have been generally low.**
         
-        To maintain this:
-        - Continue your current self-care practices
+        To maintain this pattern:
+        - Continue your consistent self-care practices
         - Be mindful of potential stressors during high-demand periods
-        - Share your successful strategies with colleagues
+        - Consider sharing your successful strategies with colleagues
         """)
     
     if variability >= 3:
