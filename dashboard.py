@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
 import plotly.express as px
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from stress_detection import analyze_stress_patterns, get_stress_triggers
 
 def display_dashboard(stress_history):
@@ -37,23 +37,55 @@ def display_dashboard(stress_history):
     )
     
     # Filter data based on selected time period
-    current_time = datetime.now()
+    # Use UTC-4 (EDT) or local time zone to ensure the date is correct
+    current_time = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-4)))
+    
+    # Print current date (debugging)
+    st.write(f"Current date: {current_time.strftime('%Y-%m-%d')}")
+    
+    # Determine the time window based on selection
     if time_period == "Daily":
-        start_time = current_time - timedelta(days=1)
+        # Use just the current day, starting at midnight
+        today_start = datetime(current_time.year, current_time.month, current_time.day, 0, 0, 0)
+        start_time = today_start
         df_filtered = df[df['timestamp'] >= start_time]
         timeline_title = "Today's Stress Levels"
     elif time_period == "Weekly":
+        # Get start of week (previous Sunday or 6 days ago)
         start_time = current_time - timedelta(days=7)
         df_filtered = df[df['timestamp'] >= start_time]
         timeline_title = "This Week's Stress Levels"
     elif time_period == "Monthly":
-        start_time = current_time - timedelta(days=30)
+        # Get data from the first day of current month
+        month_start = datetime(current_time.year, current_time.month, 1)
+        
+        # If we have limited data for this month, go back to previous month
+        one_month_ago = current_time - timedelta(days=30)
+        if len(df[df['timestamp'] >= month_start]) < 3:
+            start_time = one_month_ago
+        else:
+            start_time = month_start
+            
         df_filtered = df[df['timestamp'] >= start_time]
         timeline_title = "This Month's Stress Levels"
     else:  # Yearly
-        start_time = current_time - timedelta(days=365)
+        # Get data from first day of year
+        year_start = datetime(current_time.year, 1, 1)
+        
+        # If we have limited data for this year, use rolling 365 days
+        if len(df[df['timestamp'] >= year_start]) < 10:
+            start_time = current_time - timedelta(days=365)
+        else:
+            start_time = year_start
+            
         df_filtered = df[df['timestamp'] >= start_time]
         timeline_title = "This Year's Stress Levels"
+    
+    # Show the date range in the title
+    if not df_filtered.empty:
+        min_date = df_filtered['timestamp'].min().strftime('%Y-%m-%d')
+        max_date = df_filtered['timestamp'].max().strftime('%Y-%m-%d')
+        timeline_title += f" ({min_date} to {max_date})"
     
     # Handle empty filtered data
     if df_filtered.empty:
@@ -80,6 +112,9 @@ def display_dashboard(stress_history):
         else:
             stress_category = "High"
             color = "#e63946"  # Red
+            
+        # Print for debugging
+        print(f"Current stress level: {stress_level}, Category: {stress_category}")
         
         # Create gauge chart for current stress level
         fig = go.Figure(go.Indicator(
