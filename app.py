@@ -49,25 +49,38 @@ def generate_yearly_teacher_data(current_date, latest_data):
     current_month = current_date.month
     current_year = current_date.year
     
-    # First, ensure we have data points for each month of the year
-    for month_back in range(12):
-        # Calculate target month (going backward from current month)
-        target_month = (current_month - month_back) % 12
-        if target_month == 0:
-            target_month = 12
+    # Ensure we don't generate data for future dates
+    today = datetime.datetime.now().date()
+    
+    # Generate data for each month of the past year
+    # Start from a year ago from current date
+    start_date = datetime.datetime(current_year - 1, current_month, 1)
+    
+    # Make sure we have data for all 12 months by iterating through them
+    for m in range(12):
+        # Calculate the target month and year (starting from a year ago)
+        target_date = start_date + datetime.timedelta(days=m*30)  # Roughly a month
+        target_month = target_date.month
+        target_year = target_date.year
+        
+        # How many days to generate per month - more for recent months
+        if m >= 9:  # Last 3 months
+            days_per_month = [1, 5, 10, 15, 20, 25]
+        else:  # Less granular for older data
+            days_per_month = [5, 15, 25]
             
-        # Determine the correct year
-        target_year = current_year
-        if target_month > current_month:
-            target_year -= 1
-            
-        # For each month, create multiple data points
-        days_in_month = [5, 10, 15, 20, 25]
+        # Adjust for month lengths
         if target_month == 2:  # February
-            days_in_month = [5, 10, 15, 20, 25, 28][:5]  # Account for February length
+            max_day = 28
+            if target_year % 4 == 0 and (target_year % 100 != 0 or target_year % 400 == 0):
+                max_day = 29
+            days_per_month = [d for d in days_per_month if d <= max_day]
+        elif target_month in [4, 6, 9, 11]:  # 30-day months
+            days_per_month = [d for d in days_per_month if d <= 30]
             
-        for day in days_in_month:
-            # Generate several data points throughout the day
+        # Generate data for each selected day in this month
+        for day in days_per_month:
+            # For each day, generate data at 4 different times
             for hour in [8, 12, 15, 19]:  # Morning, noon, afternoon, evening
                 # Create timestamp for this data point
                 data_timestamp = datetime.datetime(
@@ -75,6 +88,10 @@ def generate_yearly_teacher_data(current_date, latest_data):
                     random.randint(0, 59), tzinfo=current_date.tzinfo
                 )
                 
+                # Skip if the timestamp is in the future
+                if data_timestamp.date() > today:
+                    continue
+                    
                 # Base stress level for this month
                 base_stress = month_stress_patterns.get(target_month, 5.0)
                 
@@ -122,9 +139,14 @@ def generate_yearly_teacher_data(current_date, latest_data):
                 })
     
     # Now fill in additional daily data for the most recent 60 days for more granularity
+    # But don't include future dates
     for i in range(1, 60):
         past_date = current_date - datetime.timedelta(days=i)
         
+        # Skip if the date is in the future
+        if past_date.date() > today:
+            continue
+            
         # Similar calculation as above but for specific days
         base_stress = month_stress_patterns.get(past_date.month, 5.0)
         day_factor = (past_date.day % 5) * 0.2
@@ -143,6 +165,9 @@ def generate_yearly_teacher_data(current_date, latest_data):
             'hrv': max(20, hrv),
             'respiratory_rate': latest_data.get('respiratory_rate', 16)
         })
+    
+    # Sort the data by timestamp
+    historical_data.sort(key=lambda x: x['timestamp'])
     
     return historical_data
 
@@ -296,29 +321,8 @@ def refresh_data():
                     'respiratory_rate': latest_data.get('respiratory_rate', 0)
                 })
                 
-                # If this is the first time or we have less than 365 entries, 
-                # populate with historical data for better visualization
-                if len(st.session_state.stress_history) < 365:
-                    # Generate historical data across the whole year with different patterns
-                    for i in range(1, 365):
-                        # Create past date going back in time
-                        past_date = timestamp - datetime.timedelta(days=i)
-                        
-                        # Generate varied stress levels that change by month for more realistic patterns
-                        month_factor = past_date.month * 0.5  # Different baseline per month
-                        day_factor = past_date.day % 5  # Some variation by day
-                        weekday_factor = past_date.weekday() * 0.3  # Weekend vs weekday variation
-                        
-                        # Combine factors for realistic variation (higher on weekdays, varies by month)
-                        # Scale from 1-10 with seasonality
-                        past_stress = max(1, min(10, 5 + month_factor/3 + day_factor/2 - weekday_factor))
-                        
-                        # Similar pattern for biometrics
-                        hr_base = 70 + (past_date.month * 2)  # HR varies by season
-                        past_hr = hr_base + ((past_date.day % 7) - 3) + (weekday_factor * 2)
-                        
-                        # HRV is typically inversely related to stress
-                        hrv_base = 60 - (past_date.month * 1.5)
+                # Note: We've moved the historical data generation to a dedicated function
+                # that ensures all 12 months of the year are properly represented
                 # If this is the first time or we have less than 365 entries, 
                 # populate with historical data for better visualization
                 if len(st.session_state.stress_history) < 365:

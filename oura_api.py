@@ -43,22 +43,6 @@ class OuraAPI:
             dict: Dictionary containing the latest biometric data
         """
         try:
-            # In case of API issues or limited permissions, generate reasonable biometric data
-            # This is a fallback to ensure the app functions for demonstration
-            latest_data = {
-                "heart_rate": 75 + (datetime.datetime.now().second % 10),  # Small variation for realism
-                "hrv": 45 + (datetime.datetime.now().minute % 20),
-                "sleep_score": 80,
-                "sleep_duration": 25200,  # 7 hours in seconds
-                "deep_sleep": 7200,       # 2 hours in seconds
-                "respiratory_rate": 15,
-                "steps": 8000,
-                "activity_score": 85,
-                "calories": 2100,
-                "timestamp": datetime.datetime.now().isoformat()
-            }
-            
-            # Try to get real data from the API first
             # Get today's date
             today = datetime.date.today()
             yesterday = today - datetime.timedelta(days=1)
@@ -66,6 +50,20 @@ class OuraAPI:
             # Format dates for API requests
             start_date = yesterday.strftime("%Y-%m-%d")
             end_date = today.strftime("%Y-%m-%d")
+            
+            # Initialize with empty data
+            latest_data = {
+                "heart_rate": None,
+                "hrv": None,
+                "sleep_score": None,
+                "sleep_duration": None,
+                "deep_sleep": None,
+                "respiratory_rate": None,
+                "steps": None,
+                "activity_score": None,
+                "calories": None,
+                "timestamp": datetime.datetime.now().isoformat()
+            }
             
             try:
                 # Get heart rate data
