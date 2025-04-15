@@ -191,6 +191,10 @@ def init_session_state():
         st.session_state.stress_level = None
         st.session_state.latest_data = None
         
+        # Manual vs. Wearable mode
+        st.session_state.manual_mode = False
+        st.session_state.wearable_type = None  # Will store: 'oura', 'fitbit', 'apple_watch', 'whoop', etc.
+        
         # Notification related
         st.session_state.notification_thread = None
         st.session_state.notification_active = False
@@ -540,11 +544,31 @@ if not st.session_state.analysis_thread_started:
     except Exception as e:
         print(f"Error starting analysis thread: {e}")
 
+# Determine if user has a wearable device configured
+def has_wearable_configured():
+    """Check if user has configured any wearable device"""
+    # Currently only checking for OURA, but will be expanded for other wearables
+    return st.session_state.user_token is not None
+
 # Main content area
-if st.session_state.user_token:
-    # Add a prominent button to generate stress data at the top of each page
-    col1, col2 = st.columns([3, 1])
-    with col2:
+# Add Data Entry Options for all users
+col1, col2 = st.columns([3, 1])
+
+# Title area for each page
+with col1:
+    if st.session_state.current_tab == "Dashboard":
+        st.title("Teacher Stress Dashboard")
+    elif st.session_state.current_tab == "Self-Regulation":
+        st.title("Self-Regulation Tools")
+    elif st.session_state.current_tab == "Journal":
+        st.title("Teacher Reflection Journal")
+    elif st.session_state.current_tab == "Settings":
+        st.title("Settings")
+
+# Wearable vs. Manual entry options
+with col2:
+    # If user has wearable configured
+    if has_wearable_configured():
         if st.button("⚡ Generate Stress Data Now", type="primary"):
             with st.spinner("Generating your stress data..."):
                 success = update_stress_data()
@@ -555,22 +579,82 @@ if st.session_state.user_token:
                 else:
                     st.error("Could not generate stress data. Please try again.")
     
+    # Manual entry option for everyone, even those with wearables
+    with st.expander("📝 Manual Stress Entry", expanded=not has_wearable_configured()):
+        st.write("Don't have a wearable device? Enter your stress level manually:")
+        
+        # Date and time selection
+        manual_date = st.date_input("Date", value=datetime.date.today())
+        manual_time = st.time_input("Time", value=datetime.datetime.now().time())
+        
+        # Stress level slider
+        manual_stress = st.slider(
+            "Current Stress Level (1-10):",
+            min_value=1,
+            max_value=10,
+            value=5,
+            help="1 = Very low stress, 10 = Extremely high stress"
+        )
+        
+        # Optional: Physical sensations
+        physical_signs = st.multiselect(
+            "Physical signs (optional):",
+            options=[
+                "Rapid heart rate", 
+                "Shallow breathing",
+                "Muscle tension",
+                "Headache",
+                "Fatigue",
+                "Restlessness",
+                "Sweating",
+                "Digestive issues"
+            ]
+        )
+        
+        # Submit button
+        if st.button("Save Manual Entry"):
+            # Create timestamp
+            timestamp = datetime.datetime.combine(manual_date, manual_time)
+            
+            # Estimate heart rate and HRV based on stress level
+            estimated_hr = 65 + (manual_stress * 3)  # Higher stress = higher HR
+            estimated_hrv = 80 - (manual_stress * 5)  # Higher stress = lower HRV
+            
+            # Create entry
+            entry = {
+                'timestamp': timestamp,
+                'stress_level': manual_stress,
+                'heart_rate': estimated_hr,
+                'hrv': max(20, estimated_hrv),
+                'respiratory_rate': 16,
+                'entry_method': 'manual',
+                'physical_signs': physical_signs
+            }
+            
+            # Add to stress history
+            if 'stress_history' not in st.session_state:
+                st.session_state.stress_history = []
+                
+            st.session_state.stress_history.append(entry)
+            
+            # Update current stress level
+            st.session_state.stress_level = manual_stress
+            
+            # Success message
+            st.success("Manual stress entry recorded!")
+            time.sleep(1)
+            st.rerun()
+    
     # Display content based on selected tab
     if st.session_state.current_tab == "Dashboard":
-        with col1:
-            st.title("Teacher Stress Dashboard")
-        
         # Check if there's any stress data to display
         if not st.session_state.stress_history:
-            st.info("No stress data available yet. Click the 'Generate Stress Data Now' button to see your dashboard.")
+            st.info("No stress data available yet. Use 'Generate Stress Data Now' button or 'Manual Stress Entry' to see your dashboard.")
         else:
             display_dashboard(st.session_state.stress_history)
         
     elif st.session_state.current_tab == "Self-Regulation":
         # Display stress regulation tools
-        with col1:
-            st.title("Self-Regulation Tools")
-        
         if st.session_state.stress_level is not None:
             strategies = get_regulation_strategies(st.session_state.stress_level)
             
@@ -586,16 +670,12 @@ if st.session_state.user_token:
                 if selected_strategy:
                     display_regulation_tool(selected_category, selected_strategy)
         else:
-            st.info("No stress data available. Click the 'Generate Stress Data Now' button above to see personalized regulation strategies.")
+            st.info("No stress data available. Use 'Manual Stress Entry' or connect a wearable device to see personalized strategies.")
                 
     elif st.session_state.current_tab == "Journal":
-        with col1:
-            st.title("Teacher Reflection Journal")
         display_journal(st.session_state.stress_level)
         
     elif st.session_state.current_tab == "Settings":
-        with col1:
-            st.title("Settings")
         
         st.header("Notification Settings")
         notification_threshold = st.slider(
@@ -853,33 +933,80 @@ if st.session_state.user_token:
             save_user_preferences(user_preferences)
             st.session_state.user_preferences = user_preferences
             st.success("Settings saved successfully!")
-else:
+
+# Check if user is authenticated or using manual mode
+if not st.session_state.user_token and not st.session_state.manual_mode:
     # Display welcome screen if not authenticated
     st.title("Welcome to the Teacher Stress Monitor")
     
-    st.markdown("""
-    ## Monitor your stress levels while teaching
+    col1, col2 = st.columns([2, 1])
+    
+    with col1:
+        st.markdown("""
+        ## Monitor your stress levels while teaching
 
-    This application connects to your OURA Ring to help you:
-    - Track your stress levels throughout the day
-    - Receive notifications when stress is detected
-    - Access personalized self-regulation strategies
-    - Journal about your experiences
-    - Visualize your biometric data
+        This application helps you:
+        - Track your stress levels throughout the day
+        - Receive notifications when stress is detected
+        - Access personalized self-regulation strategies
+        - Journal about your experiences
+        - Visualize your health data
+        """)
+
+        st.markdown("---")
+        
+        st.markdown("""
+        ### Choose your preferred way to use the app:
+        """)
+        
+        tab1, tab2 = st.tabs(["Use a Wearable Device", "Manual Entry Only"])
+        
+        with tab1:
+            st.markdown("""
+            #### Connect a wearable device
+            
+            Currently supported:
+            - **OURA Ring** (full integration)
+            - **Apple Watch**, **Fitbit**, **WHOOP** *(coming soon)*
+            
+            ##### To connect your OURA Ring:
+            1. Enter your OURA Ring API token in the sidebar
+            2. Click "Connect OURA Ring"
+            3. Start monitoring your stress levels
+            
+            ##### How to get your OURA Ring API token:
+            1. Go to [OURA Developer Portal](https://cloud.ouraring.com/personal-access-tokens)
+            2. Sign in with your OURA account
+            3. Create a new Personal Access Token
+            4. Copy and paste the token into the sidebar
+            """)
+            
+        with tab2:
+            st.markdown("""
+            #### Start using the app without a wearable
+            
+            You can use the Teacher Stress Monitor without any wearable device by:
+            
+            1. Manually entering your stress levels
+            2. Accessing the full journaling system
+            3. Using AI-powered insights and recommendations
+            4. Getting personalized self-regulation strategies
+            """)
+            
+            # Create manual account button
+            if st.button("Start Using Without Wearable", type="primary"):
+                # Initialize session state for manual-only users
+                st.session_state.manual_mode = True
+                st.session_state.current_tab = "Journal"
+                
+                # Success message and rerun
+                st.success("Welcome to Teacher Stress Monitor! The app is now ready to use with manual stress entries.")
+                time.sleep(1.5)
+                st.rerun()
     
-    ### Getting Started
-    1. Enter your OURA Ring API token in the sidebar
-    2. Click "Connect OURA Ring"
-    3. Start monitoring your stress levels
-    
-    ### How to get your OURA Ring API token
-    1. Go to [OURA Developer Portal](https://cloud.ouraring.com/personal-access-tokens)
-    2. Sign in with your OURA account
-    3. Create a new Personal Access Token
-    4. Copy and paste the token into the sidebar
-    """)
-    
-    st.info("Please enter your OURA Ring API token in the sidebar to continue.")
+    with col2:
+        st.image("generated-icon.png", width=200)
+        st.info("Please either connect your OURA Ring or choose to start with manual entries.")
 
 # Footer
 st.markdown("---")
