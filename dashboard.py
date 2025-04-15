@@ -292,9 +292,9 @@ def display_dashboard(stress_history):
         high_stress_df['start'] = pd.to_datetime(high_stress_df['start'])
         high_stress_df['end'] = pd.to_datetime(high_stress_df['end'])
         
-        # Format for display
-        high_stress_df['start_str'] = high_stress_df['start'].dt.strftime('%m/%d %H:%M')
-        high_stress_df['end_str'] = high_stress_df['end'].dt.strftime('%m/%d %H:%M')
+        # Format for display with year included
+        high_stress_df['start_str'] = high_stress_df['start'].dt.strftime('%Y-%m-%d %H:%M')
+        high_stress_df['end_str'] = high_stress_df['end'].dt.strftime('%Y-%m-%d %H:%M')
         high_stress_df['period'] = high_stress_df['start_str'] + ' - ' + high_stress_df['end_str']
         
         # Convert minutes to hours and minutes format for display

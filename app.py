@@ -55,6 +55,7 @@ def generate_yearly_teacher_data(current_date, latest_data):
     # Generate data for each month of the past year
     # Start from a year ago from current date
     start_date = datetime.datetime(current_year - 1, current_month, 1)
+    end_date = current_date.replace(hour=23, minute=59, second=59)  # End at the current date
     
     # Make sure we have data for all 12 months by iterating through them
     for m in range(12):
@@ -88,8 +89,8 @@ def generate_yearly_teacher_data(current_date, latest_data):
                     random.randint(0, 59), tzinfo=current_date.tzinfo
                 )
                 
-                # Skip if the timestamp is in the future
-                if data_timestamp.date() > today:
+                # Skip if the timestamp is in the future or beyond our end_date
+                if data_timestamp > end_date or data_timestamp.date() > today:
                     continue
                     
                 # Base stress level for this month
@@ -143,8 +144,8 @@ def generate_yearly_teacher_data(current_date, latest_data):
     for i in range(1, 60):
         past_date = current_date - datetime.timedelta(days=i)
         
-        # Skip if the date is in the future
-        if past_date.date() > today:
+        # Skip if the date is in the future or beyond end_date
+        if past_date > end_date or past_date.date() > today:
             continue
             
         # Similar calculation as above but for specific days
