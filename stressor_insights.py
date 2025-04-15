@@ -1,0 +1,170 @@
+"""
+Stressor insights module for visualizing and interacting with AI-identified stressors.
+This module connects the AI analysis with the Streamlit UI.
+"""
+
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+import datetime
+from typing import List, Dict, Any, Optional
+
+from ai_analysis import (
+    get_stressor_insights, 
+    get_personalized_recommendations,
+    mark_recommendation_applied
+)
+
+def display_stressor_insights(stress_history, journal_entries):
+    """
+    Display insights about identified stressors
+    
+    Args:
+        stress_history (list): List of stress history entries
+        journal_entries (list): List of journal entries
+    """
+    st.subheader("AI-Identified Stress Patterns")
+    
+    if not journal_entries:
+        st.info("Create journal entries to get personalized insights about your stress patterns.")
+        return
+    
+    # Get insights about stressors
+    insights = get_stressor_insights(stress_history, journal_entries)
+    
+    # Display last analyzed time if available
+    if insights.get("last_analyzed"):
+        last_analyzed = datetime.datetime.fromisoformat(insights["last_analyzed"])
+        st.caption(f"Last analyzed: {last_analyzed.strftime('%Y-%m-%d %H:%M')}")
+    
+    # If no insights, show message
+    if not insights.get("insights"):
+        st.info("No significant stressors identified yet. Continue journaling to get more insights.")
+        return
+    
+    # Create DataFrame from insights
+    df_insights = pd.DataFrame(insights["insights"])
+    
+    # Create a stressor impact score for visualization (impact × frequency)
+    df_insights["impact_score"] = df_insights["stress_impact"] * df_insights["frequency"]
+    
+    # Display top stressors in a bar chart
+    impact_fig = px.bar(
+        df_insights,
+        y="name",
+        x="impact_score",
+        color="category",
+        color_discrete_map={
+            "student": "#1C7293",
+            "colleague": "#F19C79",
+            "administrative": "#A97C73",
+            "personal": "#8A817C",
+            "other": "#B4E3D4"
+        },
+        labels={"name": "Stressor", "impact_score": "Impact Score", "category": "Category"},
+        title="Top Stressors by Impact",
+        orientation='h'
+    )
+    
+    impact_fig.update_layout(
+        height=300,
+        margin=dict(l=20, r=20, t=30, b=20),
+        xaxis_title="Impact Score (Stress Impact × Frequency)"
+    )
+    
+    st.plotly_chart(impact_fig, use_container_width=True)
+    
+    # Create horizontal tabs for different stressor categories
+    categories = df_insights["category"].unique().tolist()
+    if len(categories) > 1:
+        cat_tabs = st.tabs(categories)
+        
+        for i, category in enumerate(categories):
+            with cat_tabs[i]:
+                # Filter insights by category
+                cat_insights = df_insights[df_insights["category"] == category]
+                
+                # Display stressors in this category
+                for _, row in cat_insights.iterrows():
+                    with st.expander(f"{row['name']} (Impact: {row['stress_impact']:.1f}/10)"):
+                        st.write(f"**Category:** {row['category']}")
+                        st.write(f"**Frequency:** Identified {row['frequency']} times")
+                        st.write(f"**Related Keywords:** {', '.join(row['keywords'])}")
+    else:
+        # Just display all stressors if only one category
+        for _, row in df_insights.iterrows():
+            with st.expander(f"{row['name']} (Impact: {row['stress_impact']:.1f}/10)"):
+                st.write(f"**Category:** {row['category']}")
+                st.write(f"**Frequency:** Identified {row['frequency']} times")
+                st.write(f"**Related Keywords:** {', '.join(row['keywords'])}")
+
+def display_personalized_recommendations(stress_level, journal_entries=None):
+    """
+    Display personalized recommendations based on identified stressors
+    
+    Args:
+        stress_level (float): Current stress level
+        journal_entries (list, optional): List of journal entries
+    """
+    st.subheader("Personalized Recommendations")
+    
+    if stress_level is None:
+        st.info("Connect your OURA Ring to get personalized recommendations based on your stress level.")
+        return
+    
+    # Get personalized recommendations
+    recommendations = get_personalized_recommendations(stress_level, journal_entries)
+    
+    if not recommendations:
+        st.info("No personalized recommendations available yet. Continue journaling to get more insights.")
+        return
+    
+    # Group recommendations by type
+    rec_types = {
+        "individual": "Individual Interactions",
+        "context": "Context-Specific Strategies",
+        "systemic": "Systemic Approaches"
+    }
+    
+    # Create tabs for different recommendation types
+    rec_tabs = st.tabs(list(rec_types.values()))
+    
+    # Display recommendations by type
+    for i, (rec_type, type_name) in enumerate(rec_types.items()):
+        with rec_tabs[i]:
+            # Filter recommendations by type
+            type_recs = [r for r in recommendations if r.get("type") == rec_type]
+            
+            if not type_recs:
+                st.info(f"No {type_name.lower()} recommendations available yet.")
+                continue
+            
+            # Display each recommendation
+            for rec in type_recs:
+                with st.expander(rec["title"]):
+                    st.write(rec["description"])
+                    
+                    st.divider()
+                    
+                    # Quick implementation in highlighted box
+                    st.markdown(
+                        f"""
+                        <div style="background-color: #e6f2ff; padding: 10px; border-radius: 5px;">
+                            <strong>Quick Implementation:</strong> {rec["quick_implementation"]}
+                        </div>
+                        """, 
+                        unsafe_allow_html=True
+                    )
+                    
+                    st.write(f"**Expected Benefit:** {rec['expected_benefit']}")
+                    
+                    # Mark as applied button with effectiveness rating
+                    if st.button("I've tried this", key=f"applied_{rec['id']}"):
+                        effectiveness = st.slider(
+                            "How effective was this recommendation? (1-10)", 
+                            1, 10, 5,
+                            key=f"effect_{rec['id']}"
+                        )
+                        if mark_recommendation_applied(rec["id"], effectiveness):
+                            st.success("Thank you for your feedback! This helps improve future recommendations.")
+                            st.rerun()

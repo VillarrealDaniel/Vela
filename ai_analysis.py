@@ -1,0 +1,451 @@
+"""
+AI-powered analysis module for journal entries and stress patterns.
+This module leverages OpenAI's GPT models to:
+1. Identify stressors from journal entries
+2. Categorize and tag recurring stressors
+3. Generate personalized recommendations
+"""
+
+import os
+import json
+import datetime
+import openai
+from openai import OpenAI
+from typing import List, Dict, Any, Optional, Tuple
+
+# Initialize OpenAI client
+client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+
+# Define paths for storing analysis results
+STRESSOR_TAGS_PATH = "stressor_tags.json"
+RECOMMENDATIONS_PATH = "recommendations.json"
+
+def load_stressor_tags() -> Dict[str, Any]:
+    """
+    Load existing stressor tags from JSON file
+    
+    Returns:
+        dict: Dictionary of stressor tags and metadata
+    """
+    if os.path.exists(STRESSOR_TAGS_PATH):
+        try:
+            with open(STRESSOR_TAGS_PATH, 'r') as f:
+                return json.load(f)
+        except:
+            return {"tags": {}, "last_updated": None}
+    else:
+        return {"tags": {}, "last_updated": None}
+
+def save_stressor_tags(stressor_tags: Dict[str, Any]) -> None:
+    """
+    Save stressor tags to JSON file
+    
+    Args:
+        stressor_tags (dict): Dictionary of stressor tags and metadata
+    """
+    stressor_tags["last_updated"] = datetime.datetime.now().isoformat()
+    with open(STRESSOR_TAGS_PATH, 'w') as f:
+        json.dump(stressor_tags, f, indent=4)
+
+def load_recommendations() -> Dict[str, Any]:
+    """
+    Load existing recommendations from JSON file
+    
+    Returns:
+        dict: Dictionary of recommendations and metadata
+    """
+    if os.path.exists(RECOMMENDATIONS_PATH):
+        try:
+            with open(RECOMMENDATIONS_PATH, 'r') as f:
+                return json.load(f)
+        except:
+            return {"recommendations": {}, "last_updated": None}
+    else:
+        return {"recommendations": {}, "last_updated": None}
+
+def save_recommendations(recommendations: Dict[str, Any]) -> None:
+    """
+    Save recommendations to JSON file
+    
+    Args:
+        recommendations (dict): Dictionary of recommendations and metadata
+    """
+    recommendations["last_updated"] = datetime.datetime.now().isoformat()
+    with open(RECOMMENDATIONS_PATH, 'w') as f:
+        json.dump(recommendations, f, indent=4)
+
+def analyze_journal_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Analyze journal entries to identify and tag stressors
+    
+    Args:
+        entries (list): List of journal entry dictionaries
+    
+    Returns:
+        dict: Dictionary containing identified stressors and tags
+    """
+    # If no entries, return empty results
+    if not entries:
+        return {"tags": {}, "stressors": []}
+    
+    # Load existing stressor tags
+    stressor_tags = load_stressor_tags()
+    
+    # Prepare entries for analysis
+    recent_entries = sorted(entries, key=lambda x: x.get('timestamp', ''), reverse=True)
+    
+    # Limit to most recent 20 entries for analysis to avoid token limits
+    recent_entries = recent_entries[:20]
+    
+    # Convert entries to text for analysis
+    entries_text = ""
+    for entry in recent_entries:
+        timestamp = entry.get('timestamp', '')
+        stress_level = entry.get('stress_level', 0)
+        journal_text = entry.get('journal_text', '')
+        stressors = entry.get('stressors', '')
+        
+        entries_text += f"Date: {timestamp}\n"
+        entries_text += f"Stress Level: {stress_level}/10\n"
+        entries_text += f"Journal Text: {journal_text}\n"
+        entries_text += f"Reported Stressors: {stressors}\n\n"
+    
+    # Structure the prompt for stressor identification
+    prompt = f"""
+    Analyze these teacher journal entries to identify recurring stressors and patterns.
+    Focus especially on interpersonal stressors, workplace dynamics, and teaching-specific challenges.
+    
+    JOURNAL ENTRIES:
+    {entries_text}
+    
+    For each significant stressor you identify, provide:
+    1. A short tag name (e.g., "principal_interactions", "curriculum_changes")
+    2. Category (choose from: student, colleague, administrative, personal)
+    3. Frequency (how often it appears)
+    4. Average stress impact (estimated from context)
+    5. Related keywords and phrases found in entries
+    
+    Return ONLY a valid JSON object with this structure:
+    {{
+        "identified_stressors": [
+            {{
+                "tag": "short_tag_name",
+                "name": "Descriptive Name",
+                "category": "category_name",
+                "frequency": number,
+                "stress_impact": number,
+                "keywords": ["keyword1", "keyword2"]
+            }}
+        ]
+    }}
+    """
+    
+    try:
+        # Call OpenAI API for analysis
+        response = client.chat.completions.create(
+            model="gpt-4o",
+            messages=[
+                {"role": "system", "content": "You are an expert educational psychologist specializing in teacher stress and workplace dynamics."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.1,
+            response_format={"type": "json_object"}
+        )
+        
+        # Extract and parse the response
+        result_text = response.choices[0].message.content
+        result = json.loads(result_text)
+        
+        # Update stressor tags with new information
+        for stressor in result.get("identified_stressors", []):
+            tag = stressor.get("tag")
+            if tag:
+                # If tag exists, update its data
+                if tag in stressor_tags["tags"]:
+                    stressor_tags["tags"][tag]["frequency"] += stressor.get("frequency", 1)
+                    stressor_tags["tags"][tag]["stress_impact"] = (
+                        stressor_tags["tags"][tag]["stress_impact"] + stressor.get("stress_impact", 5)
+                    ) / 2
+                    # Update keywords, avoiding duplicates
+                    for keyword in stressor.get("keywords", []):
+                        if keyword not in stressor_tags["tags"][tag]["keywords"]:
+                            stressor_tags["tags"][tag]["keywords"].append(keyword)
+                # Otherwise create new tag
+                else:
+                    stressor_tags["tags"][tag] = {
+                        "name": stressor.get("name", tag),
+                        "category": stressor.get("category", "other"),
+                        "frequency": stressor.get("frequency", 1),
+                        "stress_impact": stressor.get("stress_impact", 5),
+                        "keywords": stressor.get("keywords", []),
+                        "first_identified": datetime.datetime.now().isoformat()
+                    }
+        
+        # Save updated stressor tags
+        save_stressor_tags(stressor_tags)
+        
+        return {
+            "tags": stressor_tags["tags"],
+            "stressors": result.get("identified_stressors", [])
+        }
+    
+    except Exception as e:
+        print(f"Error analyzing journal entries: {e}")
+        return {"tags": stressor_tags["tags"], "stressors": [], "error": str(e)}
+
+def generate_recommendations(stressor_tags: Dict[str, Any], 
+                           stress_level: float,
+                           recent_entries: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Generate personalized recommendations based on identified stressors
+    
+    Args:
+        stressor_tags (dict): Dictionary of identified stressor tags
+        stress_level (float): Current stress level
+        recent_entries (list): List of recent journal entries
+    
+    Returns:
+        dict: Dictionary containing personalized recommendations
+    """
+    # Load existing recommendations
+    recommendations_data = load_recommendations()
+    
+    # If no stressors, return generic recommendations
+    if not stressor_tags or not stressor_tags.get("tags"):
+        return recommendations_data
+    
+    # Sort stressors by stress impact and frequency
+    sorted_stressors = sorted(
+        stressor_tags["tags"].items(),
+        key=lambda x: (x[1].get("stress_impact", 0) * x[1].get("frequency", 0)),
+        reverse=True
+    )
+    
+    # Take top 3 stressors
+    top_stressors = sorted_stressors[:3]
+    
+    # Prepare stressor info for prompt
+    stressor_info = ""
+    for tag, info in top_stressors:
+        stressor_info += f"Stressor: {info.get('name', tag)}\n"
+        stressor_info += f"Category: {info.get('category', 'other')}\n"
+        stressor_info += f"Stress Impact: {info.get('stress_impact', 0)}/10\n"
+        stressor_info += f"Frequency: Mentioned {info.get('frequency', 0)} times\n"
+        stressor_info += f"Keywords: {', '.join(info.get('keywords', []))}\n\n"
+    
+    # Prepare recent entry info for context
+    recent_entry_text = ""
+    if recent_entries:
+        entry = recent_entries[0]  # Most recent entry
+        recent_entry_text = f"""
+        Most recent journal entry:
+        Date: {entry.get('timestamp', '')}
+        Stress Level: {entry.get('stress_level', 0)}/10
+        Text: {entry.get('journal_text', '')}
+        Reported Stressors: {entry.get('stressors', '')}
+        """
+    
+    # Structure the prompt for recommendation generation
+    prompt = f"""
+    Generate personalized stress management recommendations for a teacher with these top stressors:
+    
+    {stressor_info}
+    
+    Current stress level: {stress_level}/10
+    
+    {recent_entry_text}
+    
+    Provide three types of recommendations:
+    1. Individual interactions: Strategies for dealing with specific people related to these stressors
+    2. Context-based: Techniques for managing these stressors in specific settings
+    3. Systemic approaches: Longer-term solutions to address recurring patterns
+    
+    Return ONLY a valid JSON object with this structure:
+    {{
+        "recommendations": [
+            {{
+                "type": "individual" or "context" or "systemic",
+                "stressor_tag": "tag_name",
+                "title": "Short recommendation title",
+                "description": "Detailed explanation of the recommendation",
+                "quick_implementation": "Brief implementation tip",
+                "expected_benefit": "How this will help"
+            }}
+        ]
+    }}
+    """
+    
+    try:
+        # Call OpenAI API for recommendations
+        response = client.chat.completions.create(
+            model="gpt-4o",
+            messages=[
+                {"role": "system", "content": "You are an expert in teacher stress management, workplace psychology, and educational wellbeing."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.3,
+            response_format={"type": "json_object"}
+        )
+        
+        # Extract and parse the response
+        result_text = response.choices[0].message.content
+        result = json.loads(result_text)
+        
+        # Add new recommendations
+        new_recommendations = result.get("recommendations", [])
+        
+        # Update existing recommendations
+        for recommendation in new_recommendations:
+            # Create a unique ID for the recommendation
+            stressor_tag = recommendation.get("stressor_tag", "general")
+            rec_type = recommendation.get("type", "general")
+            rec_title = recommendation.get("title", "Recommendation")
+            rec_id = f"{stressor_tag}_{rec_type}_{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}"
+            
+            # Add to recommendations
+            recommendations_data["recommendations"][rec_id] = {
+                "stressor_tag": stressor_tag,
+                "type": rec_type,
+                "title": rec_title,
+                "description": recommendation.get("description", ""),
+                "quick_implementation": recommendation.get("quick_implementation", ""),
+                "expected_benefit": recommendation.get("expected_benefit", ""),
+                "generated_at": datetime.datetime.now().isoformat(),
+                "for_stress_level": stress_level,
+                "applied": False,
+                "effectiveness": None
+            }
+        
+        # Save updated recommendations
+        save_recommendations(recommendations_data)
+        
+        return {"recommendations": new_recommendations}
+    
+    except Exception as e:
+        print(f"Error generating recommendations: {e}")
+        return {"recommendations": [], "error": str(e)}
+
+def get_stressor_insights(stress_history, journal_entries, top_n=5):
+    """
+    Get insights about stressors based on stress history and journal entries
+    
+    Args:
+        stress_history (list): List of stress history entries
+        journal_entries (list): List of journal entries
+        top_n (int): Number of top stressors to return
+    
+    Returns:
+        dict: Dictionary containing stressor insights
+    """
+    # Analyze journal entries for stressors
+    analysis_results = analyze_journal_entries(journal_entries)
+    
+    # Load stressor tags
+    stressor_tags = load_stressor_tags()
+    
+    # Generate insights based on stressor tags and stress history
+    sorted_stressors = sorted(
+        stressor_tags["tags"].items(),
+        key=lambda x: (x[1].get("stress_impact", 0) * x[1].get("frequency", 0)),
+        reverse=True
+    )
+    
+    # Get top stressors
+    top_stressors = sorted_stressors[:top_n]
+    
+    # Format insights for display
+    insights = []
+    for tag, info in top_stressors:
+        insights.append({
+            "tag": tag,
+            "name": info.get("name", tag),
+            "category": info.get("category", "other"),
+            "stress_impact": info.get("stress_impact", 0),
+            "frequency": info.get("frequency", 0),
+            "keywords": info.get("keywords", [])
+        })
+    
+    return {
+        "insights": insights,
+        "last_analyzed": stressor_tags.get("last_updated")
+    }
+
+def get_personalized_recommendations(stress_level, journal_entries=None, top_n=3):
+    """
+    Get personalized recommendations based on current stress level and journals
+    
+    Args:
+        stress_level (float): Current stress level
+        journal_entries (list, optional): List of journal entries
+        top_n (int): Number of recommendations to return
+    
+    Returns:
+        list: List of recommendation dictionaries
+    """
+    # Load stressor tags and recommendations
+    stressor_tags = load_stressor_tags()
+    recommendations_data = load_recommendations()
+    
+    # If no journal entries provided, use an empty list
+    if journal_entries is None:
+        journal_entries = []
+    
+    # Get recent entries
+    recent_entries = sorted(journal_entries, 
+                           key=lambda x: x.get('timestamp', ''), 
+                           reverse=True)[:5]
+    
+    # Generate new recommendations if needed
+    if not recommendations_data.get("recommendations") or len(recent_entries) > 0:
+        generate_recommendations({"tags": stressor_tags.get("tags", {})}, 
+                               stress_level, 
+                               recent_entries)
+        # Reload with new recommendations
+        recommendations_data = load_recommendations()
+    
+    # Filter recommendations for relevance to current stress level
+    relevant_recommendations = []
+    for rec_id, rec_info in recommendations_data.get("recommendations", {}).items():
+        # Consider recommendations within 2 points of current stress level
+        if abs(rec_info.get("for_stress_level", 5) - stress_level) <= 2:
+            relevant_recommendations.append({
+                "id": rec_id,
+                "title": rec_info.get("title", ""),
+                "description": rec_info.get("description", ""),
+                "quick_implementation": rec_info.get("quick_implementation", ""),
+                "expected_benefit": rec_info.get("expected_benefit", ""),
+                "type": rec_info.get("type", "general"),
+                "stressor_tag": rec_info.get("stressor_tag", "general")
+            })
+    
+    # Sort by relevance (newer recommendations first)
+    relevant_recommendations.sort(key=lambda x: x.get("id", ""), reverse=True)
+    
+    return relevant_recommendations[:top_n]
+
+def mark_recommendation_applied(rec_id, effectiveness=None):
+    """
+    Mark a recommendation as applied and record its effectiveness
+    
+    Args:
+        rec_id (str): Recommendation ID
+        effectiveness (int, optional): Effectiveness rating (1-10)
+    
+    Returns:
+        bool: True if successful, False otherwise
+    """
+    # Load recommendations
+    recommendations_data = load_recommendations()
+    
+    # Update recommendation if it exists
+    if rec_id in recommendations_data.get("recommendations", {}):
+        recommendations_data["recommendations"][rec_id]["applied"] = True
+        if effectiveness is not None:
+            recommendations_data["recommendations"][rec_id]["effectiveness"] = effectiveness
+        recommendations_data["recommendations"][rec_id]["applied_at"] = datetime.datetime.now().isoformat()
+        
+        # Save updated recommendations
+        save_recommendations(recommendations_data)
+        return True
+    
+    return False

@@ -333,39 +333,51 @@ def display_dashboard(stress_history):
     else:
         st.info("No high stress periods detected in the selected time range.")
     
-    # Display stress triggers if journal entries are available
+    # Display AI-powered stressor insights if journal entries are available
     try:
         from journal import load_journal_entries
+        from stressor_insights import display_stressor_insights, display_personalized_recommendations
+        
         journal_entries = load_journal_entries()
         
         if journal_entries:
-            st.subheader("Potential Stress Triggers")
+            # Display AI-identified stressor insights
+            display_stressor_insights(stress_history, journal_entries)
             
-            # Get stress triggers
-            triggers = get_stress_triggers(stress_history, journal_entries)
+            # Display personalized recommendations based on current stress level
+            display_personalized_recommendations(stress_level, journal_entries)
             
-            if triggers:
-                # Create dataframe for triggers
-                triggers_df = pd.DataFrame(triggers)
+            # Legacy trigger analysis (may remove later)
+            with st.expander("Legacy Stress Trigger Analysis"):
+                st.subheader("Basic Stress Triggers")
                 
-                # Create bar chart for triggers
-                triggers_fig = px.bar(
-                    triggers_df,
-                    x='frequency',
-                    y='trigger',
-                    orientation='h',
-                    labels={"frequency": "Frequency", "trigger": "Stressor"},
-                    title="Common Stressors from Journal Entries",
-                    color='frequency',
-                    color_continuous_scale=[(0, "blue"), (1, "red")]
-                )
+                # Get stress triggers
+                triggers = get_stress_triggers(stress_history, journal_entries)
                 
-                triggers_fig.update_layout(height=300, margin=dict(l=20, r=20, t=30, b=20))
-                st.plotly_chart(triggers_fig, use_container_width=True)
-            else:
-                st.info("No clear stress triggers identified yet. Continue journaling to get more insights.")
+                if triggers:
+                    # Create dataframe for triggers
+                    triggers_df = pd.DataFrame(triggers)
+                    
+                    # Create bar chart for triggers
+                    triggers_fig = px.bar(
+                        triggers_df,
+                        x='frequency',
+                        y='trigger',
+                        orientation='h',
+                        labels={"frequency": "Frequency", "trigger": "Stressor"},
+                        title="Common Stressors from Journal Entries",
+                        color='frequency',
+                        color_continuous_scale=[(0, "blue"), (1, "red")]
+                    )
+                    
+                    triggers_fig.update_layout(height=300, margin=dict(l=20, r=20, t=30, b=20))
+                    st.plotly_chart(triggers_fig, use_container_width=True)
+                else:
+                    st.info("No clear stress triggers identified yet. Continue journaling to get more insights.")
+        else:
+            st.info("No journal entries available. Start journaling to get AI-powered stress insights.")
     except Exception as e:
-        st.warning("Journal data not available. Continue journaling to see stress trigger analysis.")
+        st.warning(f"Error displaying stressor insights: {str(e)}. Continue journaling to see stress analysis.")
     
     # Daily stress patterns (time of day analysis)
     st.subheader("Daily Stress Patterns")

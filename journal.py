@@ -226,28 +226,75 @@ def display_journal(stress_level):
             value=5
         )
         
-        # Submit button
-        if st.button("Save Journal Entry"):
-            if journal_text.strip():
-                # Create entry dictionary
-                entry = {
-                    "timestamp": datetime.datetime.combine(entry_date, entry_time).isoformat(),
-                    "stress_level": stress_level if stress_level is not None else 0,
-                    "journal_text": journal_text,
-                    "stressors": stressors,
-                    "strategies_used": strategies_used,
-                    "strategies_effectiveness": effectiveness
-                }
-                
-                # Save entry
-                save_journal_entry(entry)
-                
-                st.success("Journal entry saved successfully!")
-                
-                # Clear form
-                st.experimental_rerun()
-            else:
-                st.error("Please write something in your journal entry before saving.")
+        # Analyze button
+        analyze_col, submit_col = st.columns(2)
+        
+        with analyze_col:
+            if st.button("Analyze Journal Text"):
+                if journal_text.strip():
+                    try:
+                        # Import here to avoid circular imports
+                        from ai_analysis import analyze_journal_text_sentiment
+                        
+                        with st.spinner("Analyzing journal content..."):
+                            sentiment = analyze_journal_text_sentiment(journal_text, stressors)
+                            
+                            if sentiment and "estimated_stress" in sentiment:
+                                estimated_stress = sentiment["estimated_stress"]
+                                st.info(f"Based on your journal entry, your estimated stress level is {estimated_stress}/10.")
+                                
+                                # Show primary emotions and stressors if available
+                                if "primary_emotions" in sentiment:
+                                    st.write("Primary emotions detected:")
+                                    for emotion in sentiment["primary_emotions"]:
+                                        st.write(f"• {emotion}")
+                                        
+                                if "suggested_stressors" in sentiment and sentiment["suggested_stressors"]:
+                                    suggested_stressors = ", ".join(sentiment["suggested_stressors"])
+                                    st.write(f"Suggested stressors to add: {suggested_stressors}")
+                                    
+                                    # Add button to include suggestions
+                                    if st.button("Add suggested stressors"):
+                                        current = stressors.split(",") if stressors else []
+                                        current = [s.strip() for s in current if s.strip()]
+                                        
+                                        # Add new suggested stressors
+                                        for stressor in sentiment["suggested_stressors"]:
+                                            if stressor not in current:
+                                                current.append(stressor)
+                                        
+                                        # Update stressors field
+                                        stressors = ", ".join(current)
+                            else:
+                                st.warning("Unable to analyze journal sentiment. Please try again.")
+                    except Exception as e:
+                        st.error(f"Error analyzing journal: {str(e)}")
+                else:
+                    st.error("Please write something in your journal entry before analyzing.")
+        
+        with submit_col:
+            # Submit button
+            if st.button("Save Journal Entry"):
+                if journal_text.strip():
+                    # Create entry dictionary
+                    entry = {
+                        "timestamp": datetime.datetime.combine(entry_date, entry_time).isoformat(),
+                        "stress_level": stress_level if stress_level is not None else 0,
+                        "journal_text": journal_text,
+                        "stressors": stressors,
+                        "strategies_used": strategies_used,
+                        "strategies_effectiveness": effectiveness
+                    }
+                    
+                    # Save entry
+                    save_journal_entry(entry)
+                    
+                    st.success("Journal entry saved successfully!")
+                    
+                    # Clear form
+                    st.experimental_rerun()
+                else:
+                    st.error("Please write something in your journal entry before saving.")
     
     with tab2:
         st.write("## Weekly Teaching Reflection")
