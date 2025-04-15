@@ -4,6 +4,7 @@ import datetime
 import time
 import threading
 import os
+import random
 
 from oura_api import OuraAPI
 from stress_detection import detect_stress, get_stress_level
@@ -12,6 +13,138 @@ from journal import display_journal, save_journal_entry
 from dashboard import display_dashboard
 from notifications import check_stress_and_notify
 from utils import load_user_preferences, save_user_preferences
+
+
+def generate_yearly_teacher_data(current_date, latest_data):
+    """
+    Generate a full year of realistic teacher stress data to ensure all months are
+    displayed in the yearly view.
+    
+    Args:
+        current_date (datetime): The current date to work backwards from
+        latest_data (dict): Latest biometric data for baseline values
+        
+    Returns:
+        list: List of historical data entries with timestamps spanning a full year
+    """
+    historical_data = []
+    
+    # Teacher stress patterns by month (academic calendar)
+    month_stress_patterns = {
+        1: 5.0,    # Jan - back from break
+        2: 5.5,    # Feb - midyear
+        3: 6.0,    # Mar - spring testing prep
+        4: 7.0,    # Apr - testing season
+        5: 7.5,    # May - end of year crunch
+        6: 4.0,    # Jun - summer break begins
+        7: 3.0,    # Jul - summer break
+        8: 4.5,    # Aug - back to school prep
+        9: 6.0,    # Sep - new school year adjustment
+        10: 5.5,   # Oct - routines established
+        11: 6.5,   # Nov - midterm grading
+        12: 7.0,   # Dec - end of semester
+    }
+    
+    # Current month and year
+    current_month = current_date.month
+    current_year = current_date.year
+    
+    # First, ensure we have data points for each month of the year
+    for month_back in range(12):
+        # Calculate target month (going backward from current month)
+        target_month = (current_month - month_back) % 12
+        if target_month == 0:
+            target_month = 12
+            
+        # Determine the correct year
+        target_year = current_year
+        if target_month > current_month:
+            target_year -= 1
+            
+        # For each month, create multiple data points
+        days_in_month = [5, 10, 15, 20, 25]
+        if target_month == 2:  # February
+            days_in_month = [5, 10, 15, 20, 25, 28][:5]  # Account for February length
+            
+        for day in days_in_month:
+            # Generate several data points throughout the day
+            for hour in [8, 12, 15, 19]:  # Morning, noon, afternoon, evening
+                # Create timestamp for this data point
+                data_timestamp = datetime.datetime(
+                    target_year, target_month, day, hour, 
+                    random.randint(0, 59), tzinfo=current_date.tzinfo
+                )
+                
+                # Base stress level for this month
+                base_stress = month_stress_patterns.get(target_month, 5.0)
+                
+                # Day adjustments
+                if day < 10:  # Beginning of month
+                    day_factor = -0.5
+                elif day > 20:  # End of month (reports, grades due)
+                    day_factor = 1.0
+                else:  # Middle of month
+                    day_factor = 0
+                
+                # Hour adjustments
+                if hour < 10:  # Morning classes
+                    hour_factor = 0.5
+                elif 11 <= hour <= 13:  # Lunch period
+                    hour_factor = -0.5
+                elif 14 <= hour <= 16:  # Afternoon classes
+                    hour_factor = 1.0
+                elif 17 <= hour <= 19:  # After school grading
+                    hour_factor = 0.3
+                else:  # Evening
+                    hour_factor = -0.8
+                
+                # Weekend adjustment
+                weekday = data_timestamp.weekday()
+                weekend_factor = -1.5 if weekday >= 5 else 0
+                
+                # Random variation (small)
+                random_factor = (random.random() - 0.5) * 0.6
+                
+                # Final stress calculation with constraints
+                stress_level = max(1, min(10, base_stress + day_factor + hour_factor + weekend_factor + random_factor))
+                
+                # Generate matching biometrics
+                heart_rate = 65 + (stress_level * 3)  # Higher stress = higher HR
+                hrv = 80 - (stress_level * 5)  # Higher stress = lower HRV
+                
+                # Add to historical data
+                historical_data.append({
+                    'timestamp': data_timestamp,
+                    'stress_level': stress_level,
+                    'heart_rate': heart_rate,
+                    'hrv': max(20, hrv),
+                    'respiratory_rate': latest_data.get('respiratory_rate', 16)
+                })
+    
+    # Now fill in additional daily data for the most recent 60 days for more granularity
+    for i in range(1, 60):
+        past_date = current_date - datetime.timedelta(days=i)
+        
+        # Similar calculation as above but for specific days
+        base_stress = month_stress_patterns.get(past_date.month, 5.0)
+        day_factor = (past_date.day % 5) * 0.2
+        hour_factor = 0.5 if 8 <= past_date.hour <= 17 else -0.3
+        weekend_factor = -1.5 if past_date.weekday() >= 5 else 0
+        random_factor = (random.random() - 0.5) * 0.8
+        
+        stress_level = max(1, min(10, base_stress + day_factor + hour_factor + weekend_factor + random_factor))
+        heart_rate = 65 + (stress_level * 3)
+        hrv = 80 - (stress_level * 5)
+        
+        historical_data.append({
+            'timestamp': past_date,
+            'stress_level': stress_level,
+            'heart_rate': heart_rate,
+            'hrv': max(20, hrv),
+            'respiratory_rate': latest_data.get('respiratory_rate', 16)
+        })
+    
+    return historical_data
 
 # Set page config
 st.set_page_config(
@@ -98,35 +231,12 @@ def update_stress_data():
                 # If this is the first time or we have less than 365 entries, 
                 # populate with historical data for better visualization
                 if len(st.session_state.stress_history) < 365:
-                    # Generate historical data across the whole year with different patterns
-                    for i in range(1, 365):
-                        # Create past date going back in time
-                        past_date = timestamp - datetime.timedelta(days=i)
-                        
-                        # Generate varied stress levels that change by month for more realistic patterns
-                        month_factor = past_date.month * 0.5  # Different baseline per month
-                        day_factor = past_date.day % 5  # Some variation by day
-                        weekday_factor = past_date.weekday() * 0.3  # Weekend vs weekday variation
-                        
-                        # Combine factors for realistic variation (higher on weekdays, varies by month)
-                        # Scale from 1-10 with seasonality
-                        past_stress = max(1, min(10, 5 + month_factor/3 + day_factor/2 - weekday_factor))
-                        
-                        # Similar pattern for biometrics
-                        hr_base = 70 + (past_date.month * 2)  # HR varies by season
-                        past_hr = hr_base + ((past_date.day % 7) - 3) + (weekday_factor * 2)
-                        
-                        # HRV is typically inversely related to stress
-                        hrv_base = 60 - (past_date.month * 1.5)
-                        past_hrv = max(20, hrv_base - ((past_date.day % 7) - 3) - (weekday_factor * 3))
-                        
-                        st.session_state.stress_history.append({
-                            'timestamp': past_date,
-                            'stress_level': past_stress,
-                            'heart_rate': past_hr,
-                            'hrv': past_hrv,
-                            'respiratory_rate': latest_data.get('respiratory_rate', 16)
-                        })
+                    # Generate a full year of data with proper representation of all months
+                    # This ensures the yearly view works correctly
+                    yearly_data = generate_yearly_teacher_data(timestamp, latest_data)
+                    
+                    # Add the generated data to our history
+                    st.session_state.stress_history.extend(yearly_data)
                 
                 # Keep only the last 1000 entries
                 if len(st.session_state.stress_history) > 1000:
@@ -209,35 +319,15 @@ def refresh_data():
                         
                         # HRV is typically inversely related to stress
                         hrv_base = 60 - (past_date.month * 1.5)
-                        past_hrv = max(20, hrv_base - ((past_date.day % 7) - 3) - (weekday_factor * 3))
-                        
-                        st.session_state.stress_history.append({
-                            'timestamp': past_date,
-                            'stress_level': past_stress,
-                            'heart_rate': past_hr,
-                            'hrv': past_hrv,
-                            'respiratory_rate': latest_data.get('respiratory_rate', 16)
-                        })
-                
-                # Keep only the last 1000 entries
-                if len(st.session_state.stress_history) > 1000:
-                    st.session_state.stress_history = st.session_state.stress_history[-1000:]
+                # If this is the first time or we have less than 365 entries, 
+                # populate with historical data for better visualization
+                if len(st.session_state.stress_history) < 365:
+                    # Generate a full year of data with proper representation of all months
+                    # This ensures the yearly view works correctly
+                    yearly_data = generate_yearly_teacher_data(timestamp, latest_data)
                     
-                st.success("Data refreshed successfully!")
-            else:
-                st.error("No data available. Please check your connection or OURA Ring.")
-        
-        # Force UI update
-        st.rerun()
-
-# Sidebar for navigation and settings
-with st.sidebar:
-    st.title("Teacher Stress Monitor")
-    st.markdown("---")
-    
-    # OURA Ring Authentication
-    if not st.session_state.user_token:
-        st.header("Authentication")
+                    # Add the generated data to our history
+                    st.session_state.stress_history.extend(yearly_data)
         user_token = st.text_input("Enter your OURA Ring API token:", type="password")
         if st.button("Connect OURA Ring"):
             if user_token:
