@@ -37,8 +37,8 @@ def display_dashboard(stress_history):
     )
     
     # Filter data based on selected time period
-    # Use UTC-4 (EDT) or local time zone to ensure the date is correct
-    current_time = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-4)))
+    # Use UTC-7 (Pacific Standard Time) to ensure the date is correct
+    current_time = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-7)))
     
     # Print current date (debugging)
     st.write(f"Current date: {current_time.strftime('%Y-%m-%d')}")
