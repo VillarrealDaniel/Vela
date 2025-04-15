@@ -217,6 +217,27 @@ def display_dashboard(stress_history):
         labels={"stress_level": "Stress Level (1-10)", "timestamp": "Time"}
     )
     
+    # Ensure we have proper data display by setting an explicit time range for x-axis
+    min_date = df_filtered['timestamp'].min()
+    max_date = df_filtered['timestamp'].max()
+    
+    # Ensure there's a meaningful range
+    if time_period == "Daily":
+        # For daily view, set range to be the full 24 hours
+        timeline_fig.update_xaxes(range=[min_date, max_date + pd.Timedelta(hours=1)])
+    elif time_period == "Weekly":
+        # For weekly view, ensure we show the full week
+        timeline_fig.update_xaxes(range=[min_date, max_date + pd.Timedelta(days=1)])
+    elif time_period == "Monthly":
+        # For monthly view, ensure we show the full month
+        timeline_fig.update_xaxes(range=[min_date, max_date + pd.Timedelta(days=2)])
+    else:  # Yearly
+        # For yearly view, ensure we show all 12 months
+        # Create array of all months in the year
+        current_year = datetime.now().year
+        all_months = [datetime(current_year, m, 1) for m in range(1, 13)]
+        timeline_fig.update_xaxes(range=[all_months[0], all_months[-1] + pd.Timedelta(days=31)])
+    
     # Add colored zones for stress levels
     timeline_fig.add_hrect(
         y0=0, y1=3, 
@@ -340,6 +361,15 @@ def display_dashboard(stress_history):
     
     # Group by hour and calculate mean stress level
     hourly_stress = df_filtered.groupby('hour')['stress_level'].mean().reset_index()
+    
+    # If we don't have data for all hours, fill in missing hours
+    all_hours = pd.DataFrame({'hour': range(0, 24)})
+    hourly_stress = pd.merge(all_hours, hourly_stress, on='hour', how='left')
+    hourly_stress['stress_level'].fillna(method='ffill', inplace=True)
+    # Handle case where first hours might be NaN
+    hourly_stress['stress_level'].fillna(method='bfill', inplace=True)
+    # If still NaN (no data at all), fill with middle value
+    hourly_stress['stress_level'].fillna(5.0, inplace=True)
     
     # Create line chart for hourly stress
     hourly_fig = px.line(

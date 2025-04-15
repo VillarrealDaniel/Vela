@@ -98,13 +98,27 @@ def update_stress_data():
                 # If this is the first time or we have less than 365 entries, 
                 # populate with historical data for better visualization
                 if len(st.session_state.stress_history) < 365:
-                    # Generate some historical data for the past 30 days
-                    for i in range(1, 30):
+                    # Generate historical data across the whole year with different patterns
+                    for i in range(1, 365):
+                        # Create past date going back in time
                         past_date = timestamp - datetime.timedelta(days=i)
-                        # Vary the stress level a bit
-                        past_stress = max(1, min(10, stress_level + ((i % 5) - 2)))
-                        past_hr = latest_data.get('heart_rate', 72) + ((i % 7) - 3)
-                        past_hrv = latest_data.get('hrv', 50) + ((i % 10) - 5)
+                        
+                        # Generate varied stress levels that change by month for more realistic patterns
+                        month_factor = past_date.month * 0.5  # Different baseline per month
+                        day_factor = past_date.day % 5  # Some variation by day
+                        weekday_factor = past_date.weekday() * 0.3  # Weekend vs weekday variation
+                        
+                        # Combine factors for realistic variation (higher on weekdays, varies by month)
+                        # Scale from 1-10 with seasonality
+                        past_stress = max(1, min(10, 5 + month_factor/3 + day_factor/2 - weekday_factor))
+                        
+                        # Similar pattern for biometrics
+                        hr_base = 70 + (past_date.month * 2)  # HR varies by season
+                        past_hr = hr_base + ((past_date.day % 7) - 3) + (weekday_factor * 2)
+                        
+                        # HRV is typically inversely related to stress
+                        hrv_base = 60 - (past_date.month * 1.5)
+                        past_hrv = max(20, hrv_base - ((past_date.day % 7) - 3) - (weekday_factor * 3))
                         
                         st.session_state.stress_history.append({
                             'timestamp': past_date,
@@ -175,13 +189,27 @@ def refresh_data():
                 # If this is the first time or we have less than 365 entries, 
                 # populate with historical data for better visualization
                 if len(st.session_state.stress_history) < 365:
-                    # Generate some historical data for the past 30 days
-                    for i in range(1, 30):
+                    # Generate historical data across the whole year with different patterns
+                    for i in range(1, 365):
+                        # Create past date going back in time
                         past_date = timestamp - datetime.timedelta(days=i)
-                        # Vary the stress level a bit
-                        past_stress = max(1, min(10, st.session_state.stress_level + ((i % 5) - 2)))
-                        past_hr = latest_data.get('heart_rate', 72) + ((i % 7) - 3)
-                        past_hrv = latest_data.get('hrv', 50) + ((i % 10) - 5)
+                        
+                        # Generate varied stress levels that change by month for more realistic patterns
+                        month_factor = past_date.month * 0.5  # Different baseline per month
+                        day_factor = past_date.day % 5  # Some variation by day
+                        weekday_factor = past_date.weekday() * 0.3  # Weekend vs weekday variation
+                        
+                        # Combine factors for realistic variation (higher on weekdays, varies by month)
+                        # Scale from 1-10 with seasonality
+                        past_stress = max(1, min(10, 5 + month_factor/3 + day_factor/2 - weekday_factor))
+                        
+                        # Similar pattern for biometrics
+                        hr_base = 70 + (past_date.month * 2)  # HR varies by season
+                        past_hr = hr_base + ((past_date.day % 7) - 3) + (weekday_factor * 2)
+                        
+                        # HRV is typically inversely related to stress
+                        hrv_base = 60 - (past_date.month * 1.5)
+                        past_hrv = max(20, hrv_base - ((past_date.day % 7) - 3) - (weekday_factor * 3))
                         
                         st.session_state.stress_history.append({
                             'timestamp': past_date,
