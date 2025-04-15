@@ -648,139 +648,139 @@ with col2:
             st.success("Manual stress entry recorded!")
             time.sleep(1)
             st.rerun()
+
+# Display content based on selected tab (moved outside the column layout)
+if st.session_state.current_tab == "Dashboard":
+    # Check if there's any stress data to display
+    if not st.session_state.stress_history:
+        st.info("No stress data available yet. Use 'Generate Stress Data Now' button or 'Manual Stress Entry' to see your dashboard.")
+    else:
+        display_dashboard(st.session_state.stress_history)
     
-    # Display content based on selected tab
-    if st.session_state.current_tab == "Dashboard":
-        # Check if there's any stress data to display
-        if not st.session_state.stress_history:
-            st.info("No stress data available yet. Use 'Generate Stress Data Now' button or 'Manual Stress Entry' to see your dashboard.")
-        else:
-            display_dashboard(st.session_state.stress_history)
+elif st.session_state.current_tab == "Self-Regulation":
+    # Display stress regulation tools
+    if st.session_state.stress_level is not None:
+        strategies = get_regulation_strategies(st.session_state.stress_level)
         
-    elif st.session_state.current_tab == "Self-Regulation":
-        # Display stress regulation tools
-        if st.session_state.stress_level is not None:
-            strategies = get_regulation_strategies(st.session_state.stress_level)
+        # Display available strategies
+        st.header("Recommended Strategies")
+        strategy_categories = list(strategies.keys())
+        selected_category = st.selectbox("Select a category:", strategy_categories)
+        
+        if selected_category:
+            strategy_list = strategies[selected_category]
+            selected_strategy = st.selectbox("Choose a strategy:", strategy_list)
             
-            # Display available strategies
-            st.header("Recommended Strategies")
-            strategy_categories = list(strategies.keys())
-            selected_category = st.selectbox("Select a category:", strategy_categories)
-            
-            if selected_category:
-                strategy_list = strategies[selected_category]
-                selected_strategy = st.selectbox("Choose a strategy:", strategy_list)
+            if selected_strategy:
+                display_regulation_tool(selected_category, selected_strategy)
+    else:
+        st.info("No stress data available. Use 'Manual Stress Entry' or connect a wearable device to see personalized strategies.")
                 
-                if selected_strategy:
-                    display_regulation_tool(selected_category, selected_strategy)
-        else:
-            st.info("No stress data available. Use 'Manual Stress Entry' or connect a wearable device to see personalized strategies.")
-                
-    elif st.session_state.current_tab == "Journal":
-        display_journal(st.session_state.stress_level)
+elif st.session_state.current_tab == "Journal":
+    display_journal(st.session_state.stress_level)
+    
+elif st.session_state.current_tab == "Settings":
+    
+    st.header("Notification Settings")
+    notification_threshold = st.slider(
+        "Stress level threshold for notifications (1-10):", 
+        min_value=1, 
+        max_value=10, 
+        value=st.session_state.user_preferences.get('stress_threshold', 7)
+    )
+    
+    notification_enabled = st.checkbox(
+        "Enable stress notifications", 
+        value=st.session_state.user_preferences.get('notifications_enabled', True)
+    )
+    
+    st.header("Data Collection")
+    data_collection_interval = st.slider(
+        "Data collection interval (minutes):", 
+        min_value=1, 
+        max_value=60, 
+        value=st.session_state.user_preferences.get('data_collection_interval', 5)
+    )
+    
+    st.header("Profile Information")
+    teacher_name = st.text_input(
+        "Your name:", 
+        value=st.session_state.user_preferences.get('name', '')
+    )
+    
+    school_name = st.text_input(
+        "School name:", 
+        value=st.session_state.user_preferences.get('school', '')
+    )
+    
+    teaching_schedule = st.text_area(
+        "Teaching schedule (Enter your class times):", 
+        value=st.session_state.user_preferences.get('teaching_schedule', '')
+    )
+    
+    # Calendar Integration Section
+    st.header("Calendar Integration")
+    st.markdown("""
+    Connect your calendar to track stress levels during your scheduled teaching times and receive timely notifications.
+    """)
+    
+    # Calendar selection options
+    calendar_options = ["None", "Apple Calendar (iOS/MacOS)", "Google Calendar", "Canvas LMS Calendar"]
+    selected_calendar = st.selectbox(
+        "Select calendar service to integrate with:",
+        options=calendar_options,
+        index=calendar_options.index(st.session_state.user_preferences.get('calendar_service', 'None'))
+    )
+    
+    # Show appropriate inputs based on selection
+    if selected_calendar == "Apple Calendar (iOS/MacOS)":
+        st.info("To integrate with Apple Calendar, you'll need to authorize this app in your Apple ID settings.")
+        apple_id = st.text_input(
+            "Apple ID email:", 
+            value=st.session_state.user_preferences.get('apple_id', '')
+        )
+        st.markdown("A notification will be sent to your Apple ID to authorize the connection.")
         
-    elif st.session_state.current_tab == "Settings":
+    elif selected_calendar == "Google Calendar":
+        st.info("To integrate with Google Calendar, you'll need to authorize this app in your Google account.")
+        google_email = st.text_input(
+            "Google email:", 
+            value=st.session_state.user_preferences.get('google_email', '')
+        )
+        st.markdown("A notification will be sent to your Google account to authorize the connection.")
         
-        st.header("Notification Settings")
-        notification_threshold = st.slider(
-            "Stress level threshold for notifications (1-10):", 
-            min_value=1, 
-            max_value=10, 
-            value=st.session_state.user_preferences.get('stress_threshold', 7)
+    elif selected_calendar == "Canvas LMS Calendar":
+        st.info("To integrate with Canvas LMS, you'll need to provide your Canvas API credentials.")
+        canvas_url = st.text_input(
+            "Canvas URL (e.g., https://myschool.instructure.com):", 
+            value=st.session_state.user_preferences.get('canvas_url', '')
+        )
+        canvas_token = st.text_input(
+            "Canvas API Token:", 
+            type="password",
+            value=st.session_state.user_preferences.get('canvas_token', '')
+        )
+        st.markdown("You can generate an API token in your Canvas Account Settings.")
+        
+    # Calendar sync settings
+    if selected_calendar != "None":
+        st.subheader("Calendar Sync Settings")
+        
+        sync_frequency = st.select_slider(
+            "Sync frequency:",
+            options=["Manual", "Hourly", "Every 6 hours", "Daily"],
+            value=st.session_state.user_preferences.get('calendar_sync_frequency', 'Daily')
         )
         
-        notification_enabled = st.checkbox(
-            "Enable stress notifications", 
-            value=st.session_state.user_preferences.get('notifications_enabled', True)
+        stress_calendar_entry = st.checkbox(
+            "Add stress level entries to my calendar", 
+            value=st.session_state.user_preferences.get('stress_calendar_entry', False)
         )
         
-        st.header("Data Collection")
-        data_collection_interval = st.slider(
-            "Data collection interval (minutes):", 
-            min_value=1, 
-            max_value=60, 
-            value=st.session_state.user_preferences.get('data_collection_interval', 5)
+        teaching_only = st.checkbox(
+            "Only record stress during teaching hours", 
+            value=st.session_state.user_preferences.get('teaching_only_stress', True)
         )
-        
-        st.header("Profile Information")
-        teacher_name = st.text_input(
-            "Your name:", 
-            value=st.session_state.user_preferences.get('name', '')
-        )
-        
-        school_name = st.text_input(
-            "School name:", 
-            value=st.session_state.user_preferences.get('school', '')
-        )
-        
-        teaching_schedule = st.text_area(
-            "Teaching schedule (Enter your class times):", 
-            value=st.session_state.user_preferences.get('teaching_schedule', '')
-        )
-        
-        # Calendar Integration Section
-        st.header("Calendar Integration")
-        st.markdown("""
-        Connect your calendar to track stress levels during your scheduled teaching times and receive timely notifications.
-        """)
-        
-        # Calendar selection options
-        calendar_options = ["None", "Apple Calendar (iOS/MacOS)", "Google Calendar", "Canvas LMS Calendar"]
-        selected_calendar = st.selectbox(
-            "Select calendar service to integrate with:",
-            options=calendar_options,
-            index=calendar_options.index(st.session_state.user_preferences.get('calendar_service', 'None'))
-        )
-        
-        # Show appropriate inputs based on selection
-        if selected_calendar == "Apple Calendar (iOS/MacOS)":
-            st.info("To integrate with Apple Calendar, you'll need to authorize this app in your Apple ID settings.")
-            apple_id = st.text_input(
-                "Apple ID email:", 
-                value=st.session_state.user_preferences.get('apple_id', '')
-            )
-            st.markdown("A notification will be sent to your Apple ID to authorize the connection.")
-            
-        elif selected_calendar == "Google Calendar":
-            st.info("To integrate with Google Calendar, you'll need to authorize this app in your Google account.")
-            google_email = st.text_input(
-                "Google email:", 
-                value=st.session_state.user_preferences.get('google_email', '')
-            )
-            st.markdown("A notification will be sent to your Google account to authorize the connection.")
-            
-        elif selected_calendar == "Canvas LMS Calendar":
-            st.info("To integrate with Canvas LMS, you'll need to provide your Canvas API credentials.")
-            canvas_url = st.text_input(
-                "Canvas URL (e.g., https://myschool.instructure.com):", 
-                value=st.session_state.user_preferences.get('canvas_url', '')
-            )
-            canvas_token = st.text_input(
-                "Canvas API Token:", 
-                type="password",
-                value=st.session_state.user_preferences.get('canvas_token', '')
-            )
-            st.markdown("You can generate an API token in your Canvas Account Settings.")
-            
-        # Calendar sync settings
-        if selected_calendar != "None":
-            st.subheader("Calendar Sync Settings")
-            
-            sync_frequency = st.select_slider(
-                "Sync frequency:",
-                options=["Manual", "Hourly", "Every 6 hours", "Daily"],
-                value=st.session_state.user_preferences.get('calendar_sync_frequency', 'Daily')
-            )
-            
-            stress_calendar_entry = st.checkbox(
-                "Add stress level entries to my calendar", 
-                value=st.session_state.user_preferences.get('stress_calendar_entry', False)
-            )
-            
-            teaching_only = st.checkbox(
-                "Only record stress during teaching hours", 
-                value=st.session_state.user_preferences.get('teaching_only_stress', True)
-            )
         
         # Add AI Journal Analysis Settings
         st.header("AI Journal Analysis")
