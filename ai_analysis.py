@@ -430,19 +430,26 @@ def get_personalized_recommendations(stress_level, journal_entries=None, top_n=3
     
     return relevant_recommendations[:top_n]
 
-def analyze_journal_text_sentiment(journal_text, reported_stressors=None):
+def analyze_journal_text_sentiment(journal_text, reported_stressors=None, selected_prompts=None):
     """
     Analyze journal text to estimate stress level and identify emotions and stressors
     
     Args:
         journal_text (str): Journal entry text content
         reported_stressors (str, optional): Comma-separated stressors reported by user
+        selected_prompts (list, optional): List of journal prompts selected by the teacher
     
     Returns:
         dict: Dictionary containing sentiment analysis results
     """
     if not journal_text.strip():
         return None
+    
+    # Prepare selected prompts text if available
+    selected_prompts_text = ""
+    if selected_prompts and len(selected_prompts) > 0:
+        prompts_formatted = "\n".join([f"- {prompt}" for prompt in selected_prompts])
+        selected_prompts_text = f"\nSELECTED PROMPTS:\n{prompts_formatted}\n"
     
     # Prepare the prompt for sentiment analysis
     prompt = f"""
@@ -452,6 +459,7 @@ def analyze_journal_text_sentiment(journal_text, reported_stressors=None):
     {journal_text}
     
     {f"SELF-REPORTED STRESSORS: {reported_stressors}" if reported_stressors else ""}
+    {selected_prompts_text}
     
     Estimate the teacher's stress level on a scale of 1-10, where:
     1-3 = Low stress
