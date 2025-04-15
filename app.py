@@ -219,6 +219,11 @@ def update_stress_data():
             oura_api = OuraAPI(st.session_state.user_token)
             latest_data = oura_api.get_latest_data()
             
+            # Check if we got an error message from the API
+            if latest_data and "error" in latest_data:
+                st.error(latest_data["error"])
+                return False
+                
             if latest_data:
                 # Calculate stress level with historical data if available
                 historical_data = st.session_state.historical_data if 'historical_data' in st.session_state and st.session_state.historical_data is not None else None
@@ -294,6 +299,11 @@ def refresh_data():
             oura_api = OuraAPI(st.session_state.user_token)
             latest_data = oura_api.get_latest_data()
             
+            # Check if we got an error message from the API
+            if latest_data and "error" in latest_data:
+                st.error(latest_data["error"])
+                return
+                
             if latest_data:
                 # Calculate stress level with historical data if available
                 historical_data = st.session_state.historical_data if 'historical_data' in st.session_state and st.session_state.historical_data is not None else None

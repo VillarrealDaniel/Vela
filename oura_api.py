@@ -158,14 +158,26 @@ class OuraAPI:
                 
         except Exception as e:
             print(f"Error getting latest data: {e}")
-            # Return fallback data in case of complete failure
-            return {
-                "heart_rate": 72,
-                "hrv": 50,
-                "respiratory_rate": 16,
-                "sleep_score": 75,
-                "timestamp": datetime.datetime.now().isoformat()
-            }
+            # If we've gotten any real data points, use them
+            if latest_data and any(value for key, value in latest_data.items() if key != "timestamp" and value is not None):
+                print("Using partial data from OURA Ring")
+                # Fill in any missing values with reasonable defaults
+                if latest_data["heart_rate"] is None:
+                    latest_data["heart_rate"] = 72
+                if latest_data["hrv"] is None:
+                    latest_data["hrv"] = 50
+                if latest_data["respiratory_rate"] is None:
+                    latest_data["respiratory_rate"] = 16
+                if latest_data["sleep_score"] is None:
+                    latest_data["sleep_score"] = 75
+                return latest_data
+            else:
+                # In case of complete failure, indicate to the user that we need real data
+                print("No data available from OURA Ring API")
+                return {
+                    "error": "No data available from OURA Ring. Please ensure your token is valid and you have recent data in your account.",
+                    "timestamp": datetime.datetime.now().isoformat()
+                }
     
     def get_historical_data(self, days=30):
         """
