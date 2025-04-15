@@ -416,7 +416,6 @@ def refresh_data():
 
 # Sidebar for navigation and settings
 with st.sidebar:
-    st.image("generated-icon.png", width=100)
     st.title("Teacher Stress Monitor")
     
     # OURA Ring Connection
@@ -790,4 +789,4 @@ else:
 
 # Footer
 st.markdown("---")
-st.markdown("© 2023 Teacher Stress Monitor | Powered by OURA Ring")
+st.markdown("© 2025 Teacher Stress Monitor | Powered by OURA Ring")
