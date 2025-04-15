@@ -179,18 +179,52 @@ def display_journal(stress_level):
         entry_time = st.time_input("Time", value=datetime.datetime.now().time())
         
         # Journal prompts based on stress level
-        if stress_level is not None:
-            prompts = get_journal_prompts(stress_level)
-            
-            st.write("### Journal Prompts")
-            st.write("Choose a prompt to reflect on or write freely in the text area below.")
-            
-            # Display prompts by category
-            for category, category_prompts in prompts.items():
-                with st.expander(f"{category} Prompts"):
-                    for prompt in category_prompts:
-                        st.write(f"• {prompt}")
+        prompts = get_journal_prompts(stress_level if stress_level is not None else 5)
         
+        st.write("### Journal Prompts")
+        st.write("Choose a prompt to reflect on or write freely in the text area below.")
+        
+        # Initialize selected_prompts in session state if not exists
+        if 'selected_prompts' not in st.session_state:
+            st.session_state.selected_prompts = []
+
+        # Dictionary to hold all prompts for selection
+        all_prompts_dict = {}
+            
+        # Display prompts by category with checkboxes for selection
+        for category, category_prompts in prompts.items():
+            with st.expander(f"{category} Prompts"):
+                for prompt in category_prompts:
+                    prompt_key = f"{category}_{prompt[:20]}".replace(" ", "_")
+                    all_prompts_dict[prompt_key] = prompt
+                    if st.checkbox(prompt, key=prompt_key):
+                        if prompt not in st.session_state.selected_prompts:
+                            st.session_state.selected_prompts.append(prompt)
+                    elif prompt in st.session_state.selected_prompts:
+                        st.session_state.selected_prompts.remove(prompt)
+                        
+        # Add some weekly prompts as options for daily entries
+        weekly_prompts = get_weekly_reflection_prompts()
+        with st.expander("Weekly Reflection Prompts (for daily use)"):
+            for category, category_prompts in weekly_prompts.items():
+                st.write(f"**{category}**")
+                for prompt in category_prompts[:2]:  # Take just 2 prompts from each weekly category
+                    prompt_key = f"weekly_{category}_{prompt[:20]}".replace(" ", "_")
+                    all_prompts_dict[prompt_key] = prompt
+                    if st.checkbox(prompt, key=prompt_key):
+                        if prompt not in st.session_state.selected_prompts:
+                            st.session_state.selected_prompts.append(prompt)
+                    elif prompt in st.session_state.selected_prompts:
+                        st.session_state.selected_prompts.remove(prompt)
+        
+        # Display selected prompts above the text area
+        st.write("### Selected Prompts")
+        if st.session_state.selected_prompts:
+            for prompt in st.session_state.selected_prompts:
+                st.info(prompt)
+        else:
+            st.write("No prompts selected. Choose from the categories above or write freely.")
+            
         # Journal entry field
         st.write("### Your Reflection")
         journal_text = st.text_area("Write your reflection here:", height=300)
@@ -236,7 +270,8 @@ def display_journal(stress_level):
                     "journal_text": journal_text,
                     "stressors": stressors,
                     "strategies_used": strategies_used,
-                    "strategies_effectiveness": effectiveness
+                    "strategies_effectiveness": effectiveness,
+                    "selected_prompts": st.session_state.selected_prompts if hasattr(st.session_state, 'selected_prompts') else []
                 }
                 
                 # Save entry
@@ -427,6 +462,13 @@ def display_journal(stress_level):
             for i, entry in df_entries.iterrows():
                 with st.expander(f"Entry: {entry['timestamp'].strftime('%Y-%m-%d %H:%M')}"):
                     st.write(f"**Stress Level:** {entry['stress_level']}/10")
+                    
+                    # Display selected prompts if available
+                    if 'selected_prompts' in entry and entry['selected_prompts']:
+                        st.write("**Selected Prompts:**")
+                        for prompt in entry['selected_prompts']:
+                            st.write(f"• {prompt}")
+                    
                     st.write(f"**Journal Entry:**")
                     st.write(entry['journal_text'])
                     
