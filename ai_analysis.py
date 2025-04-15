@@ -654,6 +654,7 @@ def start_scheduled_analysis_thread():
     
     # If thread already running, don't start another
     if analysis_thread and analysis_thread.is_alive():
+        print("Analysis thread already running")
         return False
     
     # Define the thread function
