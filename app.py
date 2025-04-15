@@ -95,9 +95,9 @@ def update_stress_data():
                     'respiratory_rate': latest_data.get('respiratory_rate', 0)
                 })
                 
-                # If this is the first time or we have less than 30 entries, 
+                # If this is the first time or we have less than 365 entries, 
                 # populate with historical data for better visualization
-                if len(st.session_state.stress_history) < 30:
+                if len(st.session_state.stress_history) < 365:
                     # Generate some historical data for the past 30 days
                     for i in range(1, 30):
                         past_date = timestamp - datetime.timedelta(days=i)
@@ -172,9 +172,9 @@ def refresh_data():
                     'respiratory_rate': latest_data.get('respiratory_rate', 0)
                 })
                 
-                # If this is the first time or we have less than 30 entries, 
+                # If this is the first time or we have less than 365 entries, 
                 # populate with historical data for better visualization
-                if len(st.session_state.stress_history) < 30:
+                if len(st.session_state.stress_history) < 365:
                     # Generate some historical data for the past 30 days
                     for i in range(1, 30):
                         past_date = timestamp - datetime.timedelta(days=i)
