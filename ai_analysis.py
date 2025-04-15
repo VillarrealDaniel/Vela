@@ -423,6 +423,66 @@ def get_personalized_recommendations(stress_level, journal_entries=None, top_n=3
     
     return relevant_recommendations[:top_n]
 
+def analyze_journal_text_sentiment(journal_text, reported_stressors=None):
+    """
+    Analyze journal text to estimate stress level and identify emotions and stressors
+    
+    Args:
+        journal_text (str): Journal entry text content
+        reported_stressors (str, optional): Comma-separated stressors reported by user
+    
+    Returns:
+        dict: Dictionary containing sentiment analysis results
+    """
+    if not journal_text.strip():
+        return None
+    
+    # Prepare the prompt for sentiment analysis
+    prompt = f"""
+    Analyze this teacher's journal entry to estimate their stress level and identify emotions and potential stressors.
+    
+    JOURNAL ENTRY:
+    {journal_text}
+    
+    {f"SELF-REPORTED STRESSORS: {reported_stressors}" if reported_stressors else ""}
+    
+    Estimate the teacher's stress level on a scale of 1-10, where:
+    1-3 = Low stress
+    4-6 = Moderate stress
+    7-10 = High stress
+    
+    Also identify the primary emotions expressed and any potential stressors not already self-reported.
+    
+    Return ONLY a valid JSON object with this structure:
+    {{
+        "estimated_stress": number,
+        "primary_emotions": ["emotion1", "emotion2"], 
+        "suggested_stressors": ["stressor1", "stressor2"]
+    }}
+    """
+    
+    try:
+        # Call OpenAI API for sentiment analysis
+        response = client.chat.completions.create(
+            model="gpt-4o",
+            messages=[
+                {"role": "system", "content": "You are an expert in teacher psychology and stress detection from text."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.2,
+            response_format={"type": "json_object"}
+        )
+        
+        # Extract and parse the response
+        result_text = response.choices[0].message.content
+        result = json.loads(result_text)
+        
+        return result
+    
+    except Exception as e:
+        print(f"Error analyzing journal sentiment: {e}")
+        return None
+
 def mark_recommendation_applied(rec_id, effectiveness=None):
     """
     Mark a recommendation as applied and record its effectiveness
