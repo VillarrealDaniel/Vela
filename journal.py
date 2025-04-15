@@ -260,8 +260,26 @@ def display_journal(stress_level):
             value=5
         )
         
-        # Submit button
-        if st.button("Save Journal Entry"):
+        # Initialize save status in session state if not exists
+        if 'journal_saved' not in st.session_state:
+            st.session_state.journal_saved = False
+            
+        if 'journal_entries_count' not in st.session_state:
+            st.session_state.journal_entries_count = len(load_journal_entries())
+            
+        # Display persistent success message if entry was just saved
+        if st.session_state.journal_saved:
+            st.success("✅ Journal entry saved successfully! It will be automatically analyzed at midnight.")
+            st.info("You can view your saved entries in the 'View Past Entries' tab.")
+            
+            # Add a "New Entry" button to clear the form completely
+            if st.button("Create New Entry"):
+                st.session_state.journal_saved = False
+                st.session_state.selected_prompts = []
+                st.rerun()
+                
+        # Submit button - only show if not in saved state
+        elif st.button("Save Journal Entry"):
             if journal_text.strip():
                 # Create entry dictionary
                 entry = {
@@ -277,10 +295,11 @@ def display_journal(stress_level):
                 # Save entry
                 save_journal_entry(entry)
                 
-                # Inform that AI will analyze automatically
-                st.success("Journal entry saved successfully! It will be automatically analyzed at midnight.")
+                # Update session state to show saved
+                st.session_state.journal_saved = True
+                st.session_state.journal_entries_count = len(load_journal_entries())
                 
-                # Clear form
+                # Rerun to show success message and hide form
                 st.rerun()
             else:
                 st.error("Please write something in your journal entry before saving.")
@@ -417,8 +436,22 @@ def display_journal(stress_level):
             1, 10, 5, key="weekly_variation"
         )
         
-        # Submit button
-        if st.button("Save Weekly Reflection", key="save_weekly"):
+        # Initialize weekly save status in session state if not exists
+        if 'weekly_saved' not in st.session_state:
+            st.session_state.weekly_saved = False
+            
+        # Display persistent success message if entry was just saved
+        if st.session_state.weekly_saved:
+            st.success("✅ Weekly reflection saved successfully! It will be automatically analyzed at midnight.")
+            st.info("You can view your saved weekly reflections in the 'View Past Entries' tab.")
+            
+            # Add a "New Reflection" button to clear the form completely
+            if st.button("Create New Weekly Reflection"):
+                st.session_state.weekly_saved = False
+                st.rerun()
+                
+        # Submit button - only show if not in saved state
+        elif st.button("Save Weekly Reflection", key="save_weekly"):
             if weekly_reflection_text.strip():
                 # Create entry dictionary with special flag for weekly reflection
                 entry = {
@@ -437,9 +470,10 @@ def display_journal(stress_level):
                 # Save entry
                 save_journal_entry(entry)
                 
-                st.success("Weekly reflection saved successfully! It will be automatically analyzed at midnight.")
+                # Update session state to show saved
+                st.session_state.weekly_saved = True
                 
-                # Clear form
+                # Rerun to show success message and hide form
                 st.rerun()
             else:
                 st.error("Please write something in your reflection before saving.")
@@ -467,7 +501,7 @@ def display_journal(stress_level):
                     if 'selected_prompts' in entry and entry['selected_prompts']:
                         st.write("**Selected Prompts:**")
                         for prompt in entry['selected_prompts']:
-                            st.write(f"• {prompt}")
+                            st.markdown(f"<div style='background-color:#f0f2f6;padding:8px;border-radius:5px;margin-bottom:5px'>• {prompt}</div>", unsafe_allow_html=True)
                     
                     st.write(f"**Journal Entry:**")
                     st.write(entry['journal_text'])
