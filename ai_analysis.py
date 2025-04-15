@@ -9,6 +9,8 @@ This module leverages OpenAI's GPT models to:
 import os
 import json
 import datetime
+import time
+import threading
 import openai
 from openai import OpenAI
 from typing import List, Dict, Any, Optional, Tuple
@@ -19,6 +21,11 @@ client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 # Define paths for storing analysis results
 STRESSOR_TAGS_PATH = "stressor_tags.json"
 RECOMMENDATIONS_PATH = "recommendations.json"
+ANALYSIS_STATE_PATH = "analysis_state.json"
+
+# Analysis state tracking
+analysis_thread = None
+analysis_active = False
 
 def load_stressor_tags() -> Dict[str, Any]:
     """
@@ -509,3 +516,179 @@ def mark_recommendation_applied(rec_id, effectiveness=None):
         return True
     
     return False
+
+def load_analysis_state():
+    """
+    Load the analysis state which tracks when the last analysis was performed
+    
+    Returns:
+        dict: Analysis state
+    """
+    if os.path.exists(ANALYSIS_STATE_PATH):
+        try:
+            with open(ANALYSIS_STATE_PATH, 'r') as f:
+                return json.load(f)
+        except:
+            return {"last_analysis": None, "scheduled": True}
+    else:
+        return {"last_analysis": None, "scheduled": True}
+
+def save_analysis_state(state):
+    """
+    Save the analysis state
+    
+    Args:
+        state (dict): Analysis state
+    """
+    with open(ANALYSIS_STATE_PATH, 'w') as f:
+        json.dump(state, f, indent=4)
+
+def should_run_analysis():
+    """
+    Check if analysis should be run based on schedule (midnight) and last run time
+    
+    Returns:
+        bool: True if analysis should be run, False otherwise
+    """
+    # Load analysis state
+    state = load_analysis_state()
+    
+    # If analysis not scheduled, don't run
+    if not state.get("scheduled", True):
+        return False
+    
+    # Get current time
+    now = datetime.datetime.now()
+    
+    # Get last analysis time
+    last_analysis = state.get("last_analysis")
+    if last_analysis:
+        last_analysis = datetime.datetime.fromisoformat(last_analysis)
+    else:
+        # If never analyzed, run analysis
+        return True
+    
+    # Check if today's analysis already run (after midnight)
+    today_midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    
+    return last_analysis < today_midnight
+
+def run_scheduled_analysis(from_journal_entries=None):
+    """
+    Run scheduled analysis at midnight
+    
+    Args:
+        from_journal_entries (list, optional): List of journal entries to analyze
+        
+    Returns:
+        dict: Results of analysis
+    """
+    global analysis_active
+    
+    # If analysis already running, skip
+    if analysis_active:
+        return {"status": "analysis_already_running"}
+    
+    analysis_active = True
+    
+    try:
+        # Load journal entries if not provided
+        if from_journal_entries is None:
+            try:
+                # Import here to avoid circular imports
+                from journal import load_journal_entries
+                journal_entries = load_journal_entries()
+            except Exception as e:
+                print(f"Error loading journal entries: {e}")
+                journal_entries = []
+        else:
+            journal_entries = from_journal_entries
+        
+        # Get latest stress level if possible
+        try:
+            from app import get_latest_stress_level
+            stress_level = get_latest_stress_level()
+        except:
+            # Default to moderate stress if can't access
+            stress_level = 5.0
+        
+        # Run analysis
+        analysis_results = analyze_journal_entries(journal_entries)
+        
+        # Generate recommendations
+        recommendations = generate_recommendations(
+            {"tags": analysis_results.get("tags", {})},
+            stress_level,
+            journal_entries[:5] if journal_entries else []
+        )
+        
+        # Update analysis state
+        state = load_analysis_state()
+        state["last_analysis"] = datetime.datetime.now().isoformat()
+        save_analysis_state(state)
+        
+        result = {
+            "status": "success",
+            "stressors_identified": len(analysis_results.get("stressors", [])),
+            "recommendations_generated": len(recommendations.get("recommendations", [])),
+            "timestamp": datetime.datetime.now().isoformat()
+        }
+    except Exception as e:
+        result = {
+            "status": "error",
+            "error": str(e),
+            "timestamp": datetime.datetime.now().isoformat()
+        }
+    
+    analysis_active = False
+    return result
+
+def start_scheduled_analysis_thread():
+    """
+    Start a thread to run scheduled analysis
+    
+    Returns:
+        bool: True if thread started, False otherwise
+    """
+    global analysis_thread, analysis_active
+    
+    # If thread already running, don't start another
+    if analysis_thread and analysis_thread.is_alive():
+        return False
+    
+    # Define the thread function
+    def scheduled_analysis_loop():
+        while True:
+            try:
+                # Check if analysis should be run
+                if should_run_analysis():
+                    print("Running scheduled stress pattern analysis...")
+                    run_scheduled_analysis()
+                    print("Scheduled analysis complete.")
+                
+                # Sleep for 15 minutes before checking again
+                time.sleep(900)
+            except Exception as e:
+                print(f"Error in scheduled analysis thread: {e}")
+                time.sleep(300)  # On error, wait 5 minutes
+    
+    # Start thread
+    analysis_thread = threading.Thread(target=scheduled_analysis_loop, daemon=True)
+    analysis_thread.start()
+    print("Started scheduled analysis thread.")
+    return True
+
+def toggle_scheduled_analysis(enable=True):
+    """
+    Enable or disable scheduled analysis
+    
+    Args:
+        enable (bool): True to enable, False to disable
+        
+    Returns:
+        dict: Updated analysis state
+    """
+    state = load_analysis_state()
+    state["scheduled"] = enable
+    save_analysis_state(state)
+    return state

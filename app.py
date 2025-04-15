@@ -206,6 +206,10 @@ def init_session_state():
         st.session_state.stress_baseline = None
         st.session_state.model_trained = False
         
+        # Scheduled analysis tracking
+        st.session_state.analysis_thread_started = False
+        st.session_state.last_ai_analysis = None
+        
         # Mark as initialized
         st.session_state.initialized = True
 
@@ -279,6 +283,28 @@ def update_stress_data():
     return False
 
 # Background thread for checking stress levels and notifications
+def get_latest_stress_level():
+    """
+    Get the latest stress level for use in analysis
+    
+    Returns:
+        float: The latest stress level, or 5.0 if not available
+    """
+    if 'stress_level' in st.session_state and st.session_state.stress_level is not None:
+        return st.session_state.stress_level
+    elif 'stress_history' in st.session_state and st.session_state.stress_history:
+        # Get the most recent entry from history
+        sorted_history = sorted(
+            st.session_state.stress_history,
+            key=lambda x: x.get('timestamp', datetime.datetime.min),
+            reverse=True
+        )
+        if sorted_history:
+            return sorted_history[0].get('stress_level', 5.0)
+    
+    # Default to moderate stress if no data is available
+    return 5.0
+
 def background_check():
     """Background thread for checking stress levels and sending notifications"""
     try:
@@ -500,6 +526,17 @@ with st.sidebar:
             else:
                 st.success("Your stress level is low. Good job!")
 
+# Start scheduled analysis thread if not already running
+if not st.session_state.analysis_thread_started:
+    try:
+        # Import here to avoid circular imports
+        from ai_analysis import start_scheduled_analysis_thread
+        start_scheduled_analysis_thread()
+        st.session_state.analysis_thread_started = True
+        print("Started scheduled journal analysis thread")
+    except Exception as e:
+        print(f"Error starting analysis thread: {e}")
+
 # Main content area
 if st.session_state.user_token:
     # Add a prominent button to generate stress data at the top of each page
@@ -658,6 +695,59 @@ if st.session_state.user_token:
                 value=st.session_state.user_preferences.get('teaching_only_stress', True)
             )
         
+        # Add AI Journal Analysis Settings
+        st.header("AI Journal Analysis")
+        st.markdown("""
+        Control how AI analyzes your journal entries and stress data to provide insights and recommendations.
+        """)
+        
+        # Import AI analysis functions
+        try:
+            from ai_analysis import toggle_scheduled_analysis, load_analysis_state, run_scheduled_analysis
+            
+            # Load current state
+            analysis_state = load_analysis_state()
+            
+            # Enable/disable automated analysis
+            scheduled_enabled = st.checkbox(
+                "Enable automatic midnight analysis of journal entries",
+                value=analysis_state.get("scheduled", True),
+                help="When enabled, the system will automatically analyze your journal entries at midnight each day."
+            )
+            
+            # Update scheduled analysis setting if changed
+            if scheduled_enabled != analysis_state.get("scheduled", True):
+                toggle_scheduled_analysis(scheduled_enabled)
+                st.success("AI analysis settings updated!")
+            
+            # Show last analysis time
+            last_analysis = analysis_state.get("last_analysis")
+            if last_analysis:
+                last_analysis_time = datetime.datetime.fromisoformat(last_analysis)
+                st.info(f"Last AI analysis ran on: {last_analysis_time.strftime('%Y-%m-%d %H:%M')}")
+            
+            # Run analysis now button
+            if st.button("Run AI Analysis Now"):
+                with st.spinner("Analyzing journal entries and stress patterns..."):
+                    try:
+                        # Load journal entries
+                        from journal import load_journal_entries
+                        journal_entries = load_journal_entries()
+                        
+                        # Run the analysis
+                        result = run_scheduled_analysis(journal_entries)
+                        
+                        if result.get("status") == "success":
+                            st.success(f"Analysis complete! Identified {result.get('stressors_identified', 0)} stressors and generated {result.get('recommendations_generated', 0)} recommendations.")
+                        elif result.get("status") == "analysis_already_running":
+                            st.warning("Analysis is already running in the background. Please wait.")
+                        else:
+                            st.error(f"Analysis failed: {result.get('error', 'Unknown error')}")
+                    except Exception as e:
+                        st.error(f"Error running analysis: {str(e)}")
+        except Exception as e:
+            st.error(f"AI analysis features not available: {str(e)}")
+            
         # Add Historical Data Retrieval section
         st.header("Historical Data Retrieval & Model Training")
         st.markdown("""
