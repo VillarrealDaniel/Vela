@@ -111,9 +111,16 @@ def analyze_journal_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
         stress_level = entry.get('stress_level', 0)
         journal_text = entry.get('journal_text', '')
         stressors = entry.get('stressors', '')
+        selected_prompts = entry.get('selected_prompts', [])
         
         entries_text += f"Date: {timestamp}\n"
         entries_text += f"Stress Level: {stress_level}/10\n"
+        
+        # Include selected prompts if available
+        if selected_prompts:
+            prompts_text = ", ".join(selected_prompts)
+            entries_text += f"Selected Prompts: {prompts_text}\n"
+            
         entries_text += f"Journal Text: {journal_text}\n"
         entries_text += f"Reported Stressors: {stressors}\n\n"
     
@@ -244,10 +251,19 @@ def generate_recommendations(stressor_tags: Dict[str, Any],
     recent_entry_text = ""
     if recent_entries:
         entry = recent_entries[0]  # Most recent entry
+        
+        # Check for selected prompts
+        selected_prompts = entry.get('selected_prompts', [])
+        selected_prompts_text = ""
+        if selected_prompts:
+            prompts_formatted = "\n- ".join(selected_prompts)
+            selected_prompts_text = f"Selected Prompts:\n- {prompts_formatted}\n"
+        
         recent_entry_text = f"""
         Most recent journal entry:
         Date: {entry.get('timestamp', '')}
         Stress Level: {entry.get('stress_level', 0)}/10
+        {selected_prompts_text}
         Text: {entry.get('journal_text', '')}
         Reported Stressors: {entry.get('stressors', '')}
         """
