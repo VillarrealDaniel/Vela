@@ -42,6 +42,39 @@ def save_journal_entry(entry):
     with open(JOURNAL_PATH, 'w') as f:
         json.dump(entries, f, indent=4)
 
+def get_weekly_reflection_prompts():
+    """
+    Get prompts specifically for weekly reflections
+    
+    Returns:
+        dict: Dictionary of weekly reflection prompt categories
+    """
+    weekly_reflections = {
+        "Teaching Assessment": [
+            "What patterns did you notice in your stress levels this week?",
+            "Which classes or activities consistently triggered higher stress?",
+            "What was your biggest teaching victory this week?",
+            "What would you consider your biggest teaching challenge this week?",
+            "How did your stress management strategies work throughout the week?"
+        ],
+        "Work-Life Balance": [
+            "How well did you maintain boundaries between work and personal life this week?",
+            "What activities outside of teaching helped you recover from stress?",
+            "How did your stress levels affect your home life or relationships?",
+            "What could you delegate or eliminate to reduce stress next week?",
+            "How might you better prepare for next week based on this week's experiences?"
+        ],
+        "Colleague Relations": [
+            "How did interactions with colleagues affect your stress levels this week?",
+            "What support from coworkers was most helpful?",
+            "Were there any difficult workplace interactions that increased your stress?",
+            "How might you improve communication with colleagues next week?",
+            "What professional boundaries could help you manage workplace stress better?"
+        ]
+    }
+    
+    return weekly_reflections
+
 def get_journal_prompts(stress_level):
     """
     Get journal prompts based on stress level
@@ -136,7 +169,7 @@ def display_journal(stress_level):
     """
     # Title is now handled in the main app
     
-    tab1, tab2 = st.tabs(["New Entry", "View Past Entries"])
+    tab1, tab2, tab3 = st.tabs(["Daily Entry", "Weekly Reflection", "View Past Entries"])
     
     with tab1:
         st.write("Use this space to reflect on your teaching experiences and stress levels.")
@@ -217,6 +250,165 @@ def display_journal(stress_level):
                 st.error("Please write something in your journal entry before saving.")
     
     with tab2:
+        st.write("## Weekly Teaching Reflection")
+        st.write("Use this space to reflect on patterns across your teaching week, including stress triggers and effective coping strategies.")
+        
+        # Date range for the weekly reflection
+        current_date = datetime.date.today()
+        start_of_week = current_date - datetime.timedelta(days=current_date.weekday())
+        end_of_week = start_of_week + datetime.timedelta(days=6)
+        
+        st.write(f"**Week of {start_of_week.strftime('%B %d')} - {end_of_week.strftime('%B %d, %Y')}**")
+        
+        # Weekly reflection prompts
+        weekly_prompts = get_weekly_reflection_prompts()
+        
+        st.write("### Reflection Prompts")
+        st.write("Choose prompts to guide your weekly reflection or write freely below.")
+        
+        # Display weekly prompts by category
+        for category, prompts in weekly_prompts.items():
+            with st.expander(f"{category} Prompts"):
+                for prompt in prompts:
+                    st.write(f"• {prompt}")
+        
+        # Journal entry field - larger for weekly reflection
+        st.write("### Your Weekly Reflection")
+        weekly_reflection_text = st.text_area("Review your teaching week:", height=400, key="weekly_reflection")
+        
+        # Weekly stressors with more comprehensive options
+        st.write("### Weekly Stressors")
+        st.write("What were your primary sources of stress this week? (select all that apply)")
+        
+        # Column layout for better organization of many options
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            student_stressors = st.multiselect(
+                "Student-related:",
+                options=[
+                    "Difficult student behaviors",
+                    "Academic challenges",
+                    "Special education needs",
+                    "Student conflicts",
+                    "Lack of student engagement",
+                    "Student attendance issues"
+                ],
+                key="student_stressors"
+            )
+            
+            colleague_stressors = st.multiselect(
+                "Colleague-related:",
+                options=[
+                    "Disagreements with colleagues",
+                    "Lack of support from staff",
+                    "Department/team dynamics",
+                    "Communication issues",
+                    "Shared space conflicts",
+                    "Collaboration challenges"
+                ],
+                key="colleague_stressors"
+            )
+        
+        with col2:
+            admin_stressors = st.multiselect(
+                "Administration-related:",
+                options=[
+                    "Administrative deadlines",
+                    "Evaluation anxiety",
+                    "Policy changes",
+                    "Paperwork/documentation",
+                    "Meeting requirements",
+                    "Lack of administrative support"
+                ],
+                key="admin_stressors"
+            )
+            
+            personal_stressors = st.multiselect(
+                "Personal/Other:",
+                options=[
+                    "Work-life balance",
+                    "Health concerns",
+                    "Financial stress",
+                    "Time management",
+                    "Technical difficulties",
+                    "Resource limitations",
+                    "Parent interactions"
+                ],
+                key="personal_stressors"
+            )
+        
+        # Combine all stressors for storage
+        all_weekly_stressors = student_stressors + colleague_stressors + admin_stressors + personal_stressors
+        
+        # Weekly coping strategies assessment
+        st.write("### Weekly Coping Strategies")
+        st.write("Rate the effectiveness of strategies you used this week:")
+        
+        strategy_ratings = {}
+        strategies = [
+            "Breathing exercises/meditation", 
+            "Physical activity/exercise",
+            "Time boundaries/saying no",
+            "Colleague support/conversations",
+            "Organization/planning techniques",
+            "Professional development",
+            "Personal hobbies/interests",
+            "Sleep/rest prioritization"
+        ]
+        
+        for strategy in strategies:
+            if st.checkbox(f"I used {strategy} this week", key=f"used_{strategy}"):
+                strategy_ratings[strategy] = st.slider(
+                    f"How effective was {strategy}?",
+                    1, 10, 5, key=f"rating_{strategy}"
+                )
+        
+        # Overall weekly stress assessment
+        st.write("### Overall Weekly Assessment")
+        weekly_high_stress = st.slider(
+            "What was your highest stress level this week? (1-10)",
+            1, 10, 7, key="weekly_high"
+        )
+        
+        weekly_avg_stress = st.slider(
+            "What was your average stress level this week? (1-10)",
+            1, 10, 5, key="weekly_avg"
+        )
+        
+        weekly_stress_variation = st.slider(
+            "How much did your stress vary day to day? (1=very stable, 10=extreme variation)",
+            1, 10, 5, key="weekly_variation"
+        )
+        
+        # Submit button
+        if st.button("Save Weekly Reflection", key="save_weekly"):
+            if weekly_reflection_text.strip():
+                # Create entry dictionary with special flag for weekly reflection
+                entry = {
+                    "timestamp": datetime.datetime.now().isoformat(),
+                    "stress_level": weekly_avg_stress,
+                    "peak_stress": weekly_high_stress,
+                    "stress_variation": weekly_stress_variation,
+                    "journal_text": weekly_reflection_text,
+                    "stressors": ", ".join(all_weekly_stressors),
+                    "strategy_ratings": strategy_ratings,
+                    "entry_type": "weekly_reflection",
+                    "week_start": start_of_week.isoformat(),
+                    "week_end": end_of_week.isoformat()
+                }
+                
+                # Save entry
+                save_journal_entry(entry)
+                
+                st.success("Weekly reflection saved successfully!")
+                
+                # Clear form
+                st.experimental_rerun()
+            else:
+                st.error("Please write something in your reflection before saving.")
+    
+    with tab3:
         # Load and display past entries
         entries = load_journal_entries()
         

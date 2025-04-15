@@ -367,15 +367,30 @@ def get_stress_triggers(stress_history, journal_entries):
     for i, stress_row in df_stress[df_stress['is_high_stress']].iterrows():
         stress_time = stress_row['timestamp']
         
-        # Look for journal entries within 2 hours before the high stress reading
+        # Look for journal entries within a bidirectional window around high stress readings
+        # 2 hours before and 4 hours after the high stress reading
         window_start = stress_time - pd.Timedelta(hours=2)
-        window_end = stress_time
+        window_end = stress_time + pd.Timedelta(hours=4)
         
         nearby_entries = df_journal[(df_journal['timestamp'] >= window_start) & 
                                     (df_journal['timestamp'] <= window_end)]
+                                    
+        # Also look for end-of-day journal entries on the same day as the stress reading
+        # Teachers often reflect on their whole day in the evening
+        stress_day_start = pd.Timestamp(stress_time.date())
+        stress_day_end = stress_day_start + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)
         
-        # Extract keywords from nearby entries
-        for _, entry in nearby_entries.iterrows():
+        # Specifically target evening entries (after 3pm)
+        evening_entries = df_journal[
+            (df_journal['timestamp'].dt.date == stress_time.date()) & 
+            (df_journal['timestamp'].dt.hour >= 15)
+        ]
+        
+        # Combine both nearby and evening entries, removing duplicates
+        relevant_entries = pd.concat([nearby_entries, evening_entries]).drop_duplicates()
+        
+        # Extract keywords from all relevant entries
+        for _, entry in relevant_entries.iterrows():
             if 'stressors' in entry and entry['stressors']:
                 stressors = entry['stressors'].split(',')
                 for stressor in stressors:
