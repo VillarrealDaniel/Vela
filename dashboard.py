@@ -22,9 +22,13 @@ def display_dashboard(stress_history):
     # Convert stress history to DataFrame
     df = pd.DataFrame(stress_history)
     
-    # Convert timestamps to datetime if they're strings
+    # Convert timestamps to datetime if they're strings, handling timezone-aware timestamps
     if df['timestamp'].dtype == 'object':
-        df['timestamp'] = pd.to_datetime(df['timestamp'])
+        df['timestamp'] = pd.to_datetime(df['timestamp'], utc=True)
+    # For datetime objects with timezone info, convert to UTC
+    elif 'timestamp' in df.columns and len(df) > 0 and hasattr(df['timestamp'].iloc[0], 'tzinfo'):
+        # Convert timezone-aware datetime objects to UTC
+        df['timestamp'] = pd.to_datetime(df['timestamp'], utc=True)
     
     # Sort by timestamp
     df = df.sort_values('timestamp')
