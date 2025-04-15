@@ -281,7 +281,7 @@ def display_journal(stress_level):
                 st.success("Journal entry saved successfully! It will be automatically analyzed at midnight.")
                 
                 # Clear form
-                st.experimental_rerun()
+                st.rerun()
             else:
                 st.error("Please write something in your journal entry before saving.")
     
@@ -440,7 +440,7 @@ def display_journal(stress_level):
                 st.success("Weekly reflection saved successfully! It will be automatically analyzed at midnight.")
                 
                 # Clear form
-                st.experimental_rerun()
+                st.rerun()
             else:
                 st.error("Please write something in your reflection before saving.")
     
