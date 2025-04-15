@@ -782,161 +782,161 @@ elif st.session_state.current_tab == "Settings":
             value=st.session_state.user_preferences.get('teaching_only_stress', True)
         )
         
-        # Add AI Journal Analysis Settings
-        st.header("AI Journal Analysis")
-        st.markdown("""
-        Control how AI analyzes your journal entries and stress data to provide insights and recommendations.
-        """)
+    # Add AI Journal Analysis Settings
+    st.header("AI Journal Analysis")
+    st.markdown("""
+    Control how AI analyzes your journal entries and stress data to provide insights and recommendations.
+    """)
+    
+    # Import AI analysis functions
+    try:
+        from ai_analysis import toggle_scheduled_analysis, load_analysis_state, run_scheduled_analysis
         
-        # Import AI analysis functions
-        try:
-            from ai_analysis import toggle_scheduled_analysis, load_analysis_state, run_scheduled_analysis
-            
-            # Load current state
-            analysis_state = load_analysis_state()
-            
-            # Enable/disable automated analysis
-            scheduled_enabled = st.checkbox(
-                "Enable automatic midnight analysis of journal entries",
-                value=analysis_state.get("scheduled", True),
-                help="When enabled, the system will automatically analyze your journal entries at midnight each day."
-            )
-            
-            # Update scheduled analysis setting if changed
-            if scheduled_enabled != analysis_state.get("scheduled", True):
-                toggle_scheduled_analysis(scheduled_enabled)
-                st.success("AI analysis settings updated!")
-            
-            # Show last analysis time
-            last_analysis = analysis_state.get("last_analysis")
-            if last_analysis:
-                last_analysis_time = datetime.datetime.fromisoformat(last_analysis)
-                st.info(f"Last AI analysis ran on: {last_analysis_time.strftime('%Y-%m-%d %H:%M')}")
-            
-            # Run analysis now button
-            if st.button("Run AI Analysis Now"):
-                with st.spinner("Analyzing journal entries and stress patterns..."):
-                    try:
-                        # Load journal entries
-                        from journal import load_journal_entries
-                        journal_entries = load_journal_entries()
-                        
-                        # Run the analysis
-                        result = run_scheduled_analysis(journal_entries)
-                        
-                        if result.get("status") == "success":
-                            st.success(f"Analysis complete! Identified {result.get('stressors_identified', 0)} stressors and generated {result.get('recommendations_generated', 0)} recommendations.")
-                        elif result.get("status") == "analysis_already_running":
-                            st.warning("Analysis is already running in the background. Please wait.")
-                        else:
-                            st.error(f"Analysis failed: {result.get('error', 'Unknown error')}")
-                    except Exception as e:
-                        st.error(f"Error running analysis: {str(e)}")
-        except Exception as e:
-            st.error(f"AI analysis features not available: {str(e)}")
-            
-        # Add Historical Data Retrieval section
-        st.header("Historical Data Retrieval & Model Training")
-        st.markdown("""
-        Use this section to retrieve your past OURA Ring data and train the stress detection model 
-        to better understand your personal stress patterns.
-        """)
+        # Load current state
+        analysis_state = load_analysis_state()
         
-        historical_col1, historical_col2 = st.columns(2)
+        # Enable/disable automated analysis
+        scheduled_enabled = st.checkbox(
+            "Enable automatic midnight analysis of journal entries",
+            value=analysis_state.get("scheduled", True),
+            help="When enabled, the system will automatically analyze your journal entries at midnight each day."
+        )
         
-        with historical_col1:
-            historical_days = st.slider(
-                "Number of days of historical data to retrieve:",
-                min_value=7,
-                max_value=365,
-                value=90,
-                step=1,
-                help="Choose how many days of past data to retrieve from your OURA Ring"
-            )
+        # Update scheduled analysis setting if changed
+        if scheduled_enabled != analysis_state.get("scheduled", True):
+            toggle_scheduled_analysis(scheduled_enabled)
+            st.success("AI analysis settings updated!")
         
-        with historical_col2:
-            include_tags = st.checkbox(
-                "Include tags and notes from OURA app", 
-                value=True,
-                help="Include any tags or notes you've added in the OURA app to help train the stress model"
-            )
+        # Show last analysis time
+        last_analysis = analysis_state.get("last_analysis")
+        if last_analysis:
+            last_analysis_time = datetime.datetime.fromisoformat(last_analysis)
+            st.info(f"Last AI analysis ran on: {last_analysis_time.strftime('%Y-%m-%d %H:%M')}")
         
-        if st.button("Retrieve Historical Data & Train Stress Model"):
-            with st.spinner("Retrieving your historical data from OURA Ring..."):
+        # Run analysis now button
+        if st.button("Run AI Analysis Now"):
+            with st.spinner("Analyzing journal entries and stress patterns..."):
                 try:
-                    # Get historical data for the specified number of days
-                    st.session_state.oura.get_historical_data(days=historical_days)
+                    # Load journal entries
+                    from journal import load_journal_entries
+                    journal_entries = load_journal_entries()
                     
-                    # Get daily summaries based on the historical data
-                    historical_summaries = st.session_state.oura.get_daily_summaries(days=historical_days)
+                    # Run the analysis
+                    result = run_scheduled_analysis(journal_entries)
                     
-                    if not historical_summaries.empty:
-                        st.session_state.historical_data = historical_summaries
-                        st.success(f"Successfully retrieved data for {len(historical_summaries)} days!")
-                        
-                        # Calculate and display some statistics about the retrieved data
-                        if "stress_score" in historical_summaries.columns:
-                            avg_stress = historical_summaries["stress_score"].mean()
-                            max_stress = historical_summaries["stress_score"].max()
-                            
-                            st.info(f"Average historical stress level: {avg_stress:.1f}/10")
-                            st.info(f"Maximum historical stress level: {max_stress:.1f}/10")
-                            
-                            # Store average and baseline values in session state for future reference
-                            st.session_state.stress_baseline = avg_stress
-                            
-                            # Analyze patterns
-                            if "date" in historical_summaries.columns:
-                                historical_summaries["weekday"] = historical_summaries["date"].dt.day_name()
-                                weekday_stress = historical_summaries.groupby("weekday")["stress_score"].mean()
-                                
-                                highest_stress_day = weekday_stress.idxmax()
-                                highest_stress_value = weekday_stress.max()
-                                
-                                st.info(f"Your typically most stressful day is: {highest_stress_day} ({highest_stress_value:.1f}/10)")
+                    if result.get("status") == "success":
+                        st.success(f"Analysis complete! Identified {result.get('stressors_identified', 0)} stressors and generated {result.get('recommendations_generated', 0)} recommendations.")
+                    elif result.get("status") == "analysis_already_running":
+                        st.warning("Analysis is already running in the background. Please wait.")
                     else:
-                        st.warning("No historical data was found. Please check your OURA Ring connection.")
+                        st.error(f"Analysis failed: {result.get('error', 'Unknown error')}")
                 except Exception as e:
-                    st.error(f"Error retrieving historical data: {str(e)}")
-                    st.info("Please make sure your OURA Ring API token is valid and you have data available.")
-        
-        # Save settings button
-        if st.button("Save Settings"):
-            # Initialize calendar-related fields for preferences
-            calendar_prefs = {
-                'calendar_service': selected_calendar,
-            }
+                    st.error(f"Error running analysis: {str(e)}")
+    except Exception as e:
+        st.error(f"AI analysis features not available: {str(e)}")
             
-            # Add service-specific settings
-            if selected_calendar == "Apple Calendar (iOS/MacOS)":
-                calendar_prefs['apple_id'] = apple_id
-            elif selected_calendar == "Google Calendar":
-                calendar_prefs['google_email'] = google_email
-            elif selected_calendar == "Canvas LMS Calendar":
-                calendar_prefs['canvas_url'] = canvas_url
-                calendar_prefs['canvas_token'] = canvas_token
+    # Add Historical Data Retrieval section
+    st.header("Historical Data Retrieval & Model Training")
+    st.markdown("""
+    Use this section to retrieve your past OURA Ring data and train the stress detection model 
+    to better understand your personal stress patterns.
+    """)
+    
+    historical_col1, historical_col2 = st.columns(2)
+    
+    with historical_col1:
+        historical_days = st.slider(
+            "Number of days of historical data to retrieve:",
+            min_value=7,
+            max_value=365,
+            value=90,
+            step=1,
+            help="Choose how many days of past data to retrieve from your OURA Ring"
+        )
+    
+    with historical_col2:
+        include_tags = st.checkbox(
+            "Include tags and notes from OURA app", 
+            value=True,
+            help="Include any tags or notes you've added in the OURA app to help train the stress model"
+        )
+    
+    if st.button("Retrieve Historical Data & Train Stress Model"):
+        with st.spinner("Retrieving your historical data from OURA Ring..."):
+            try:
+                # Get historical data for the specified number of days
+                st.session_state.oura.get_historical_data(days=historical_days)
                 
-            # Add calendar sync settings if a calendar was selected
-            if selected_calendar != "None":
-                calendar_prefs['calendar_sync_frequency'] = sync_frequency
-                calendar_prefs['stress_calendar_entry'] = stress_calendar_entry
-                calendar_prefs['teaching_only_stress'] = teaching_only
+                # Get daily summaries based on the historical data
+                historical_summaries = st.session_state.oura.get_daily_summaries(days=historical_days)
+                
+                if not historical_summaries.empty:
+                    st.session_state.historical_data = historical_summaries
+                    st.success(f"Successfully retrieved data for {len(historical_summaries)} days!")
+                    
+                    # Calculate and display some statistics about the retrieved data
+                    if "stress_score" in historical_summaries.columns:
+                        avg_stress = historical_summaries["stress_score"].mean()
+                        max_stress = historical_summaries["stress_score"].max()
+                        
+                        st.info(f"Average historical stress level: {avg_stress:.1f}/10")
+                        st.info(f"Maximum historical stress level: {max_stress:.1f}/10")
+                        
+                        # Store average and baseline values in session state for future reference
+                        st.session_state.stress_baseline = avg_stress
+                        
+                        # Analyze patterns
+                        if "date" in historical_summaries.columns:
+                            historical_summaries["weekday"] = historical_summaries["date"].dt.day_name()
+                            weekday_stress = historical_summaries.groupby("weekday")["stress_score"].mean()
+                            
+                            highest_stress_day = weekday_stress.idxmax()
+                            highest_stress_value = weekday_stress.max()
+                            
+                            st.info(f"Your typically most stressful day is: {highest_stress_day} ({highest_stress_value:.1f}/10)")
+                else:
+                    st.warning("No historical data was found. Please check your OURA Ring connection.")
+            except Exception as e:
+                st.error(f"Error retrieving historical data: {str(e)}")
+                st.info("Please make sure your OURA Ring API token is valid and you have data available.")
+    
+    # Save settings button
+    if st.button("Save Settings"):
+        # Initialize calendar-related fields for preferences
+        calendar_prefs = {
+            'calendar_service': selected_calendar,
+        }
+        
+        # Add service-specific settings
+        if selected_calendar == "Apple Calendar (iOS/MacOS)":
+            calendar_prefs['apple_id'] = apple_id
+        elif selected_calendar == "Google Calendar":
+            calendar_prefs['google_email'] = google_email
+        elif selected_calendar == "Canvas LMS Calendar":
+            calendar_prefs['canvas_url'] = canvas_url
+            calendar_prefs['canvas_token'] = canvas_token
             
-            # Create the complete user preferences dictionary
-            user_preferences = {
-                'stress_threshold': notification_threshold,
-                'notifications_enabled': notification_enabled,
-                'data_collection_interval': data_collection_interval,
-                'name': teacher_name,
-                'school': school_name,
-                'teaching_schedule': teaching_schedule,
-                **calendar_prefs  # Add all calendar preferences
-            }
-            
-            # Save the preferences
-            save_user_preferences(user_preferences)
-            st.session_state.user_preferences = user_preferences
-            st.success("Settings saved successfully!")
+        # Add calendar sync settings if a calendar was selected
+        if selected_calendar != "None":
+            calendar_prefs['calendar_sync_frequency'] = sync_frequency
+            calendar_prefs['stress_calendar_entry'] = stress_calendar_entry
+            calendar_prefs['teaching_only_stress'] = teaching_only
+        
+        # Create the complete user preferences dictionary
+        user_preferences = {
+            'stress_threshold': notification_threshold,
+            'notifications_enabled': notification_enabled,
+            'data_collection_interval': data_collection_interval,
+            'name': teacher_name,
+            'school': school_name,
+            'teaching_schedule': teaching_schedule,
+            **calendar_prefs  # Add all calendar preferences
+        }
+        
+        # Save the preferences
+        save_user_preferences(user_preferences)
+        st.session_state.user_preferences = user_preferences
+        st.success("Settings saved successfully!")
 
 # Check if user is authenticated or using manual mode
 if not st.session_state.user_token and not st.session_state.manual_mode:
