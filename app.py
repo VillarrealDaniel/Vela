@@ -313,8 +313,11 @@ def background_check():
     """Background thread for checking stress levels and sending notifications"""
     try:
         while True:  # Changed from using session state which isn't accessible in threads
-            if 'user_token' in st.session_state and st.session_state.user_token:
-                update_stress_data()
+            if ('user_token' in st.session_state and st.session_state.user_token) or \
+               ('manual_mode' in st.session_state and st.session_state.manual_mode):
+                if 'user_token' in st.session_state and st.session_state.user_token:
+                    update_stress_data()
+                # In manual mode, we don't automatically update stress data, users must enter it manually
             # Check every minute
             time.sleep(60)
     except Exception as e:
@@ -544,11 +547,12 @@ if not st.session_state.analysis_thread_started:
     except Exception as e:
         print(f"Error starting analysis thread: {e}")
 
-# Determine if user has a wearable device configured
+# Determine if user has a wearable device configured or is in manual mode
 def has_wearable_configured():
-    """Check if user has configured any wearable device"""
+    """Check if user has configured any wearable device or is using manual mode"""
     # Currently only checking for OURA, but will be expanded for other wearables
-    return st.session_state.user_token is not None
+    # Also return True if using manual mode so UI works properly
+    return st.session_state.user_token is not None or st.session_state.manual_mode
 
 # Main content area
 # Add Data Entry Options for all users
