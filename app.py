@@ -406,6 +406,92 @@ def refresh_data():
             else:
                 st.success("Your stress level is low. Good job!")
 
+# Sidebar for navigation and settings
+with st.sidebar:
+    st.image("generated-icon.png", width=100)
+    st.title("Teacher Stress Monitor")
+    
+    # OURA Ring Connection
+    st.header("OURA Ring Connection")
+    if not st.session_state.user_token:
+        user_token = st.text_input("Enter your OURA Ring API token:", type="password")
+        if st.button("Connect OURA Ring"):
+            if user_token:
+                oura_api = OuraAPI(user_token)
+                try:
+                    # Test the connection
+                    if oura_api.test_connection():
+                        st.session_state.user_token = user_token
+                        st.success("Successfully connected to OURA Ring!")
+                        
+                        # Start notification thread
+                        if not st.session_state.notification_active:
+                            st.session_state.notification_active = True
+                            notification_thread = threading.Thread(target=background_check)
+                            notification_thread.daemon = True
+                            notification_thread.start()
+                            st.session_state.notification_thread = notification_thread
+                        
+                        st.rerun()
+                    else:
+                        st.error("Failed to connect. Please check your token.")
+                except Exception as e:
+                    st.error(f"Error connecting to OURA Ring: {str(e)}")
+            else:
+                st.warning("Please enter your OURA Ring API token.")
+    else:
+        # Show connected status
+        st.success("Connected to OURA Ring")
+        if st.button("Disconnect"):
+            st.session_state.user_token = None
+            st.session_state.notification_active = False
+            st.rerun()
+        
+        # Navigation
+        st.header("Navigation")
+        tabs = ["Dashboard", "Self-Regulation", "Journal", "Settings"]
+        selected_tab = st.radio("Go to:", tabs)
+        
+        if selected_tab != st.session_state.current_tab:
+            st.session_state.current_tab = selected_tab
+            st.rerun()
+        
+        # Manual refresh button
+        if st.button("Refresh Data"):
+            refresh_data()
+        
+        # Show last refresh time
+        if st.session_state.last_refresh:
+            st.write(f"Last refreshed: {st.session_state.last_refresh.strftime('%H:%M:%S')}")
+            
+        # Current stress level indicator
+        if st.session_state.stress_level is not None:
+            st.markdown("---")
+            st.subheader("Current Stress Level")
+            
+            # Display stress level with color coding
+            stress_color = "#76c893"  # Low stress - green
+            if st.session_state.stress_level > 7:
+                stress_color = "#e63946"  # High stress - red
+            elif st.session_state.stress_level > 4:
+                stress_color = "#f9c74f"  # Medium stress - yellow
+                
+            st.markdown(
+                f"""
+                <div style="background-color: {stress_color}; padding: 10px; border-radius: 5px; text-align: center;">
+                    <h1 style="margin:0; color: white;">{st.session_state.stress_level}/10</h1>
+                </div>
+                """, 
+                unsafe_allow_html=True
+            )
+            
+            if st.session_state.stress_level > 7:
+                st.warning("Your stress level is high. Consider taking a break.")
+            elif st.session_state.stress_level > 4:
+                st.info("Your stress level is moderate.")
+            else:
+                st.success("Your stress level is low. Good job!")
+
 # Main content area
 if st.session_state.user_token:
     # Add a prominent button to generate stress data at the top of each page
