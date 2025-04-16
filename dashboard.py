@@ -13,7 +13,7 @@ def display_dashboard(stress_history):
     Args:
         stress_history (list): List of dictionaries containing stress history
     """
-    st.title("Teacher Stress Dashboard")
+    # No need for st.title here as it causes duplication
     
     if not stress_history:
         st.info("No stress data available yet. Please connect your OURA Ring and wait for data to be collected.")
@@ -43,9 +43,6 @@ def display_dashboard(stress_history):
     # Filter data based on selected time period
     # Use UTC-7 (Pacific Standard Time) to ensure the date is correct
     current_time = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-7)))
-    
-    # Print current date (debugging)
-    st.write(f"Current date: {current_time.strftime('%Y-%m-%d')}")
     
     # Make timestamp column timezone-naive for comparison
     # This solves timezone comparison issues
