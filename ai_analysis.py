@@ -7,16 +7,44 @@ This module leverages OpenAI's GPT models to:
 """
 
 import os
+import sys
 import json
 import datetime
 import time
 import threading
-import openai
-from openai import OpenAI
 from typing import List, Dict, Any, Optional, Tuple
 
-# Initialize OpenAI client
-client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+# Try to use Anthropic first, fallback to OpenAI
+try:
+    import anthropic
+    from anthropic import Anthropic
+    
+    # Initialize Anthropic client if API key is present
+    # the newest Anthropic model is "claude-3-5-sonnet-20241022" which was released October 22, 2024
+    anthropic_key = os.environ.get('ANTHROPIC_API_KEY')
+    if anthropic_key:
+        client = Anthropic(api_key=anthropic_key)
+        AI_PROVIDER = "anthropic"
+        AI_MODEL = "claude-3-5-sonnet-20241022"
+        print("Using Anthropic's Claude for AI analysis")
+    else:
+        # Fallback to OpenAI
+        import openai
+        from openai import OpenAI
+        client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+        AI_PROVIDER = "openai"  
+        # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
+        AI_MODEL = "gpt-4o"
+        print("Using OpenAI for AI analysis")
+except ImportError:
+    # If Anthropic is not available, use OpenAI
+    import openai
+    from openai import OpenAI
+    client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+    AI_PROVIDER = "openai"
+    # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
+    AI_MODEL = "gpt-4o"
+    print("Using OpenAI for AI analysis (Anthropic not available)")
 
 # Define paths for storing analysis results
 STRESSOR_TAGS_PATH = "stressor_tags.json"
@@ -155,19 +183,33 @@ def analyze_journal_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
     """
     
     try:
-        # Call OpenAI API for analysis
-        response = client.chat.completions.create(
-            model="gpt-4o",
-            messages=[
-                {"role": "system", "content": "You are an expert educational psychologist specializing in teacher stress and workplace dynamics."},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.1,
-            response_format={"type": "json_object"}
-        )
-        
-        # Extract and parse the response
-        result_text = response.choices[0].message.content
+        # Call the appropriate AI API based on available provider
+        if AI_PROVIDER == "anthropic":
+            response = client.messages.create(
+                model=AI_MODEL,
+                max_tokens=4000,
+                system="You are an expert educational psychologist specializing in teacher stress and workplace dynamics.",
+                messages=[
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.1
+            )
+            # Extract and parse the response
+            result_text = response.content[0].text
+        else:
+            # Use OpenAI
+            response = client.chat.completions.create(
+                model=AI_MODEL,
+                messages=[
+                    {"role": "system", "content": "You are an expert educational psychologist specializing in teacher stress and workplace dynamics."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.1,
+                response_format={"type": "json_object"}
+            )
+            # Extract and parse the response
+            result_text = response.choices[0].message.content
+            
         result = json.loads(result_text)
         
         # Update stressor tags with new information
@@ -299,19 +341,33 @@ def generate_recommendations(stressor_tags: Dict[str, Any],
     """
     
     try:
-        # Call OpenAI API for recommendations
-        response = client.chat.completions.create(
-            model="gpt-4o",
-            messages=[
-                {"role": "system", "content": "You are an expert in teacher stress management, workplace psychology, and educational wellbeing."},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.3,
-            response_format={"type": "json_object"}
-        )
-        
-        # Extract and parse the response
-        result_text = response.choices[0].message.content
+        # Call the appropriate AI API based on available provider
+        if AI_PROVIDER == "anthropic":
+            response = client.messages.create(
+                model=AI_MODEL,
+                max_tokens=4000,
+                system="You are an expert in teacher stress management, workplace psychology, and educational wellbeing.",
+                messages=[
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.3
+            )
+            # Extract and parse the response
+            result_text = response.content[0].text
+        else:
+            # Use OpenAI
+            response = client.chat.completions.create(
+                model=AI_MODEL,
+                messages=[
+                    {"role": "system", "content": "You are an expert in teacher stress management, workplace psychology, and educational wellbeing."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.3,
+                response_format={"type": "json_object"}
+            )
+            # Extract and parse the response
+            result_text = response.choices[0].message.content
+            
         result = json.loads(result_text)
         
         # Add new recommendations
@@ -493,19 +549,33 @@ def analyze_journal_text_sentiment(journal_text, reported_stressors=None, select
     """
     
     try:
-        # Call OpenAI API for sentiment analysis
-        response = client.chat.completions.create(
-            model="gpt-4o",
-            messages=[
-                {"role": "system", "content": "You are an expert in teacher psychology and stress detection from text."},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.2,
-            response_format={"type": "json_object"}
-        )
-        
-        # Extract and parse the response
-        result_text = response.choices[0].message.content
+        # Call the appropriate AI API based on available provider
+        if AI_PROVIDER == "anthropic":
+            response = client.messages.create(
+                model=AI_MODEL,
+                max_tokens=4000,
+                system="You are an expert in teacher psychology and stress detection from text.",
+                messages=[
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.2
+            )
+            # Extract and parse the response
+            result_text = response.content[0].text
+        else:
+            # Use OpenAI
+            response = client.chat.completions.create(
+                model=AI_MODEL,
+                messages=[
+                    {"role": "system", "content": "You are an expert in teacher psychology and stress detection from text."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.2,
+                response_format={"type": "json_object"}
+            )
+            # Extract and parse the response
+            result_text = response.choices[0].message.content
+            
         result = json.loads(result_text)
         
         return result
