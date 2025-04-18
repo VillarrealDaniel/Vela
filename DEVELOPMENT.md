@@ -1,0 +1,133 @@
+# Development Guidelines
+
+This document outlines the development process, current tasks, and guidelines for the Teacher Stress Monitor application.
+
+## Development Process
+
+### 1. Issue Documentation Phase
+- Before starting any new feature or fixing a bug, document it clearly
+- Include both observed symptoms and suspected root causes
+- Tag issues by type: [BUG], [FEATURE], [ENHANCEMENT], [REFACTOR]
+- Assign a priority level: P0 (critical), P1 (high), P2 (medium), P3 (low)
+
+### 2. Planning Phase
+- Discuss and agree on which items to tackle in the current development cycle
+- Create brief technical approach for each selected item
+- Establish clear acceptance criteria for each item
+- Set reasonable timeline expectations
+
+### 3. Implementation Phase
+- Status indicators: [NOT STARTED], [IN PROGRESS], [READY FOR REVIEW]
+- Provide brief progress updates as implementation continues
+- Document any unexpected challenges or scope changes
+- Flag if an item is blocked for any reason
+
+### 4. Verification Phase
+- Follow a consistent testing protocol for each item
+- Test specifically against the defined acceptance criteria
+- Document test results with clear pass/fail indicators
+- Include both automated tests and manual verification steps
+
+### 5. Completion Phase
+- Use standardized format to summarize completed items
+- Include before/after behavior descriptions
+- Document any limitations or known issues
+- Add useful notes for future maintenance
+
+### 6. Review Phase
+- Periodically review the full issues list together
+- Re-prioritize remaining items based on current needs
+- Clean up or archive completed items
+- Identify emerging patterns that might suggest larger refactoring needs
+
+## Current Tasks
+
+### Recently Completed
+
+- [x] **[FIX] P0** - Fix initialization issues with manual mode and user preferences
+  - **Description**: Resolved circular dependency in session state initialization causing app crashes
+  - **Implementation**: Restructured initialization order in init_session_state() function
+  - **Verification**: App launches successfully without initialization errors
+
+- [x] **[FIX] P1** - Eliminate dashboard title duplication
+  - **Description**: Dashboard title was appearing twice, creating visual confusion
+  - **Implementation**: Removed duplicate title from dashboard.py
+  - **Verification**: UI now shows consistent, single title
+
+- [x] **[ENHANCEMENT] P1** - Enhance manual stress entry display
+  - **Description**: Manual entry mode needed clearer UI for users without wearables
+  - **Implementation**: Added more prominent display options and improved form layout
+  - **Verification**: Manual entry form is now more intuitive and accessible
+
+- [x] **[FEATURE] P1** - Add wearable type selection with preference saving
+  - **Description**: Add support for different wearable devices (OURA, Apple Watch, Fitbit, WHOOP)
+  - **Implementation**: Created dropdown selector and connected to user preferences
+  - **Verification**: User selection persists between sessions
+
+### In Progress
+
+- [ ] **[FEATURE] P1** - Calendar integration with iOS, Google Suite, and Canvas LMS 
+  - **Description**: Allow synchronization of stress data with external calendars
+  - **Status**: [IN PROGRESS]
+  - **Pending**: API integration testing
+
+- [ ] **[ENHANCEMENT] P2** - Improve time period filtering for dashboard views
+  - **Description**: Enhance filtering functionality for daily/weekly/monthly/yearly views
+  - **Status**: [IN PROGRESS]
+  - **Notes**: Date range selection partially implemented
+
+### Planned
+
+- [ ] **[FEATURE] P2** - Implement AI provider switching
+  - **Description**: Allow users to choose between OpenAI and Anthropic for analysis
+  - **Status**: [NOT STARTED]
+  - **Dependencies**: API key management for both providers
+
+- [ ] **[ENHANCEMENT] P2** - Add guided tour for first-time users
+  - **Description**: Create interactive walkthrough of app features
+  - **Status**: [NOT STARTED]
+
+- [ ] **[BUG] P3** - Fix sporadic UI rendering issue in self-regulation tools
+  - **Description**: Sometimes tools render with incorrect sizing on certain browsers
+  - **Status**: [NOT STARTED]
+  - **Reproduction Steps**: Needs investigation
+
+## Code Guidelines
+
+### Architecture Overview
+
+The application follows a modular architecture with clear separation of concerns:
+
+- **app.py**: Main application entry point and core logic
+- **dashboard.py**: Visualization and metrics display
+- **oura_api.py**: API interactions for wearable devices
+- **stress_detection.py**: Algorithms for stress level calculation
+- **self_regulation.py**: Self-regulation tools and techniques
+- **journal.py**: Journaling interface and prompt management
+- **ai_analysis.py**: AI-powered analysis of journal entries and patterns
+- **notifications.py**: Stress alert notification system
+- **utils.py**: Shared utility functions
+
+### Coding Standards
+
+- Follow PEP 8 style guidelines for Python code
+- Use descriptive variable and function names
+- Add docstrings to all functions and classes
+- Keep functions focused on a single responsibility
+- Add comments for complex logic
+- Write defensive code that handles potential errors gracefully
+
+### Testing Strategy
+
+- Manual testing of UI components and workflow
+- Validation of data processing accuracy
+- Session state persistence verification
+- Cross-browser compatibility testing
+- Stress testing with large datasets
+
+## Environment Setup
+
+- Python 3.8+
+- Streamlit 1.18+
+- OpenAI API for AI analysis
+- Anthropic API (optional) for alternate AI provider
