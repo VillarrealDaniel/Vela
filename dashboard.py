@@ -206,15 +206,14 @@ def display_dashboard(stress_history):
             )
             st.plotly_chart(hrv_fig, use_container_width=True)
     
-    # Display stress timeline
-    st.subheader(timeline_title)
+    # Display stress timeline (using chart title only)
     
     # Create stress timeline visualization
     timeline_fig = px.line(
         df_filtered, 
         x='timestamp', 
         y='stress_level',
-        title=f"Stress Level Timeline - {time_period} View",
+        title=f"{timeline_title}",  # Use the previously defined title
         labels={"stress_level": "Stress Level (1-10)", "timestamp": "Time"}
     )
     
