@@ -108,6 +108,57 @@ The application follows a modular architecture with clear separation of concerns
 - **notifications.py**: Stress alert notification system
 - **utils.py**: Shared utility functions
 
+### Future Architecture Extensions
+
+#### API Key Persistence System
+
+To implement secure storage of API keys and credentials:
+
+1. **Credential Storage**:
+   - Will utilize Streamlit's secrets management system for backend storage
+   - Implement application-level encryption for sensitive data
+   - Create secure token storage with proper key rotation
+
+2. **Authentication Flow**:
+   - Add first-time authentication workflow
+   - Implement "Remember Me" functionality with clear user consent
+   - Create secure token refresh mechanism
+   - Build credential management UI for viewing/deleting saved keys
+
+3. **Security Considerations**:
+   - Apply encryption for all stored credentials
+   - Implement proper error handling for authentication failures
+   - Add logging for security-related events
+   - Use industry-standard encryption libraries
+
+#### Coach Dashboard System
+
+To implement a multi-user system with coach viewing capabilities:
+
+1. **Data Model Extensions**:
+   - Extend user model to support roles (teacher/coach)
+   - Implement multi-tenant data architecture
+   - Create permission model for data sharing
+   - Design school/district categorization schema
+
+2. **Authentication & Authorization**:
+   - Implement role-based access control
+   - Create granular permission management
+   - Design secure invitation system
+   - Add audit logging for access events
+
+3. **Coach Dashboard Interface**:
+   - Design multi-teacher view with filtering
+   - Create aggregated stress analytics
+   - Implement intervention tracking system
+   - Add secure messaging between coach and teachers
+
+4. **Data Management**:
+   - Design data aggregation mechanisms
+   - Implement anonymization for group analytics
+   - Create data retention and archival policies
+   - Add data export capabilities for coaches
+
 ### Coding Standards
 
 - Follow PEP 8 style guidelines for Python code
