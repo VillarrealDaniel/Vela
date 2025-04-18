@@ -6,17 +6,27 @@ import plotly.express as px
 from datetime import datetime, timedelta, timezone
 from stress_detection import analyze_stress_patterns, get_stress_triggers
 
-def display_dashboard(stress_history):
+def display_dashboard(stress_history, manual_mode=False):
     """
     Display the dashboard with stress metrics and visualizations
     
     Args:
         stress_history (list): List of dictionaries containing stress history
+        manual_mode (bool): Whether the user is in manual entry mode (no OURA Ring)
     """
-    # No need for st.title here as it causes duplication
+    # Title is already displayed in app.py for consistency
+    # We don't need to add it here again
+    
+    if manual_mode:
+        st.caption("Using manually entered stress data")
     
     if not stress_history:
-        st.info("No stress data available yet. Please connect your OURA Ring and wait for data to be collected.")
+        message = "No stress data available yet." 
+        if manual_mode:
+            message += " Please add stress entries using the 'Manual Stress Entry' option."
+        else:
+            message += " Please connect your OURA Ring and wait for data to be collected."
+        st.info(message)
         return
     
     # Convert stress history to DataFrame

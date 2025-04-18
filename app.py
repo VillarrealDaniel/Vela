@@ -184,6 +184,10 @@ st.set_page_config(
 def init_session_state():
     """Initialize all session state variables"""
     if 'initialized' not in st.session_state:
+        # First, load user preferences before other initializations
+        # to avoid circular dependencies
+        st.session_state.user_preferences = load_user_preferences()
+        
         # Core app variables
         st.session_state.user_token = None
         st.session_state.last_refresh = None
@@ -191,9 +195,16 @@ def init_session_state():
         st.session_state.stress_level = None
         st.session_state.latest_data = None
         
-        # Manual vs. Wearable mode
-        st.session_state.manual_mode = False
-        st.session_state.wearable_type = None  # Will store: 'oura', 'fitbit', 'apple_watch', 'whoop', etc.
+        # Manual vs. Wearable mode - initialize from preferences if available
+        if 'manual_mode' in st.session_state.user_preferences:
+            st.session_state.manual_mode = st.session_state.user_preferences.get('manual_mode', False)
+        else:
+            st.session_state.manual_mode = False
+            
+        if 'wearable_type' in st.session_state.user_preferences:
+            st.session_state.wearable_type = st.session_state.user_preferences.get('wearable_type', None)
+        else:
+            st.session_state.wearable_type = None  # 'oura', 'fitbit', 'apple_watch', 'whoop', etc.
         
         # Notification related
         st.session_state.notification_thread = None
@@ -202,7 +213,6 @@ def init_session_state():
         st.session_state.notification_history = []
         
         # Data storage
-        st.session_state.user_preferences = load_user_preferences()
         st.session_state.stress_history = []
         
         # Historical data and model training
@@ -219,6 +229,9 @@ def init_session_state():
 
 # Call initialization function
 init_session_state()
+
+# We've already applied user preferences during initialization, 
+# so no need to do it again here
 
 # Function to update stress data (called by button or background)
 def update_stress_data():
@@ -583,16 +596,26 @@ with col2:
                 else:
                     st.error("Could not generate stress data. Please try again.")
     
-    # Manual entry option for everyone, even those with wearables
-    with st.expander("📝 Manual Stress Entry", expanded=not has_wearable_configured()):
-        st.write("Don't have a wearable device? Enter your stress level manually:")
-        
+    # Manual entry option - displayed as an expander for OURA users, but as a standard section for manual mode users
+    manual_entry_container = None
+    
+    if st.session_state.manual_mode:
+        st.subheader("📝 Manual Stress Entry")
+        st.write("Enter your current stress level manually:")
+        manual_entry_container = st
+    else:
+        with st.expander("📝 Manual Stress Entry", expanded=not has_wearable_configured()):
+            st.write("Don't have a wearable device? Enter your stress level manually:")
+            manual_entry_container = st
+    
+    # Only proceed if we have a container to put the form in
+    if manual_entry_container:
         # Date and time selection
-        manual_date = st.date_input("Date", value=datetime.date.today())
-        manual_time = st.time_input("Time", value=datetime.datetime.now().time())
+        manual_date = manual_entry_container.date_input("Date", value=datetime.date.today())
+        manual_time = manual_entry_container.time_input("Time", value=datetime.datetime.now().time())
         
         # Stress level slider
-        manual_stress = st.slider(
+        manual_stress = manual_entry_container.slider(
             "Current Stress Level (1-10):",
             min_value=1,
             max_value=10,
@@ -601,7 +624,7 @@ with col2:
         )
         
         # Optional: Physical sensations
-        physical_signs = st.multiselect(
+        physical_signs = manual_entry_container.multiselect(
             "Physical signs (optional):",
             options=[
                 "Rapid heart rate", 
@@ -616,7 +639,7 @@ with col2:
         )
         
         # Submit button
-        if st.button("Save Manual Entry"):
+        if manual_entry_container.button("Save Manual Entry"):
             # Create timestamp
             timestamp = datetime.datetime.combine(manual_date, manual_time)
             
@@ -651,14 +674,15 @@ with col2:
 
 # Display content based on selected tab (moved outside the column layout)
 if st.session_state.current_tab == "Dashboard":
-    # Add a title here since we removed it from the dashboard.py file
+    # Display the dashboard title here consistently
     st.title("Teacher Stress Dashboard")
     
-    # Check if there's any stress data to display
+    # Only display dashboard content when stress data is available
     if not st.session_state.stress_history:
-        st.info("No stress data available yet. Use 'Generate Stress Data Now' button or 'Manual Stress Entry' to see your dashboard.")
+        st.info("No stress data available yet. Use 'Manual Stress Entry' to see your dashboard.")
     else:
-        display_dashboard(st.session_state.stress_history)
+        # Pass the manual_mode flag to dashboard to customize display
+        display_dashboard(st.session_state.stress_history, st.session_state.get('manual_mode', False))
     
 elif st.session_state.current_tab == "Self-Regulation":
     # Display stress regulation tools
@@ -698,12 +722,81 @@ elif st.session_state.current_tab == "Settings":
     )
     
     st.header("Data Collection")
-    data_collection_interval = st.slider(
-        "Data collection interval (minutes):", 
-        min_value=1, 
-        max_value=60, 
-        value=st.session_state.user_preferences.get('data_collection_interval', 5)
+    
+    # Add toggle for manual/wearable mode
+    st.subheader("Data Source")
+    manual_mode_toggle = st.checkbox(
+        "Use manual stress entry (no wearable)", 
+        value=st.session_state.manual_mode,
+        help="Enable this if you don't have an OURA Ring or other wearable device"
     )
+    
+    # Wearable type selection (only shown when manual mode is OFF)
+    if not manual_mode_toggle:
+        wearable_options = ["OURA Ring", "Apple Watch", "Fitbit", "WHOOP", "Other"]
+        current_wearable = "OURA Ring"  # Default
+        
+        # Map from session state to display names
+        if st.session_state.wearable_type == 'apple_watch':
+            current_wearable = "Apple Watch"
+        elif st.session_state.wearable_type == 'fitbit':
+            current_wearable = "Fitbit"
+        elif st.session_state.wearable_type == 'whoop':
+            current_wearable = "WHOOP"
+        elif st.session_state.wearable_type == 'other':
+            current_wearable = "Other"
+        
+        selected_wearable = st.selectbox(
+            "Wearable device type:", 
+            options=wearable_options,
+            index=wearable_options.index(current_wearable) if current_wearable in wearable_options else 0
+        )
+        
+        # Map display names to internal values
+        wearable_type_mapping = {
+            "OURA Ring": "oura",
+            "Apple Watch": "apple_watch",
+            "Fitbit": "fitbit",
+            "WHOOP": "whoop",
+            "Other": "other"
+        }
+        
+        # If selected different wearable than current
+        if wearable_type_mapping[selected_wearable] != st.session_state.wearable_type:
+            st.session_state.wearable_type = wearable_type_mapping[selected_wearable]
+            
+            # Save to preferences
+            user_preferences = st.session_state.user_preferences
+            user_preferences['wearable_type'] = st.session_state.wearable_type
+            save_user_preferences(user_preferences)
+            
+            # If not OURA Ring, show an info message
+            if selected_wearable != "OURA Ring":
+                st.info(f"Support for {selected_wearable} is coming soon! Currently, only OURA Ring is fully supported.")
+    
+    # If toggled differently than current state, update
+    if manual_mode_toggle != st.session_state.manual_mode:
+        st.session_state.manual_mode = manual_mode_toggle
+        
+        # Save to preferences
+        user_preferences = st.session_state.user_preferences
+        user_preferences['manual_mode'] = manual_mode_toggle
+        save_user_preferences(user_preferences)
+        
+        # Show success message
+        if manual_mode_toggle:
+            st.success("Switched to manual entry mode. You can now enter stress levels manually without a wearable device.")
+        else:
+            st.success("Switched to wearable device mode. Please connect your OURA Ring under 'Wearable Connection'.")
+    
+    # Data collection interval
+    if not manual_mode_toggle:
+        data_collection_interval = st.slider(
+            "Data collection interval (minutes):", 
+            min_value=1, 
+            max_value=60, 
+            value=st.session_state.user_preferences.get('data_collection_interval', 5)
+        )
     
     st.header("Profile Information")
     teacher_name = st.text_input(
@@ -1004,7 +1097,12 @@ if not st.session_state.user_token and not st.session_state.manual_mode:
             if st.button("Start Using Without Wearable", type="primary"):
                 # Initialize session state for manual-only users
                 st.session_state.manual_mode = True
-                st.session_state.current_tab = "Journal"
+                st.session_state.current_tab = "Dashboard"
+                
+                # Save the manual mode preference to user preferences
+                user_preferences = st.session_state.user_preferences
+                user_preferences['manual_mode'] = True
+                save_user_preferences(user_preferences)
                 
                 # Success message and rerun
                 st.success("Welcome to Teacher Stress Monitor! The app is now ready to use with manual stress entries.")
