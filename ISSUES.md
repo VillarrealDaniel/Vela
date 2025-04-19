@@ -36,6 +36,22 @@ This document tracks active issues, bugs, and planned tasks for the Teacher Stre
 - **Implementation Approach**: Add time-based check in background thread for duration of stress levels above threshold.
 - **Status**: [NOT STARTED]
 
+#### [ENH-003] P2: Time-context aware self-regulation strategies
+- **Description**: Certain strategies like Equal Breathing and Diaphragmatic Breathing are too time-consuming for teachers during school hours.
+- **Current Behavior**: All strategies are shown regardless of time of day or context.
+- **Desired Behavior**: Only show school-appropriate, quick techniques during school hours; reserve longer techniques for evenings/weekends.
+- **Implementation Approach**:
+  - Add duration tags to all strategies (quick: 1-2 min, moderate: 3-5 min, extended: 5+ min)
+  - Implement time-of-day filtering based on user's school schedule
+  - Add setting for users to customize their school hours
+  - Add contextual notes for longer techniques (e.g., "Best practiced in a quiet setting after school hours")
+  - Consider adding a "Quick Access" section specifically for classroom-appropriate techniques
+- **User Stories**:
+  - As a teacher during class hours, I want to see only quick, classroom-appropriate techniques
+  - As a teacher after school, I want access to the full range of techniques including longer ones
+  - As a teacher, I want to set my typical school schedule so recommendations are relevant
+- **Status**: [NOT STARTED]
+
 ## Planned Features
 
 #### [FEAT-001] P0: API Key Persistence

@@ -68,6 +68,8 @@ This document outlines the future development plans for the Teacher Stress Monit
   - Develop interactive mindfulness sessions
   - Create customizable relaxation sequences
   - Implement progress tracking for techniques
+  - Add time-context awareness for strategy recommendations
+  - Implement duration tagging and filtering based on school hours
 
 - **Journal Enhancement**
   - Add mood tracking with visualization

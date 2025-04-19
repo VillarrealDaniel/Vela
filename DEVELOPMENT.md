@@ -131,6 +131,28 @@ To implement secure storage of API keys and credentials:
    - Add logging for security-related events
    - Use industry-standard encryption libraries
 
+#### Time-Context Aware Strategy System
+
+To implement context-sensitive self-regulation recommendations:
+
+1. **Strategy Metadata Enhancement**:
+   - Add duration attributes to all strategies (quick, moderate, extended)
+   - Tag strategies with appropriate context flags (classroom-suitable, quiet-environment, etc.)
+   - Implement usage analytics for strategies to track effectiveness
+   - Create metadata schema for consistent strategy categorization
+
+2. **Context Awareness System**:
+   - Develop time-of-day detection and filtering
+   - Implement school schedule management in user preferences
+   - Create day-of-week awareness (weekday vs weekend filtering)
+   - Design algorithm for contextual relevance scoring
+   
+3. **User Interface Updates**:
+   - Add "Quick Access" section for classroom-appropriate techniques
+   - Implement visual indicators for strategy duration
+   - Create toggle for viewing all strategies regardless of context
+   - Design settings panel for customizing strategy filtering preferences
+
 #### Coach Dashboard System
 
 To implement a multi-user system with coach viewing capabilities:
