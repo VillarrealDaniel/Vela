@@ -246,8 +246,29 @@ def analyze_journal_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
         }
     
     except Exception as e:
+        error_msg = str(e)
         print(f"Error analyzing journal entries: {e}")
-        return {"tags": stressor_tags["tags"], "stressors": [], "error": str(e)}
+        
+        # Provide user-friendly error messages based on error type
+        user_message = "Unable to analyze journal entries. Please try again later."
+        
+        if "insufficient_quota" in error_msg:
+            user_message = "AI usage limit reached. Your entries are saved but cannot be analyzed at this time."
+        elif "invalid_api_key" in error_msg or "incorrect api key" in error_msg.lower():
+            user_message = "Authentication issue with AI provider. Please check API key settings."
+        elif "rate_limit" in error_msg:
+            user_message = "Too many requests to AI service. Please try again in a few minutes."
+        elif "timeout" in error_msg or "connection" in error_msg.lower():
+            user_message = "Connection to AI service timed out. Please check your internet connection."
+            
+        return {
+            "tags": stressor_tags["tags"], 
+            "stressors": [], 
+            "error": True,
+            "error_type": "ai_connection",
+            "error_message": user_message,
+            "technical_details": error_msg
+        }
 
 def generate_recommendations(stressor_tags: Dict[str, Any], 
                            stress_level: float,
@@ -401,8 +422,28 @@ def generate_recommendations(stressor_tags: Dict[str, Any],
         return {"recommendations": new_recommendations}
     
     except Exception as e:
+        error_msg = str(e)
         print(f"Error generating recommendations: {e}")
-        return {"recommendations": [], "error": str(e)}
+        
+        # Provide user-friendly error messages based on error type
+        user_message = "Unable to generate recommendations. Please try again later."
+        
+        if "insufficient_quota" in error_msg:
+            user_message = "AI usage limit reached. Please try again later or check your subscription."
+        elif "invalid_api_key" in error_msg or "incorrect api key" in error_msg.lower():
+            user_message = "Authentication issue with AI provider. Please check API key settings."
+        elif "rate_limit" in error_msg:
+            user_message = "Too many requests to AI service. Please try again in a few minutes."
+        elif "timeout" in error_msg or "connection" in error_msg.lower():
+            user_message = "Connection to AI service timed out. Please check your internet connection."
+            
+        return {
+            "recommendations": [], 
+            "error": True,
+            "error_type": "ai_connection",
+            "error_message": user_message,
+            "technical_details": error_msg
+        }
 
 def get_stressor_insights(stress_history, journal_entries, top_n=5):
     """
@@ -581,8 +622,28 @@ def analyze_journal_text_sentiment(journal_text, reported_stressors=None, select
         return result
     
     except Exception as e:
+        error_msg = str(e)
         print(f"Error analyzing journal sentiment: {e}")
-        return None
+        
+        # Provide user-friendly error messages based on error type
+        user_message = "Unable to analyze journal sentiment."
+        
+        if "insufficient_quota" in error_msg:
+            user_message = "AI usage limit reached. Your journal was saved but sentiment couldn't be analyzed."
+        elif "invalid_api_key" in error_msg or "incorrect api key" in error_msg.lower():
+            user_message = "Authentication issue with AI provider. Please check API key settings."
+        elif "rate_limit" in error_msg:
+            user_message = "Too many requests to AI service. Please try again in a few minutes."
+        elif "timeout" in error_msg or "connection" in error_msg.lower():
+            user_message = "Connection to AI service timed out. Please check your internet connection."
+            
+        return {
+            "estimated_stress": 5.0,  # Neutral fallback
+            "primary_emotions": ["undetermined"],
+            "suggested_stressors": ["Unable to analyze"],
+            "error": True,
+            "error_message": user_message
+        }
 
 def mark_recommendation_applied(rec_id, effectiveness=None):
     """

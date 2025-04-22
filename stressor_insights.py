@@ -32,6 +32,12 @@ def display_stressor_insights(stress_history, journal_entries):
     # Get insights about stressors
     insights = get_stressor_insights(stress_history, journal_entries)
     
+    # Check for API errors
+    if "error" in insights and insights["error"]:
+        st.warning(insights.get("error_message", "Unable to analyze journal entries. Please try again later."))
+        st.info("Your journal entries are saved and will be analyzed when the AI service is available.")
+        # Don't return here so we can still show existing insights if available
+    
     # Display last analyzed time if available
     if insights.get("last_analyzed"):
         last_analyzed = datetime.datetime.fromisoformat(insights["last_analyzed"])
@@ -114,6 +120,12 @@ def display_personalized_recommendations(stress_level, journal_entries=None):
     
     # Get personalized recommendations
     recommendations = get_personalized_recommendations(stress_level, journal_entries)
+    
+    # Check for API errors
+    if isinstance(recommendations, dict) and "error" in recommendations and recommendations["error"]:
+        st.warning(recommendations.get("error_message", "Unable to generate recommendations. Please try again later."))
+        st.info("The system will attempt to provide recommendations when the AI service is available.")
+        return
     
     if not recommendations:
         st.info("No personalized recommendations available yet. Continue journaling to get more insights.")
