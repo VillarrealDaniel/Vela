@@ -789,9 +789,27 @@ def run_scheduled_analysis(from_journal_entries=None):
             "timestamp": datetime.datetime.now().isoformat()
         }
     except Exception as e:
+        error_msg = str(e)
+        print(f"Error in scheduled analysis: {e}")
+        
+        # Provide user-friendly error messages based on error type
+        user_message = "Unable to complete scheduled analysis. Will try again later."
+        
+        if "insufficient_quota" in error_msg:
+            user_message = "AI usage limit reached. Analysis will resume when quota is available."
+        elif "invalid_api_key" in error_msg or "incorrect api key" in error_msg.lower():
+            user_message = "Authentication issue with AI provider. Please check API key settings."
+        elif "rate_limit" in error_msg:
+            user_message = "Too many requests to AI service. Will try again later."
+        elif "timeout" in error_msg or "connection" in error_msg.lower():
+            user_message = "Connection to AI service timed out. Will try again later."
+        
         result = {
             "status": "error",
-            "error": str(e),
+            "error": True,
+            "error_type": "ai_connection",
+            "error_message": user_message,
+            "technical_details": error_msg,
             "timestamp": datetime.datetime.now().isoformat()
         }
     
