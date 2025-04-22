@@ -674,9 +674,6 @@ with col2:
 
 # Display content based on selected tab (moved outside the column layout)
 if st.session_state.current_tab == "Dashboard":
-    # Display the dashboard title here consistently
-    st.title("Teacher Stress Dashboard")
-    
     # Only display dashboard content when stress data is available
     if not st.session_state.stress_history:
         st.info("No stress data available yet. Use 'Manual Stress Entry' to see your dashboard.")
