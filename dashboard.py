@@ -351,11 +351,17 @@ def display_dashboard(stress_history, manual_mode=False):
         journal_entries = load_journal_entries()
         
         if journal_entries:
-            # Display AI-identified stressor insights
-            display_stressor_insights(stress_history, journal_entries)
+            try:
+                # Display AI-identified stressor insights
+                display_stressor_insights(stress_history, journal_entries)
+            except Exception as e:
+                st.warning(f"Error displaying stressor insights: {str(e)}. Continue journaling to see stress analysis.")
             
-            # Display personalized recommendations based on current stress level
-            display_personalized_recommendations(stress_level, journal_entries)
+            try:
+                # Display personalized recommendations based on current stress level
+                display_personalized_recommendations(stress_level, journal_entries)
+            except Exception as e:
+                st.warning(f"Error displaying recommendations: {str(e)}. Please try again later.")
             
             # Legacy trigger analysis (may remove later)
             with st.expander("Legacy Stress Trigger Analysis"):

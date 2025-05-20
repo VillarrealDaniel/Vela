@@ -40,8 +40,11 @@ def display_stressor_insights(stress_history, journal_entries):
     
     # Display last analyzed time if available
     if insights.get("last_analyzed"):
-        last_analyzed = datetime.datetime.fromisoformat(insights["last_analyzed"])
-        st.caption(f"Last analyzed: {last_analyzed.strftime('%Y-%m-%d %H:%M')}")
+        try:
+            last_analyzed = datetime.datetime.fromisoformat(insights["last_analyzed"])
+            st.caption(f"Last analyzed: {last_analyzed.strftime('%Y-%m-%d %H:%M')}")
+        except (ValueError, TypeError) as e:
+            st.caption("Last analyzed: Recently")
     
     # If no insights, show message
     if not insights.get("insights"):
