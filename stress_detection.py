@@ -381,10 +381,18 @@ def get_stress_triggers(stress_history, journal_entries):
         stress_day_end = stress_day_start + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)
         
         # Specifically target evening entries (after 3pm)
-        evening_entries = df_journal[
-            (df_journal['timestamp'].dt.date == stress_time.date()) & 
-            (df_journal['timestamp'].dt.hour >= 15)
-        ]
+        try:
+            # Convert timestamps to pandas datetime for consistent comparison
+            stress_date = pd.Timestamp(stress_time.date())
+            
+            # Convert date component to comparable format
+            evening_entries = df_journal[
+                (df_journal['timestamp'].dt.floor('D') == stress_date) & 
+                (df_journal['timestamp'].dt.hour >= 15)
+            ]
+        except Exception as e:
+            print(f"Error finding evening entries: {e}")
+            evening_entries = pd.DataFrame(columns=df_journal.columns)
         
         # Combine both nearby and evening entries, removing duplicates
         relevant_entries = pd.concat([nearby_entries, evening_entries]).drop_duplicates()
