@@ -367,29 +367,23 @@ def display_dashboard(stress_history, manual_mode=False):
             with st.expander("Legacy Stress Trigger Analysis"):
                 st.subheader("Basic Stress Triggers")
                 
-                # Get stress triggers
-                triggers = get_stress_triggers(stress_history, journal_entries)
-                
-                if triggers:
-                    # Create dataframe for triggers
-                    triggers_df = pd.DataFrame(triggers)
+                try:
+                    # Get stress triggers with proper error handling
+                    triggers = get_stress_triggers(stress_history, journal_entries)
                     
-                    # Create bar chart for triggers
-                    triggers_fig = px.bar(
-                        triggers_df,
-                        x='frequency',
-                        y='trigger',
-                        orientation='h',
-                        labels={"frequency": "Frequency", "trigger": "Stressor"},
-                        title="Common Stressors from Journal Entries",
-                        color='frequency',
-                        color_continuous_scale=[(0, "blue"), (1, "red")]
-                    )
-                    
-                    triggers_fig.update_layout(height=300, margin=dict(l=20, r=20, t=30, b=20))
-                    st.plotly_chart(triggers_fig, use_container_width=True)
-                else:
-                    st.info("No clear stress triggers identified yet. Continue journaling to get more insights.")
+                    if triggers:
+                        # Create dataframe for triggers
+                        triggers_df = pd.DataFrame(triggers)
+                        
+                        # Display triggers
+                        st.write("The following factors may be contributing to your stress:")
+                        st.dataframe(triggers_df)
+                    else:
+                        st.info("No clear stress triggers identified yet. Continue journaling to improve trigger identification.")
+                except Exception as e:
+                    st.warning("Unable to analyze stress triggers at this time. This could be due to insufficient data or timestamp format inconsistencies.")
+                    st.info("Continue journaling and recording stress data to improve trigger analysis.")
+
         else:
             st.info("No journal entries available. Start journaling to get AI-powered stress insights.")
     except Exception as e:
