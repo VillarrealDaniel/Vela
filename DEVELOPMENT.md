@@ -54,6 +54,16 @@ This document outlines the development process, current tasks, and guidelines fo
   - **Implementation**: Removed duplicate title from dashboard.py
   - **Verification**: UI now shows consistent, single title
 
+- [x] **[FIX] P1** - Improve error handling for AI analysis API issues
+  - **Description**: Added robust error handling for API quota limits and connection issues
+  - **Implementation**: Added structured error responses with user-friendly messages
+  - **Verification**: App gracefully handles API errors without crashing
+
+- [x] **[FIX] P2** - Fix timestamp comparison issues in stressor insights
+  - **Description**: Resolved "Invalid comparison between dtype=datetime64[ns] and Timestamp" error
+  - **Implementation**: Added try/except blocks and proper timestamp handling
+  - **Verification**: Insights display properly without timestamp comparison errors
+
 - [x] **[ENHANCEMENT] P1** - Enhance manual stress entry display
   - **Description**: Manual entry mode needed clearer UI for users without wearables
   - **Implementation**: Added more prominent display options and improved form layout
