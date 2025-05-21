@@ -1043,13 +1043,20 @@ elif st.session_state.current_tab == "Settings":
             st.success("Switched to wearable device mode. Please connect your OURA Ring under 'Wearable Connection'.")
     
     # Data collection interval
+    # Always define the variable with a default value
+    data_collection_interval = st.session_state.user_preferences.get('data_collection_interval', 5)
+    
+    # Only show the slider when not in manual mode
     if not manual_mode_toggle:
         data_collection_interval = st.slider(
             "Data collection interval (minutes):", 
             min_value=1, 
             max_value=60, 
-            value=st.session_state.user_preferences.get('data_collection_interval', 5)
+            value=data_collection_interval
         )
+        
+        # Store in session state for reference elsewhere
+        st.session_state.data_collection_interval = data_collection_interval
     
     st.header("Profile Information")
     teacher_name = st.text_input(
@@ -1275,12 +1282,19 @@ elif st.session_state.current_tab == "Settings":
         user_preferences = {
             'stress_threshold': notification_threshold,
             'notifications_enabled': notification_enabled,
-            'data_collection_interval': data_collection_interval,
             'name': teacher_name,
             'school': school_name,
             'teaching_schedule': teaching_schedule,
             **calendar_prefs  # Add all calendar preferences
         }
+        
+        # Only add data_collection_interval if not in manual mode
+        if not manual_mode_toggle:
+            # Get current value or use default if not set
+            user_preferences['data_collection_interval'] = st.session_state.get('data_collection_interval', 5)
+        else:
+            # Use default value for consistency when in manual mode
+            user_preferences['data_collection_interval'] = 5
         
         # Save the preferences
         save_user_preferences(user_preferences)
