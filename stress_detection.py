@@ -259,6 +259,9 @@ def analyze_stress_patterns(stress_history):
     high_stress_periods = []
     current_period = None
     
+    # Maximum duration for a single stress episode (in minutes)
+    MAX_EPISODE_DURATION = 60  # 1 hour max for a single episode
+    
     for i, row in df.iterrows():
         if row['is_high_stress']:
             if current_period is None:
@@ -268,8 +271,29 @@ def analyze_stress_patterns(stress_history):
                     'end': row['timestamp']
                 }
             else:
-                current_period['end'] = row['timestamp']
-                current_period['peak_stress'] = max(current_period['peak_stress'], row['stress_level'])
+                # Calculate the time gap between current reading and last end time
+                time_gap = (row['timestamp'] - current_period['end']).total_seconds() / 60
+                
+                # Check if we should start a new episode based on time gap or max duration
+                current_duration = (row['timestamp'] - current_period['start']).total_seconds() / 60
+                
+                if time_gap > 30 or current_duration >= MAX_EPISODE_DURATION:
+                    # Save the current episode and start a new one if duration meets minimum
+                    duration = (current_period['end'] - current_period['start']).total_seconds() / 60
+                    if duration >= 5:
+                        current_period['duration_minutes'] = duration
+                        high_stress_periods.append(current_period)
+                    
+                    # Start a new episode
+                    current_period = {
+                        'start': row['timestamp'],
+                        'peak_stress': row['stress_level'],
+                        'end': row['timestamp']
+                    }
+                else:
+                    # Continue the current episode
+                    current_period['end'] = row['timestamp']
+                    current_period['peak_stress'] = max(current_period['peak_stress'], row['stress_level'])
         else:
             if current_period is not None:
                 # Only include periods that last at least 5 minutes
