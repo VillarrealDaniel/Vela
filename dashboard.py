@@ -285,7 +285,7 @@ def display_dashboard(stress_history, manual_mode=False):
     col1, col2, col3 = st.columns(3)
     
     with col1:
-        st.metric("Average Stress", f"{pattern_analysis['average_stress']}/10")
+        st.metric("Average Stress", f"{pattern_analysis['average_stress']:.1f}/10")
     with col2:
         st.metric("Peak Stress", f"{pattern_analysis['max_stress']:.1f}/10")
     with col3:
