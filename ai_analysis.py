@@ -224,17 +224,56 @@ def analyze_journal_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
             if initialize_openai_client():
                 try:
                     # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
-                    print(f"Making OpenAI API call with model: {AI_MODEL} and client: {client}")
-                    response = client.chat.completions.create(
-                        model=AI_MODEL,
-                        messages=[
+                    print(f"Making OpenAI API call with model: {AI_MODEL}")
+                    
+                    # Direct API call using the Python requests library for better control
+                    import requests
+                    
+                    # Get the API key
+                    api_key = os.environ.get("OPENAI_API_KEY")
+                    
+                    headers = {
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {api_key}"
+                    }
+                    
+                    data = {
+                        "model": AI_MODEL,
+                        "messages": [
                             {"role": "system", "content": "You are an expert educational psychologist specializing in teacher stress and workplace dynamics."},
                             {"role": "user", "content": prompt}
                         ],
-                        temperature=0.1,
-                        response_format={"type": "json_object"}
+                        "temperature": 0.1,
+                        "response_format": {"type": "json_object"}
+                    }
+                    
+                    response = requests.post(
+                        "https://api.openai.com/v1/chat/completions",
+                        headers=headers,
+                        json=data
                     )
-                    print(f"OpenAI API call successful using model: {AI_MODEL}")
+                    
+                    if response.status_code == 200:
+                        response_data = response.json()
+                        print(f"OpenAI API call successful using model: {AI_MODEL}")
+                        # Create a response object with the same structure as the OpenAI SDK
+                        class ResponseObj:
+                            class Choice:
+                                class Message:
+                                    def __init__(self, content):
+                                        self.content = content
+                                
+                                def __init__(self, message_content):
+                                    self.message = self.Message(message_content)
+                            
+                            def __init__(self, choices):
+                                self.choices = [self.Choice(choices[0]["message"]["content"])]
+                        
+                        response = ResponseObj([{"message": {"content": response_data["choices"][0]["message"]["content"]}}])
+                    else:
+                        error_message = f"OpenAI API error: {response.status_code} - {response.text}"
+                        print(error_message)
+                        raise Exception(error_message)
                 except Exception as e:
                     print(f"Error calling OpenAI API: {e}")
                     raise Exception(f"Error calling OpenAI API: {e}")
