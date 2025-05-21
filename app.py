@@ -182,32 +182,66 @@ st.set_page_config(
 )
 
 # API token persistence functions
-def save_api_token(token):
+def save_api_tokens(token_dict):
     """
-    Save API token to a secure file
+    Save API tokens to a secure file
+    
+    Args:
+        token_dict (dict): Dictionary of API tokens to save
+    """
+    # Load existing tokens first
+    existing_tokens = {}
+    try:
+        if os.path.exists(".api_token.json"):
+            with open(".api_token.json", "r") as f:
+                existing_tokens = json.load(f)
+    except:
+        pass
+    
+    # Update with new tokens
+    existing_tokens.update(token_dict)
+    
+    # Save back to file
+    with open(".api_token.json", "w") as f:
+        json.dump(existing_tokens, f)
+
+def save_api_token(token, token_name="oura_token"):
+    """
+    Save a single API token to a secure file
     
     Args:
         token (str): API token to save
+        token_name (str): Name of the token (e.g., "oura_token", "openai_key")
     """
-    token_data = {"oura_token": token}
-    with open(".api_token.json", "w") as f:
-        json.dump(token_data, f)
+    save_api_tokens({token_name: token})
     
-def load_api_token():
+def load_api_tokens():
     """
-    Load API token from secure file
+    Load all API tokens from secure file
     
     Returns:
-        str: API token, or None if not found
+        dict: Dictionary of all API tokens, or empty dict if not found
     """
     try:
         if os.path.exists(".api_token.json"):
             with open(".api_token.json", "r") as f:
-                token_data = json.load(f)
-                return token_data.get("oura_token")
+                return json.load(f)
     except:
         pass
-    return None
+    return {}
+    
+def load_api_token(token_name="oura_token"):
+    """
+    Load a specific API token from secure file
+    
+    Args:
+        token_name (str): Name of the token to load
+        
+    Returns:
+        str: API token, or None if not found
+    """
+    tokens = load_api_tokens()
+    return tokens.get(token_name)
 
 # Initialize all session state variables
 def init_session_state():
