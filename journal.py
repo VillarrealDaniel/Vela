@@ -184,9 +184,20 @@ def display_journal(stress_level):
         st.write("### Journal Prompts")
         st.write("Choose a prompt to reflect on or write freely in the text area below.")
         
-        # Initialize selected_prompts in session state if not exists
+        # Initialize session state variables
         if 'selected_prompts' not in st.session_state:
             st.session_state.selected_prompts = []
+        if 'journal_text' not in st.session_state:
+            st.session_state.journal_text = ""
+            
+        # Function to update journal text with selected prompt
+        def add_prompt_to_journal(prompt):
+            if st.session_state.journal_text:
+                # If there's already text, add a new line
+                st.session_state.journal_text += f"\n\n{prompt}\n"
+            else:
+                # If it's empty, just add the prompt
+                st.session_state.journal_text = f"{prompt}\n"
 
         # Dictionary to hold all prompts for selection
         all_prompts_dict = {}
@@ -197,10 +208,13 @@ def display_journal(stress_level):
                 for prompt in category_prompts:
                     prompt_key = f"{category}_{prompt[:20]}".replace(" ", "_")
                     all_prompts_dict[prompt_key] = prompt
-                    if st.checkbox(prompt, key=prompt_key):
-                        if prompt not in st.session_state.selected_prompts:
-                            st.session_state.selected_prompts.append(prompt)
-                    elif prompt in st.session_state.selected_prompts:
+                    checkbox = st.checkbox(prompt, key=prompt_key)
+                    
+                    # Handle checkbox state changes
+                    if checkbox and prompt not in st.session_state.selected_prompts:
+                        st.session_state.selected_prompts.append(prompt)
+                        add_prompt_to_journal(prompt)
+                    elif not checkbox and prompt in st.session_state.selected_prompts:
                         st.session_state.selected_prompts.remove(prompt)
                         
         # Add some weekly prompts as options for daily entries
