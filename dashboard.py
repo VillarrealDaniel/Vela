@@ -166,7 +166,7 @@ def display_dashboard(stress_history, manual_mode=False):
         st.plotly_chart(fig, use_container_width=True)
         
         st.write(f"Current stress category: **{stress_category}**")
-        st.write(f"Last updated: {latest_record['timestamp'].strftime('%Y-%m-%d %H:%M:%S')}")
+        st.write(f"Last updated: {latest_record['timestamp'].strftime('%I:%M %p %b %d, %Y')}")
     
     with col2:
         # Display biometric data for selected time period

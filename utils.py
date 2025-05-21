@@ -49,7 +49,7 @@ def get_default_preferences():
         'teaching_schedule': ''
     }
 
-def format_timestamp(timestamp, format_str="%Y-%m-%d %H:%M:%S"):
+def format_timestamp(timestamp, format_str="%I:%M %p %b %d, %Y"):
     """
     Format timestamp string to readable format
     
