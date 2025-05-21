@@ -5,6 +5,7 @@ import time
 import threading
 import os
 import random
+import json
 
 from oura_api import OuraAPI
 from stress_detection import detect_stress, get_stress_level
@@ -180,6 +181,34 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+# API token persistence functions
+def save_api_token(token):
+    """
+    Save API token to a secure file
+    
+    Args:
+        token (str): API token to save
+    """
+    token_data = {"oura_token": token}
+    with open(".api_token.json", "w") as f:
+        json.dump(token_data, f)
+    
+def load_api_token():
+    """
+    Load API token from secure file
+    
+    Returns:
+        str: API token, or None if not found
+    """
+    try:
+        if os.path.exists(".api_token.json"):
+            with open(".api_token.json", "r") as f:
+                token_data = json.load(f)
+                return token_data.get("oura_token")
+    except:
+        pass
+    return None
+
 # Initialize all session state variables
 def init_session_state():
     """Initialize all session state variables"""
@@ -189,8 +218,9 @@ def init_session_state():
         st.session_state.user_preferences = load_user_preferences()
         
         # Core app variables
-        # Check for saved API token in environment variables
-        st.session_state.user_token = os.environ.get("SAVED_OURA_TOKEN")
+        # First check if we have a token saved in a file
+        saved_token = load_api_token()
+        st.session_state.user_token = saved_token
         st.session_state.last_refresh = None
         st.session_state.current_tab = "Dashboard"
         st.session_state.stress_level = None
