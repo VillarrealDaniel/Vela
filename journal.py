@@ -175,8 +175,8 @@ def display_journal(stress_level):
         st.write("Use this space to reflect on your teaching experiences and stress levels.")
         
         # Date and time for entry
-        entry_date = st.date_input("Date", value=datetime.date.today())
-        entry_time = st.time_input("Time", value=datetime.datetime.now().time())
+        entry_date = st.date_input("Date", value=datetime.date.today(), key="journal_entry_date")
+        entry_time = st.time_input("Time", value=datetime.datetime.now().time(), key="journal_entry_time")
         
         # Journal prompts based on stress level
         prompts = get_journal_prompts(stress_level if stress_level is not None else 5)
