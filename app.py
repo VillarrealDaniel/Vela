@@ -422,7 +422,9 @@ def refresh_data():
                     # Test the connection
                     if oura_api.test_connection():
                         st.session_state.user_token = user_token
-                        st.success("Successfully connected to OURA Ring!")
+                        # Save the token for future sessions
+                        save_api_token(user_token)
+                        st.success("Successfully connected to OURA Ring! Your token will be remembered for future sessions.")
                         
                         # Start notification thread
                         if not st.session_state.notification_active:
@@ -445,6 +447,14 @@ def refresh_data():
         if st.button("Disconnect"):
             st.session_state.user_token = None
             st.session_state.notification_active = False
+            
+            # Remove saved token file if it exists
+            if os.path.exists(".api_token.json"):
+                try:
+                    os.remove(".api_token.json")
+                except:
+                    pass
+                
             st.rerun()
         
         # Navigation
@@ -507,7 +517,9 @@ with st.sidebar:
                     # Test the connection
                     if oura_api.test_connection():
                         st.session_state.user_token = user_token
-                        st.success("Successfully connected to OURA Ring!")
+                        # Save the token for future sessions
+                        save_api_token(user_token)
+                        st.success("Successfully connected to OURA Ring! Your token will be remembered for future sessions.")
                         
                         # Start notification thread
                         if not st.session_state.notification_active:
@@ -530,6 +542,14 @@ with st.sidebar:
         if st.button("Disconnect"):
             st.session_state.user_token = None
             st.session_state.notification_active = False
+            
+            # Remove saved token file if it exists
+            if os.path.exists(".api_token.json"):
+                try:
+                    os.remove(".api_token.json")
+                except:
+                    pass
+                
             st.rerun()
         
         # Navigation
