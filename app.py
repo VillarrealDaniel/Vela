@@ -919,6 +919,23 @@ elif st.session_state.current_tab == "Settings":
     
     st.header("Data Collection")
     
+    # Display information about supported wearables first
+    with st.expander("About Supported Wearables", expanded=True):
+        st.markdown("""
+        ### Wearable Device Support
+        
+        **Currently Supported:**
+        - ✅ **OURA Ring** - Complete integration with API
+        
+        **Coming Soon:**
+        - 🔜 **Apple Watch** - Import health data via Apple Health Export (Expected late 2025)
+        - 🔜 **Fitbit** - Connect via Fitbit Developer API (Expected mid 2025)
+        - 🔜 **WHOOP** - Integrate recovery scores and strain metrics (Expected Q3 2025)
+        
+        We're continuously adding support for additional wearable devices. If you have a specific device 
+        you'd like to see supported, please let us know!
+        """)
+    
     # Add toggle for manual/wearable mode
     st.subheader("Data Source")
     manual_mode_toggle = st.checkbox(
