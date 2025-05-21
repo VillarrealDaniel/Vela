@@ -46,9 +46,43 @@ def display_stressor_insights(stress_history, journal_entries):
         except (ValueError, TypeError) as e:
             st.caption("Last analyzed: Recently")
     
-    # If no insights, show message
+    # If no insights, show helpful guidance
     if not insights.get("insights"):
-        st.info("No significant stressors identified yet. Continue journaling to get more insights.")
+        st.info("We're still learning about your teaching experiences.")
+        
+        col1, col2 = st.columns(2)
+        with col1:
+            st.markdown("#### For better insights:")
+            st.markdown("""
+            - Write about specific classroom situations
+            - Describe your emotions during teaching
+            - Mention interactions with students or colleagues
+            - Journal regularly to build patterns
+            """)
+        
+        with col2:
+            st.markdown("#### Analysis details:")
+            st.markdown("""
+            - Journal entries are analyzed within 24 hours
+            - AI processing may take time for quality results
+            - More detailed entries lead to better insights
+            - Your most recent entry needs processing
+            """)
+            
+        # Add manual analysis button for immediate insights
+        if st.button("Process Entries Now"):
+            with st.spinner("Analyzing your journal entries..."):
+                try:
+                    from ai_analysis import run_scheduled_analysis
+                    result = run_scheduled_analysis(journal_entries)
+                    if result.get("status") == "success":
+                        st.success("Analysis complete! Refresh this page to see your insights.")
+                        st.rerun()
+                    else:
+                        st.warning("Analysis is currently unavailable. Please try again later.")
+                except Exception as e:
+                    st.error(f"Error during analysis: {str(e)}")
+        
         return
     
     # Create DataFrame from insights
@@ -131,7 +165,50 @@ def display_personalized_recommendations(stress_level, journal_entries=None):
         return
     
     if not recommendations:
-        st.info("No personalized recommendations available yet. Continue journaling to get more insights.")
+        st.info("We're preparing personalized strategies based on your experiences.")
+        
+        col1, col2 = st.columns(2)
+        with col1:
+            st.markdown("#### Why recommendations matter:")
+            st.markdown("""
+            - Tailored to your unique teaching challenges
+            - Based on evidence-based stress management approaches
+            - Designed specifically for classroom environments
+            - Adaptive to your current stress level
+            """)
+        
+        with col2:
+            st.markdown("#### Getting better recommendations:")
+            st.markdown("""
+            - Mention specific challenges in your journal
+            - Rate which strategies have worked for you before
+            - Be specific about classroom situations
+            - Share which self-regulation techniques you prefer
+            """)
+            
+        # Add general strategies that could be helpful
+        st.markdown("#### In the meantime, try these evidence-based approaches:")
+        
+        general_strategies = [
+            {
+                "title": "Two-Minute Mindful Breathing",
+                "description": "Take just two minutes between classes to focus on your breathing. Inhale for 4 counts, hold for 2, exhale for 6. This activates your parasympathetic nervous system."
+            },
+            {
+                "title": "Teaching Boundary Setting",
+                "description": "Identify one area where you can set a clearer boundary this week. This might be email hours, planning periods, or after-school availability."
+            },
+            {
+                "title": "Micro-Transition Moments",
+                "description": "Create a brief ritual when transitioning between teaching tasks. This could be stretching, drinking water, or a quick affirmation."
+            }
+        ]
+        
+        # Display general strategies in expandable cards
+        for i, strategy in enumerate(general_strategies):
+            with st.expander(f"{strategy['title']}"):
+                st.write(strategy['description'])
+                
         return
     
     # Group recommendations by type
