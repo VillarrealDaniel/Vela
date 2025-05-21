@@ -7,13 +7,25 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import datetime
+import os
+import json
 from typing import List, Dict, Any, Optional
 
-from ai_analysis import (
-    get_stressor_insights, 
-    get_personalized_recommendations,
-    mark_recommendation_applied
-)
+# Import AI analysis functions directly here to avoid circular imports
+# These imports will be resolved when the functions are actually called
+ai_analysis_functions = None
+
+def import_ai_analysis():
+    """Import AI analysis functions only when needed to avoid circular imports"""
+    global ai_analysis_functions
+    if ai_analysis_functions is None:
+        from ai_analysis import get_stressor_insights, get_personalized_recommendations, mark_recommendation_applied
+        ai_analysis_functions = {
+            'get_stressor_insights': get_stressor_insights,
+            'get_personalized_recommendations': get_personalized_recommendations,
+            'mark_recommendation_applied': mark_recommendation_applied
+        }
+    return ai_analysis_functions
 
 def display_stressor_insights(stress_history, journal_entries):
     """
@@ -29,8 +41,11 @@ def display_stressor_insights(stress_history, journal_entries):
         st.info("Create journal entries to get personalized insights about your stress patterns.")
         return
     
+    # Import AI analysis functions
+    analysis_functions = import_ai_analysis()
+    
     # Get insights about stressors
-    insights = get_stressor_insights(stress_history, journal_entries)
+    insights = analysis_functions['get_stressor_insights'](stress_history, journal_entries)
     
     # Check for API errors
     if isinstance(insights, dict) and insights.get("error") == True:
@@ -155,8 +170,11 @@ def display_personalized_recommendations(stress_level, journal_entries=None):
         st.info("Connect your OURA Ring to get personalized recommendations based on your stress level.")
         return
     
+    # Import AI analysis functions
+    analysis_functions = import_ai_analysis()
+    
     # Get personalized recommendations
-    recommendations = get_personalized_recommendations(stress_level, journal_entries)
+    recommendations = analysis_functions['get_personalized_recommendations'](stress_level, journal_entries)
     
     # Check for API errors
     if isinstance(recommendations, dict) and recommendations.get("error") == True:
@@ -257,6 +275,9 @@ def display_personalized_recommendations(stress_level, journal_entries=None):
                             1, 10, 5,
                             key=f"effect_{rec['id']}"
                         )
-                        if mark_recommendation_applied(rec["id"], effectiveness):
+                        # Import AI analysis functions
+                        analysis_functions = import_ai_analysis()
+                        
+                        if analysis_functions['mark_recommendation_applied'](rec["id"], effectiveness):
                             st.success("Thank you for your feedback! This helps improve future recommendations.")
                             st.rerun()
