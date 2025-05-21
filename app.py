@@ -493,7 +493,7 @@ def refresh_data():
         
         # Navigation
         st.header("Navigation")
-        tabs = ["Dashboard", "Self-Regulation", "Journal", "Settings"]
+        tabs = ["Dashboard", "Self-Regulation", "Journal", "Insights", "Settings"]
         selected_tab = st.radio("Go to:", tabs)
         
         if selected_tab != st.session_state.current_tab:
@@ -588,7 +588,7 @@ with st.sidebar:
         
         # Navigation
         st.header("Navigation")
-        tabs = ["Dashboard", "Self-Regulation", "Journal", "Settings"]
+        tabs = ["Dashboard", "Self-Regulation", "Journal", "Insights", "Settings"]
         selected_tab = st.radio("Go to:", tabs)
         
         if selected_tab != st.session_state.current_tab:
@@ -787,6 +787,57 @@ elif st.session_state.current_tab == "Self-Regulation":
                 
 elif st.session_state.current_tab == "Journal":
     display_journal(st.session_state.stress_level)
+    
+elif st.session_state.current_tab == "Insights":
+    st.title("AI Insights & Recommendations")
+    
+    # Load journal entries for analysis
+    from journal import load_journal_entries
+    from stressor_insights import display_stressor_insights, display_personalized_recommendations
+    
+    journal_entries = load_journal_entries()
+    
+    if not journal_entries:
+        st.info("No journal entries found. Create some entries in the Journal section to get personalized insights.")
+    else:
+        # Show number of entries being analyzed
+        st.write(f"Analyzing {len(journal_entries)} journal entries")
+        
+        # Display AI-identified stressor insights
+        try:
+            display_stressor_insights(st.session_state.stress_history, journal_entries)
+        except Exception as e:
+            st.warning(f"Error displaying stressor insights: {str(e)}.")
+            st.info("Continue journaling to receive AI-powered insights.")
+        
+        st.markdown("---")
+        
+        # Display personalized recommendations based on current stress level
+        try:
+            display_personalized_recommendations(st.session_state.stress_level, journal_entries)
+        except Exception as e:
+            st.warning(f"Error displaying recommendations: {str(e)}.")
+            
+        # Add manual analysis trigger
+        st.markdown("---")
+        with st.expander("Manual Analysis"):
+            st.write("You can manually trigger analysis of your journal entries.")
+            
+            if st.button("Analyze Journal Entries Now", type="primary"):
+                try:
+                    # Import run_scheduled_analysis function
+                    from ai_analysis import run_scheduled_analysis
+                    
+                    # Run the analysis
+                    with st.spinner("Analyzing your journal entries..."):
+                        result = run_scheduled_analysis(journal_entries)
+                        
+                        if result.get("status") == "success":
+                            st.success(f"Analysis complete! Identified {result.get('stressors_identified', 0)} stressors and generated {result.get('recommendations_generated', 0)} recommendations.")
+                        else:
+                            st.error(f"Analysis failed: {result.get('error', 'Unknown error')}")
+                except Exception as e:
+                    st.error(f"Error running analysis: {str(e)}")
     
 elif st.session_state.current_tab == "Settings":
     
