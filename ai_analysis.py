@@ -14,6 +14,23 @@ import time
 import threading
 from typing import List, Dict, Any, Optional, Tuple
 
+# Import API token loading function
+import sys
+sys.path.append('.')
+try:
+    from app import load_api_token
+except ImportError:
+    # Define it here if import fails
+    def load_api_token(token_name):
+        try:
+            if os.path.exists(".api_token.json"):
+                with open(".api_token.json", "r") as f:
+                    tokens = json.load(f)
+                    return tokens.get(token_name)
+        except:
+            pass
+        return None
+
 # Try to use Anthropic first, fallback to OpenAI
 try:
     import anthropic
@@ -28,23 +45,59 @@ try:
         AI_MODEL = "claude-3-5-sonnet-20241022"
         print("Using Anthropic's Claude for AI analysis")
     else:
-        # Fallback to OpenAI
+        # Fallback to OpenAI - First try to get the API key from saved tokens
         import openai
         from openai import OpenAI
-        client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
-        AI_PROVIDER = "openai"  
-        # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
-        AI_MODEL = "gpt-4o"
-        print("Using OpenAI for AI analysis")
+        
+        # Try to get the OpenAI key from saved tokens first
+        openai_key = load_api_token("openai_key")
+        
+        # If not found in saved tokens, try environment variable
+        if not openai_key:
+            openai_key = os.environ.get("OPENAI_API_KEY")
+            
+        # If we have a key, use it
+        if openai_key:
+            # Also set it in environment for OpenAI library to use
+            os.environ["OPENAI_API_KEY"] = openai_key
+            client = OpenAI(api_key=openai_key)
+            AI_PROVIDER = "openai"  
+            # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
+            AI_MODEL = "gpt-4o"
+            print("Using OpenAI for AI analysis")
+        else:
+            # No API key found
+            print("No API key found for either Anthropic or OpenAI")
+            AI_PROVIDER = "none"
+            AI_MODEL = "none"
+            client = None
 except ImportError:
     # If Anthropic is not available, use OpenAI
     import openai
     from openai import OpenAI
-    client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
-    AI_PROVIDER = "openai"
-    # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
-    AI_MODEL = "gpt-4o"
-    print("Using OpenAI for AI analysis (Anthropic not available)")
+    
+    # Try to get the OpenAI key from saved tokens first
+    openai_key = load_api_token("openai_key")
+    
+    # If not found in saved tokens, try environment variable
+    if not openai_key:
+        openai_key = os.environ.get("OPENAI_API_KEY")
+        
+    # If we have a key, use it
+    if openai_key:
+        # Also set it in environment for OpenAI library to use
+        os.environ["OPENAI_API_KEY"] = openai_key
+        client = OpenAI(api_key=openai_key)
+        AI_PROVIDER = "openai"
+        # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
+        AI_MODEL = "gpt-4o"
+        print("Using OpenAI for AI analysis (Anthropic not available)")
+    else:
+        # No API key found
+        print("No OpenAI API key found")
+        AI_PROVIDER = "none"
+        AI_MODEL = "none"
+        client = None
 
 # Define paths for storing analysis results
 STRESSOR_TAGS_PATH = "stressor_tags.json"
