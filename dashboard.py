@@ -287,9 +287,9 @@ def display_dashboard(stress_history, manual_mode=False):
     with col1:
         st.metric("Average Stress", f"{pattern_analysis['average_stress']}/10")
     with col2:
-        st.metric("Peak Stress", f"{pattern_analysis['max_stress']}/10")
+        st.metric("Peak Stress", f"{pattern_analysis['max_stress']:.1f}/10")
     with col3:
-        st.metric("Stress Variability", f"{pattern_analysis['stress_variability']}")
+        st.metric("Stress Variability", f"{pattern_analysis['stress_variability']:.1f}")
     
     # High stress periods
     st.subheader("High Stress Periods")
@@ -302,9 +302,9 @@ def display_dashboard(stress_history, manual_mode=False):
         high_stress_df['start'] = pd.to_datetime(high_stress_df['start'])
         high_stress_df['end'] = pd.to_datetime(high_stress_df['end'])
         
-        # Format for display with year included
-        high_stress_df['start_str'] = high_stress_df['start'].dt.strftime('%Y-%m-%d %H:%M')
-        high_stress_df['end_str'] = high_stress_df['end'].dt.strftime('%Y-%m-%d %H:%M')
+        # Format for display with a more readable format
+        high_stress_df['start_str'] = high_stress_df['start'].dt.strftime('%I:%M %p %b %d, %Y')
+        high_stress_df['end_str'] = high_stress_df['end'].dt.strftime('%I:%M %p %b %d, %Y')
         high_stress_df['period'] = high_stress_df['start_str'] + ' - ' + high_stress_df['end_str']
         
         # Convert minutes to hours and minutes format for display
@@ -329,7 +329,7 @@ def display_dashboard(stress_history, manual_mode=False):
             text='duration_text'  # Show the formatted duration text
         )
         
-        # Update the hover template to show hours and minutes
+        # Update the hover template to show hours and minutes and formatted peak stress
         high_stress_fig.update_traces(
             hovertemplate='<b>%{y}</b><br>Duration: %{text}<br>Peak Stress: %{marker.color:.1f}/10'
         )
@@ -339,7 +339,7 @@ def display_dashboard(stress_history, manual_mode=False):
         
         # Recovery information
         if pattern_analysis['typical_recovery_time'] > 0:
-            st.info(f"Typical recovery time from high stress: {pattern_analysis['typical_recovery_time']} minutes")
+            st.info(f"Typical recovery time from high stress: {pattern_analysis['typical_recovery_time']:.1f} minutes")
     else:
         st.info("No high stress periods detected in the selected time range.")
     
