@@ -14,22 +14,25 @@ import time
 import threading
 from typing import List, Dict, Any, Optional, Tuple
 
-# Import API token loading function
-import sys
-sys.path.append('.')
-try:
-    from app import load_api_token
-except ImportError:
-    # Define it here if import fails
-    def load_api_token(token_name):
-        try:
-            if os.path.exists(".api_token.json"):
-                with open(".api_token.json", "r") as f:
-                    tokens = json.load(f)
-                    return tokens.get(token_name)
-        except:
-            pass
-        return None
+# Define token loading function directly to avoid circular imports
+def load_api_token(token_name):
+    """
+    Load a specific API token from secure file
+    
+    Args:
+        token_name (str): Name of the token to load
+        
+    Returns:
+        str: API token, or None if not found
+    """
+    try:
+        if os.path.exists(".api_token.json"):
+            with open(".api_token.json", "r") as f:
+                tokens = json.load(f)
+                return tokens.get(token_name)
+    except:
+        pass
+    return None
 
 # Try to use Anthropic first, fallback to OpenAI
 try:
