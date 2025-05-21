@@ -189,7 +189,8 @@ def init_session_state():
         st.session_state.user_preferences = load_user_preferences()
         
         # Core app variables
-        st.session_state.user_token = None
+        # Check for saved API token in environment variables
+        st.session_state.user_token = os.environ.get("SAVED_OURA_TOKEN")
         st.session_state.last_refresh = None
         st.session_state.current_tab = "Dashboard"
         st.session_state.stress_level = None
