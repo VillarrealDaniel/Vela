@@ -790,6 +790,69 @@ elif st.session_state.current_tab == "Journal":
     
 elif st.session_state.current_tab == "Settings":
     
+    # API Settings Section
+    st.header("API Settings")
+    st.subheader("OpenAI API Key")
+    st.write("Your OpenAI API key is used for journal analysis and personalized recommendations.")
+    
+    # Initialize session state values if needed
+    if 'show_openai_input' not in st.session_state:
+        st.session_state.show_openai_input = False
+    
+    # Load existing key
+    openai_key = load_api_token("openai_key")
+    
+    if openai_key:
+        # Show status that key is already set
+        st.success("OpenAI API key is configured")
+        
+        # Option to update or remove
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("Update OpenAI API Key"):
+                st.session_state.show_openai_input = True
+                
+        with col2:
+            if st.button("Remove OpenAI API Key"):
+                # Remove OpenAI key from storage
+                tokens = load_api_tokens()
+                if "openai_key" in tokens:
+                    del tokens["openai_key"]
+                    save_api_tokens(tokens)
+                    st.success("OpenAI API key removed")
+                    # Reset environment variable
+                    if "OPENAI_API_KEY" in os.environ:
+                        del os.environ["OPENAI_API_KEY"]
+                    time.sleep(1)
+                    st.rerun()
+    else:
+        st.warning("OpenAI API key is not configured. Journal analysis will not work correctly.")
+        st.session_state.show_openai_input = True
+    
+    # Show input field if needed
+    if st.session_state.show_openai_input:
+        with st.form("openai_key_form"):
+            new_key = st.text_input("Enter your OpenAI API Key:", type="password", 
+                                    help="Your key will be securely stored for future sessions")
+            submit = st.form_submit_button("Save API Key")
+            
+            if submit and new_key:
+                # Save the key
+                save_api_token(new_key, "openai_key")
+                
+                # Update environment variable for current session
+                os.environ["OPENAI_API_KEY"] = new_key
+                
+                st.success("OpenAI API key saved successfully!")
+                
+                # Hide the input form
+                st.session_state.show_openai_input = False
+                time.sleep(1)
+                st.rerun()
+    
+    st.markdown("---")
+    
+    # Original Notification Settings
     st.header("Notification Settings")
     notification_threshold = st.slider(
         "Stress level threshold for notifications (1-10):", 
