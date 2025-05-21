@@ -966,9 +966,49 @@ elif st.session_state.current_tab == "Settings":
             user_preferences['wearable_type'] = st.session_state.wearable_type
             save_user_preferences(user_preferences)
             
-            # If not OURA Ring, show an info message
+            # If not OURA Ring, show an informative message with more details
             if selected_wearable != "OURA Ring":
                 st.info(f"Support for {selected_wearable} is coming soon! Currently, only OURA Ring is fully supported.")
+                
+                # Show specific information based on selected wearable
+                if selected_wearable == "Apple Watch":
+                    st.markdown("""
+                    **Apple Watch Integration Details:**
+                    - Import health data via Apple Health Export
+                    - Connect heart rate, HRV, and sleep metrics
+                    - Expected availability: Late 2025
+                    
+                    For now, you can use manual entry mode while Apple Watch integration is being developed.
+                    """)
+                elif selected_wearable == "Fitbit":
+                    st.markdown("""
+                    **Fitbit Integration Details:**
+                    - Connect via Fitbit Developer API
+                    - Sync sleep scores, heart rate, and activity data
+                    - Expected availability: Mid 2025
+                    
+                    For now, you can use manual entry mode while Fitbit integration is being developed.
+                    """)
+                elif selected_wearable == "WHOOP":
+                    st.markdown("""
+                    **WHOOP Integration Details:**
+                    - Connect via WHOOP API
+                    - Integrate recovery scores and strain metrics
+                    - Expected availability: Q3 2025
+                    
+                    For now, you can use manual entry mode while WHOOP integration is being developed.
+                    """)
+                else:
+                    st.markdown("""
+                    **Other Wearables:**
+                    We're continuously adding support for additional wearable devices.
+                    For now, you can use manual entry mode to track your stress levels.
+                    
+                    If you have a specific device you'd like to see supported, please let us know!
+                    """)
+                    
+                # Add a visual separator
+                st.markdown("---")
     
     # If toggled differently than current state, update
     if manual_mode_toggle != st.session_state.manual_mode:
@@ -1261,9 +1301,13 @@ if not st.session_state.user_token and not st.session_state.manual_mode:
             st.markdown("""
             #### Connect a wearable device
             
-            Currently supported:
-            - **OURA Ring** (full integration)
-            - **Apple Watch**, **Fitbit**, **WHOOP** *(coming soon)*
+            **Currently Supported:**
+            - ✅ **OURA Ring** - Complete integration with API
+            
+            **Coming Soon:**
+            - 🔜 **Apple Watch** - Expected late 2025
+            - 🔜 **Fitbit** - Expected mid 2025
+            - 🔜 **WHOOP** - Expected Q3 2025
             
             ##### To connect your OURA Ring:
             1. Enter your OURA Ring API token in the sidebar
