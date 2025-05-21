@@ -1288,13 +1288,9 @@ elif st.session_state.current_tab == "Settings":
             **calendar_prefs  # Add all calendar preferences
         }
         
-        # Only add data_collection_interval if not in manual mode
-        if not manual_mode_toggle:
-            # Get current value or use default if not set
-            user_preferences['data_collection_interval'] = st.session_state.get('data_collection_interval', 5)
-        else:
-            # Use default value for consistency when in manual mode
-            user_preferences['data_collection_interval'] = 5
+        # Add data_collection_interval in all cases
+        # We now define this variable unconditionally earlier in the code
+        user_preferences['data_collection_interval'] = data_collection_interval
         
         # Save the preferences
         save_user_preferences(user_preferences)
