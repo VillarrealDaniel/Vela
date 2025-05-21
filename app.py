@@ -295,6 +295,16 @@ def init_session_state():
 # Call initialization function
 init_session_state()
 
+# Add a test notification for demonstration purposes
+if 'show_test_notification' not in st.session_state:
+    st.session_state.show_test_notification = True
+    
+if st.session_state.show_test_notification and 'notifications' in st.session_state:
+    from notifications import create_stress_notification
+    # Create a test notification to show the feature
+    create_stress_notification(8)  # Create a high stress notification
+    st.session_state.show_test_notification = False  # Only show once
+
 # We've already applied user preferences during initialization, 
 # so no need to do it again here
 
