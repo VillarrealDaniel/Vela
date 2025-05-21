@@ -34,8 +34,7 @@ def load_api_token(token_name):
         pass
     return None
 
-# Try to use Anthropic first, fallback to OpenAI
-# Import OpenAI by default
+# Import OpenAI for AI analysis
 from openai import OpenAI
 
 # Set default provider and model
@@ -43,56 +42,43 @@ AI_PROVIDER = "none"
 AI_MODEL = "none"
 client = None
 
-try:    
-    # Try to get the OpenAI key from saved tokens first
-    openai_key = load_api_token("openai_key")
+# Initialize OpenAI client
+def initialize_openai_client():
+    """Initialize the OpenAI client with the API key"""
+    global client, AI_PROVIDER, AI_MODEL
     
-    # If not found in saved tokens, try environment variable
-    if not openai_key:
-        openai_key = os.environ.get("OPENAI_API_KEY")
+    try:
+        # Try to get the OpenAI key from saved tokens first
+        openai_key = load_api_token("openai_key")
         
-    # If we have a key, use it
-    if openai_key:
-        # Also set it in environment for OpenAI library to use
-        os.environ["OPENAI_API_KEY"] = openai_key
-        client = OpenAI(api_key=openai_key)
-        AI_PROVIDER = "openai"  
-        # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
-        AI_MODEL = "gpt-4o"
-        print(f"Using OpenAI for AI analysis with model {AI_MODEL}")
-    else:
-        # No API key found
-        print("No API key found for OpenAI")
-        AI_PROVIDER = "none"
-            AI_MODEL = "none"
-            client = None
-except ImportError:
-    # If Anthropic is not available, use OpenAI
-    import openai
-    from openai import OpenAI
-    
-    # Try to get the OpenAI key from saved tokens first
-    openai_key = load_api_token("openai_key")
-    
-    # If not found in saved tokens, try environment variable
-    if not openai_key:
-        openai_key = os.environ.get("OPENAI_API_KEY")
-        
-    # If we have a key, use it
-    if openai_key:
-        # Also set it in environment for OpenAI library to use
-        os.environ["OPENAI_API_KEY"] = openai_key
-        client = OpenAI(api_key=openai_key)
-        AI_PROVIDER = "openai"
-        # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
-        AI_MODEL = "gpt-4o"
-        print("Using OpenAI for AI analysis (Anthropic not available)")
-    else:
-        # No API key found
-        print("No OpenAI API key found")
+        # If not found in saved tokens, try environment variable
+        if not openai_key:
+            openai_key = os.environ.get("OPENAI_API_KEY")
+            
+        # If we have a key, use it
+        if openai_key:
+            # Also set it in environment for OpenAI library to use
+            os.environ["OPENAI_API_KEY"] = openai_key
+            client = OpenAI(api_key=openai_key)
+            AI_PROVIDER = "openai"
+            # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
+            AI_MODEL = "gpt-4o"
+            print(f"Using OpenAI for AI analysis with model {AI_MODEL}")
+            return True
+        else:
+            # No API key found
+            print("No API key found for OpenAI")
+            AI_PROVIDER = "none"
+            return False
+    except Exception as e:
+        print(f"Error initializing AI client: {e}")
         AI_PROVIDER = "none"
         AI_MODEL = "none"
         client = None
+        return False
+
+# Initialize the OpenAI client
+initialize_openai_client()
 
 # Define paths for storing analysis results
 STRESSOR_TAGS_PATH = "stressor_tags.json"
@@ -232,30 +218,28 @@ def analyze_journal_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
     
     try:
         # Call the appropriate AI API based on available provider
-        if AI_PROVIDER == "anthropic":
-            response = client.messages.create(
-                model=AI_MODEL,
-                max_tokens=4000,
-                system="You are an expert educational psychologist specializing in teacher stress and workplace dynamics.",
-                messages=[
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.1
-            )
-            # Extract and parse the response
-            result_text = response.content[0].text
-        elif AI_PROVIDER == "openai":
+        if AI_PROVIDER == "openai":
             # Use OpenAI
-            # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
-            response = client.chat.completions.create(
-                model=AI_MODEL,
-                messages=[
-                    {"role": "system", "content": "You are an expert educational psychologist specializing in teacher stress and workplace dynamics."},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.1,
-                response_format={"type": "json_object"}
-            )
+            # Re-initialize the client to ensure we have the latest key
+            if initialize_openai_client():
+                try:
+                    # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
+                    print(f"Making OpenAI API call with model: {AI_MODEL} and client: {client}")
+                    response = client.chat.completions.create(
+                        model=AI_MODEL,
+                        messages=[
+                            {"role": "system", "content": "You are an expert educational psychologist specializing in teacher stress and workplace dynamics."},
+                            {"role": "user", "content": prompt}
+                        ],
+                        temperature=0.1,
+                        response_format={"type": "json_object"}
+                    )
+                    print(f"OpenAI API call successful using model: {AI_MODEL}")
+                except Exception as e:
+                    print(f"Error calling OpenAI API: {e}")
+                    raise Exception(f"Error calling OpenAI API: {e}")
+            else:
+                raise Exception("Failed to initialize OpenAI client")
             # Extract and parse the response
             result_text = response.choices[0].message.content
         else:
