@@ -225,10 +225,13 @@ def display_journal(stress_level):
                 for prompt in category_prompts[:2]:  # Take just 2 prompts from each weekly category
                     prompt_key = f"weekly_{category}_{prompt[:20]}".replace(" ", "_")
                     all_prompts_dict[prompt_key] = prompt
-                    if st.checkbox(prompt, key=prompt_key):
-                        if prompt not in st.session_state.selected_prompts:
-                            st.session_state.selected_prompts.append(prompt)
-                    elif prompt in st.session_state.selected_prompts:
+                    checkbox = st.checkbox(prompt, key=prompt_key)
+                    
+                    # Handle checkbox state changes
+                    if checkbox and prompt not in st.session_state.selected_prompts:
+                        st.session_state.selected_prompts.append(prompt)
+                        add_prompt_to_journal(prompt)
+                    elif not checkbox and prompt in st.session_state.selected_prompts:
                         st.session_state.selected_prompts.remove(prompt)
         
         # Display selected prompts above the text area
@@ -241,7 +244,10 @@ def display_journal(stress_level):
             
         # Journal entry field
         st.write("### Your Reflection")
-        journal_text = st.text_area("Write your reflection here:", height=300)
+        journal_text = st.text_area("Write your reflection here:", 
+                                   value=st.session_state.journal_text, 
+                                   height=300, 
+                                   key="journal_text_area")
         
         # Stressors identification
         st.write("### Stressors")
