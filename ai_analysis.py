@@ -35,43 +35,35 @@ def load_api_token(token_name):
     return None
 
 # Try to use Anthropic first, fallback to OpenAI
-try:
-    import anthropic
-    from anthropic import Anthropic
+# Import OpenAI by default
+from openai import OpenAI
+
+# Set default provider and model
+AI_PROVIDER = "none"
+AI_MODEL = "none"
+client = None
+
+try:    
+    # Try to get the OpenAI key from saved tokens first
+    openai_key = load_api_token("openai_key")
     
-    # Initialize Anthropic client if API key is present
-    # the newest Anthropic model is "claude-3-5-sonnet-20241022" which was released October 22, 2024
-    anthropic_key = os.environ.get('ANTHROPIC_API_KEY')
-    if anthropic_key:
-        client = Anthropic(api_key=anthropic_key)
-        AI_PROVIDER = "anthropic"
-        AI_MODEL = "claude-3-5-sonnet-20241022"
-        print("Using Anthropic's Claude for AI analysis")
+    # If not found in saved tokens, try environment variable
+    if not openai_key:
+        openai_key = os.environ.get("OPENAI_API_KEY")
+        
+    # If we have a key, use it
+    if openai_key:
+        # Also set it in environment for OpenAI library to use
+        os.environ["OPENAI_API_KEY"] = openai_key
+        client = OpenAI(api_key=openai_key)
+        AI_PROVIDER = "openai"  
+        # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
+        AI_MODEL = "gpt-4o"
+        print(f"Using OpenAI for AI analysis with model {AI_MODEL}")
     else:
-        # Fallback to OpenAI - First try to get the API key from saved tokens
-        import openai
-        from openai import OpenAI
-        
-        # Try to get the OpenAI key from saved tokens first
-        openai_key = load_api_token("openai_key")
-        
-        # If not found in saved tokens, try environment variable
-        if not openai_key:
-            openai_key = os.environ.get("OPENAI_API_KEY")
-            
-        # If we have a key, use it
-        if openai_key:
-            # Also set it in environment for OpenAI library to use
-            os.environ["OPENAI_API_KEY"] = openai_key
-            client = OpenAI(api_key=openai_key)
-            AI_PROVIDER = "openai"  
-            # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
-            AI_MODEL = "gpt-4o"
-            print("Using OpenAI for AI analysis")
-        else:
-            # No API key found
-            print("No API key found for either Anthropic or OpenAI")
-            AI_PROVIDER = "none"
+        # No API key found
+        print("No API key found for OpenAI")
+        AI_PROVIDER = "none"
             AI_MODEL = "none"
             client = None
 except ImportError:
@@ -252,8 +244,9 @@ def analyze_journal_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
             )
             # Extract and parse the response
             result_text = response.content[0].text
-        else:
+        elif AI_PROVIDER == "openai":
             # Use OpenAI
+            # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
             response = client.chat.completions.create(
                 model=AI_MODEL,
                 messages=[
@@ -265,6 +258,8 @@ def analyze_journal_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
             )
             # Extract and parse the response
             result_text = response.choices[0].message.content
+        else:
+            raise Exception("No AI provider configured")
             
         result = json.loads(result_text)
         
