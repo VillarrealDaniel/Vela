@@ -352,8 +352,16 @@ def display_dashboard(stress_history, manual_mode=False):
         
         if journal_entries:
             try:
-                # Display AI-identified stressor insights
-                display_stressor_insights(stress_history, journal_entries)
+                # Display new teacher personalized insights
+                try:
+                    from teacher_insights import display_personalized_insights
+                    display_personalized_insights(stress_history, journal_entries)
+                except Exception as e:
+                    st.warning(f"Error displaying personalized teacher insights: {str(e)}. Continue journaling to see teaching-specific analysis.")
+                
+                # Display AI-identified stressor insights (as backup/legacy)
+                with st.expander("More Stress Insights", expanded=False):
+                    display_stressor_insights(stress_history, journal_entries)
             except Exception as e:
                 st.warning(f"Error displaying stressor insights: {str(e)}. Continue journaling to see stress analysis.")
             
