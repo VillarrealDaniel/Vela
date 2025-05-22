@@ -423,12 +423,34 @@ def display_personalized_insights(stress_history, journal_entries):
     """
     st.subheader("Personalized Teacher Insights")
     
-    # Always display a message explaining the feature is only available with actual connected data
-    st.warning("Connect your OURA Ring to see real personalized insights based on your biometric data.")
+    # Check if we have real OURA data with proper authentication 
+    is_connected = False
+    try:
+        from oura_api import OuraAPI
+        import app
+        
+        # Check if user has valid OURA API token in session state
+        if hasattr(st, 'session_state') and 'user_token' in st.session_state and st.session_state.user_token:
+            is_connected = True
+    except:
+        pass
+        
+    # Feature still in development message
+    st.info("🚧 Teacher insights from your wearable device data are coming soon 🚧")
+    
+    # Explain availability based on connection status
+    if is_connected:
+        st.markdown("""
+        You're connected to your OURA Ring! Soon you'll get valuable insights including:
+        """)
+    else:
+        st.markdown("""
+        Connect your wearable device to receive these insights when available:
+        """)
     
     # Provide information about the insights that will be available
     st.markdown("""
-    ### When connected, you'll see:
+    ### Coming Features:
     
     - **Top Teaching Stressors:** Identified from your journal entries and biometric patterns
     - **Stress Recovery Score:** Tracking how effectively you recover from stress peaks
@@ -446,6 +468,10 @@ def display_personalized_insights(stress_history, journal_entries):
     - **Fitbit:** (Coming mid 2025)
     - **WHOOP:** (Coming Q3 2025)
     """)
+    
+    # Show a helpful tip
+    if is_connected:
+        st.success("Tip: Continue using your connected device and journaling regularly to build up data for future insights.")
     
     # Early return - DO NOT process any data or display any charts
     return
