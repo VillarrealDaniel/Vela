@@ -290,8 +290,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Mindful Walking":
         st.markdown("""
-        ### Mindful Walking
-        
         This practice combines light physical activity with mindfulness.
         
         **Instructions:**
@@ -304,8 +302,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Body Awareness Meditation":
         st.markdown("""
-        ### Body Awareness Meditation
-        
         This practice helps you connect with your body in the present moment.
         
         **Instructions:**
@@ -319,8 +315,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Loving-Kindness Meditation":
         st.markdown("""
-        ### Loving-Kindness Meditation
-        
         This practice helps cultivate feelings of goodwill toward yourself and others.
         
         **Instructions:**
@@ -339,8 +333,6 @@ def display_regulation_tool(category, strategy):
     # Physical Activities
     elif strategy == "Desk Stretches":
         st.markdown("""
-        ### Desk Stretches
-        
         These stretches can be done at your desk to release tension.
         
         **Instructions:**
@@ -370,8 +362,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Quick Walk Around the Building":
         st.markdown("""
-        ### Quick Walk Around the Building
-        
         A short walk can reset your nervous system and provide a mental break.
         
         **Instructions:**
@@ -384,8 +374,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Shoulder and Neck Rolls":
         st.markdown("""
-        ### Shoulder and Neck Rolls
-        
         These simple movements release tension in areas where teachers often hold stress.
         
         **Instructions:**
@@ -405,8 +393,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Wall Push-ups":
         st.markdown("""
-        ### Wall Push-ups
-        
         This exercise helps release tension while providing a quick energy boost.
         
         **Instructions:**
