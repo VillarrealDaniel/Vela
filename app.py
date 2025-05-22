@@ -662,8 +662,8 @@ with st.sidebar:
                             os.remove(".api_token.json")
                         except:
                             pass
-                
-            st.rerun()
+                    # Only rerun on disconnect
+                    st.rerun()
         
         # Navigation
         st.header("Navigation")
