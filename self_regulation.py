@@ -461,8 +461,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Gratitude Practice":
         st.markdown("""
-        ### Gratitude Practice
-        
         This practice helps shift focus from stressors to positive aspects of your life.
         
         **Instructions:**
@@ -545,8 +543,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Sensory Grounding":
         st.markdown("""
-        ### Sensory Grounding
-        
         This technique helps interrupt the stress response by engaging your senses.
         
         **Instructions:**
@@ -581,8 +577,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Self-Compassion Practice":
         st.markdown("""
-        ### Self-Compassion Practice
-        
         This practice helps counteract self-criticism during stressful times.
         
         **Instructions:**
@@ -600,8 +594,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Emergency Stress Stop":
         st.markdown("""
-        ### Emergency Stress Stop
-        
         This technique is designed for moments when you need immediate stress relief.
         
         **Instructions:**
