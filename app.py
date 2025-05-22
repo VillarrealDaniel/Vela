@@ -552,30 +552,25 @@ with st.sidebar:
     
     # Data Source Selection - Show first
     st.header("Data Source")
-    manual_mode_toggle = st.checkbox(
-        "Use manual stress entry (no wearable)", 
-        value=st.session_state.manual_mode,
-        help="Enable this if you don't have a wearable device"
-    )
     
-    # If toggled differently than current state, update
-    if manual_mode_toggle != st.session_state.manual_mode:
-        st.session_state.manual_mode = manual_mode_toggle
-        
-        # Save to preferences
-        user_preferences = st.session_state.user_preferences
-        user_preferences['manual_mode'] = manual_mode_toggle
-        save_user_preferences(user_preferences)
-        st.rerun()
+    # Create two columns for layout
+    col1, col2 = st.columns(2)
     
-    # Only show wearable options if manual mode is not selected
-    if not st.session_state.manual_mode:
-        # Wearable type selection
-        st.subheader("Select Your Wearable")
+    with col1:
+        st.markdown("**Manual Entry**")
+        manual_mode = st.checkbox(
+            "Use manual entry", 
+            value=st.session_state.manual_mode,
+            help="No wearable device needed"
+        )
+    
+    with col2:
+        st.markdown("**Wearable Device**")
+        # Create a radio button for wearable selection
         wearable_options = ["OURA Ring", "Apple Watch", "Fitbit", "WHOOP", "Other"]
-        current_wearable = "OURA Ring"  # Default
         
-        # Map from session state to display names
+        # Get current wearable name for display
+        current_wearable = "OURA Ring"  # Default
         if st.session_state.wearable_type == 'apple_watch':
             current_wearable = "Apple Watch"
         elif st.session_state.wearable_type == 'fitbit':
@@ -585,85 +580,98 @@ with st.sidebar:
         elif st.session_state.wearable_type == 'other':
             current_wearable = "Other"
         
-        selected_wearable = st.selectbox(
-            "Wearable device type:", 
+        selected_wearable = st.radio(
+            "",
             options=wearable_options,
-            index=wearable_options.index(current_wearable) if current_wearable in wearable_options else 0
+            index=wearable_options.index(current_wearable) if current_wearable in wearable_options else 0,
+            horizontal=False,
+            disabled=manual_mode
         )
+    
+    # Check if manual mode changed
+    if manual_mode != st.session_state.manual_mode:
+        st.session_state.manual_mode = manual_mode
         
-        # Map display names to internal values
-        wearable_type_mapping = {
-            "OURA Ring": "oura",
-            "Apple Watch": "apple_watch",
-            "Fitbit": "fitbit",
-            "WHOOP": "whoop",
-            "Other": "other"
-        }
+        # Save to preferences
+        user_preferences = st.session_state.user_preferences
+        user_preferences['manual_mode'] = manual_mode
+        save_user_preferences(user_preferences)
+        st.rerun()
+    
+    # Map display names to internal values
+    wearable_type_mapping = {
+        "OURA Ring": "oura",
+        "Apple Watch": "apple_watch",
+        "Fitbit": "fitbit",
+        "WHOOP": "whoop",
+        "Other": "other"
+    }
+    
+    # If selected different wearable than current
+    if not manual_mode and wearable_type_mapping[selected_wearable] != st.session_state.wearable_type:
+        st.session_state.wearable_type = wearable_type_mapping[selected_wearable]
         
-        # If selected different wearable than current
-        if wearable_type_mapping[selected_wearable] != st.session_state.wearable_type:
-            st.session_state.wearable_type = wearable_type_mapping[selected_wearable]
-            
-            # Save to preferences
-            user_preferences = st.session_state.user_preferences
-            user_preferences['wearable_type'] = st.session_state.wearable_type
-            save_user_preferences(user_preferences)
-            
-            # If not OURA Ring, show an informative message
-            if selected_wearable != "OURA Ring":
-                st.info(f"Support for {selected_wearable} is coming soon! Currently, only OURA Ring is fully integrated.")
-                st.markdown("""
-                For now, you can:
-                1. Switch to manual entry mode
-                2. Continue with OURA Ring if you have one
-                """)
+        # Save to preferences
+        user_preferences = st.session_state.user_preferences
+        user_preferences['wearable_type'] = st.session_state.wearable_type
+        save_user_preferences(user_preferences)
+        
+        # If not OURA Ring, show an informative message
+        if selected_wearable != "OURA Ring":
+            st.info(f"Support for {selected_wearable} is coming soon! Currently, only OURA Ring is fully integrated.")
+            st.markdown("""
+            For now, you can:
+            1. Switch to manual entry mode
+            2. Continue with OURA Ring if you have one
+            """)
+    
+    # OURA Ring Connection (only shown if OURA Ring is selected and manual mode is off)
+    if not manual_mode and selected_wearable == "OURA Ring":
+        st.markdown("---")
+        st.subheader("OURA Ring Connection")
+        if not st.session_state.user_token:
+            user_token = st.text_input("Enter your OURA Ring API token:", type="password")
+            if st.button("Connect OURA Ring"):
+                if user_token:
+                    oura_api = OuraAPI(user_token)
+                    try:
+                        # Test the connection
+                        if oura_api.test_connection():
+                            st.session_state.user_token = user_token
+                            # Save the token for future sessions
+                            save_api_token(user_token)
+                            st.success("Successfully connected to OURA Ring! Your token will be remembered for future sessions.")
+                            
+                            # Start notification thread
+                            if not st.session_state.notification_active:
+                                st.session_state.notification_active = True
+                                notification_thread = threading.Thread(target=background_check)
+                                notification_thread.daemon = True
+                                notification_thread.start()
+                                st.session_state.notification_thread = notification_thread
+                            
+                            st.rerun()
+                        else:
+                            st.error("Failed to connect. Please check your token.")
+                    except Exception as e:
+                        st.error(f"Error connecting to OURA Ring: {str(e)}")
+                else:
+                    st.warning("Please enter your OURA Ring API token.")
+        else:
+            # Show connected status
+            st.success("Connected to OURA Ring")
+            if st.button("Disconnect"):
+                st.session_state.user_token = None
+                st.session_state.notification_active = False
                 
-        # OURA Ring Connection (only shown if OURA Ring is selected)
-        if selected_wearable == "OURA Ring":
-            st.header("OURA Ring Connection")
-            if not st.session_state.user_token:
-                user_token = st.text_input("Enter your OURA Ring API token:", type="password")
-                if st.button("Connect OURA Ring"):
-                    if user_token:
-                        oura_api = OuraAPI(user_token)
-                        try:
-                            # Test the connection
-                            if oura_api.test_connection():
-                                st.session_state.user_token = user_token
-                                # Save the token for future sessions
-                                save_api_token(user_token)
-                                st.success("Successfully connected to OURA Ring! Your token will be remembered for future sessions.")
-                                
-                                # Start notification thread
-                                if not st.session_state.notification_active:
-                                    st.session_state.notification_active = True
-                                    notification_thread = threading.Thread(target=background_check)
-                                    notification_thread.daemon = True
-                                    notification_thread.start()
-                                    st.session_state.notification_thread = notification_thread
-                                
-                                st.rerun()
-                            else:
-                                st.error("Failed to connect. Please check your token.")
-                        except Exception as e:
-                            st.error(f"Error connecting to OURA Ring: {str(e)}")
-                    else:
-                        st.warning("Please enter your OURA Ring API token.")
-            else:
-                # Show connected status
-                st.success("Connected to OURA Ring")
-                if st.button("Disconnect"):
-                    st.session_state.user_token = None
-                    st.session_state.notification_active = False
-                    
-                    # Remove saved token file if it exists
-                    if os.path.exists(".api_token.json"):
-                        try:
-                            os.remove(".api_token.json")
-                        except:
-                            pass
-                    # Only rerun on disconnect
-                    st.rerun()
+                # Remove saved token file if it exists
+                if os.path.exists(".api_token.json"):
+                    try:
+                        os.remove(".api_token.json")
+                    except:
+                        pass
+                # Only rerun on disconnect
+                st.rerun()
         
         # Navigation
         st.header("Navigation")
