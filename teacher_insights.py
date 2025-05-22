@@ -423,8 +423,34 @@ def display_personalized_insights(stress_history, journal_entries):
     """
     st.subheader("Personalized Teacher Insights")
     
+    # Check if we have real data to work with
     if not stress_history:
         st.info("Not enough stress data to generate insights. Please add more data to see personalized patterns.")
+        return
+        
+    # Check if this is actual OURA data or generated data
+    is_real_data = False
+    if stress_history:
+        df = pd.DataFrame(stress_history)
+        # Look for specific OURA fields that would be present in real data but not in mockups
+        if 'hrv' in df.columns and 'heart_rate' in df.columns and 'respiratory_rate' in df.columns:
+            is_real_data = True
+    
+    # If we don't have real data, just show a message instead of mock data
+    if not is_real_data:
+        st.warning("Connect your OURA Ring to see real personalized insights based on your biometric data.")
+        
+        # Provide information about the insights that will be available
+        st.markdown("""
+        ### When connected, you'll see:
+        
+        - **Top Teaching Stressors:** Identified from your journal entries and biometric patterns
+        - **Stress Recovery Score:** Tracking how effectively you recover from stress peaks
+        - **Teaching-Specific Patterns:** Correlations between your schedule and stress levels
+        - **Progress Indicators:** Measurements of your improvement over time
+        
+        These insights will help you understand your unique stress patterns as an educator.
+        """)
         return
     
     # Create two columns for layout
