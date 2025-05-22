@@ -136,8 +136,6 @@ def display_regulation_tool(category, strategy):
             
     elif strategy == "Diaphragmatic Breathing":
         st.markdown("""
-        ### Diaphragmatic Breathing (Belly Breathing)
-        
         This technique helps strengthen your diaphragm and promotes deeper breathing.
         
         **Instructions:**
@@ -151,8 +149,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Equal Breathing":
         st.markdown("""
-        ### Equal Breathing
-        
         This technique helps balance the nervous system and improve focus.
         
         **Instructions:**
@@ -165,8 +161,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Alternate Nostril Breathing":
         st.markdown("""
-        ### Alternate Nostril Breathing
-        
         This technique helps balance the hemispheres of the brain and reduce stress.
         
         **Instructions:**
@@ -186,8 +180,6 @@ def display_regulation_tool(category, strategy):
     # Quick Techniques
     elif strategy == "5-4-3-2-1 Grounding Exercise":
         st.markdown("""
-        ### 5-4-3-2-1 Grounding Exercise
-        
         This technique helps bring you back to the present moment when feeling anxious or overwhelmed.
         
         **Instructions:**
@@ -204,8 +196,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Progressive Muscle Relaxation":
         st.markdown("""
-        ### Progressive Muscle Relaxation
-        
         This technique helps reduce muscle tension and physical stress.
         
         **Instructions:**
@@ -226,8 +216,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Body Scan":
         st.markdown("""
-        ### Body Scan
-        
         This technique helps increase body awareness and release tension.
         
         **Instructions:**
@@ -251,8 +239,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Hand Massage":
         st.markdown("""
-        ### Hand Massage
-        
         This quick technique activates pressure points that can help reduce stress.
         
         **Instructions:**
@@ -266,8 +252,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Cold Water on Wrists":
         st.markdown("""
-        ### Cold Water on Wrists
-        
         This technique helps activate the vagus nerve and can quickly reduce stress.
         
         **Instructions:**
@@ -281,8 +265,6 @@ def display_regulation_tool(category, strategy):
     # Mindfulness Practices
     elif strategy == "Mindful Observation":
         st.markdown("""
-        ### Mindful Observation
-        
         This practice helps bring your attention to the present moment.
         
         **Instructions:**
@@ -295,8 +277,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Mindful Listening":
         st.markdown("""
-        ### Mindful Listening
-        
         This practice helps you become fully present through your sense of hearing.
         
         **Instructions:**
