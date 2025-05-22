@@ -496,8 +496,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Best Possible Self Visualization":
         st.markdown("""
-        ### Best Possible Self Visualization
-        
         This technique helps build optimism and motivation.
         
         **Instructions:**
@@ -613,8 +611,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Emotional Acceptance":
         st.markdown("""
-        ### Emotional Acceptance
-        
         This practice helps you work with difficult emotions rather than fighting them.
         
         **Instructions:**
