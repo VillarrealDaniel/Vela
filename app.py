@@ -567,18 +567,21 @@ with st.sidebar:
     with col2:
         st.markdown("**Wearable Device**")
         # Create a radio button for wearable selection
-        wearable_options = ["OURA Ring", "Apple Watch", "Fitbit", "WHOOP", "Other"]
+        wearable_options = ["OURA Ring", "Apple Health", "Fitbit", "WHOOP"]
         
         # Get current wearable name for display
         current_wearable = "OURA Ring"  # Default
-        if st.session_state.wearable_type == 'apple_watch':
-            current_wearable = "Apple Watch"
+        if st.session_state.wearable_type == 'apple_health':
+            current_wearable = "Apple Health"
         elif st.session_state.wearable_type == 'fitbit':
             current_wearable = "Fitbit"
         elif st.session_state.wearable_type == 'whoop':
             current_wearable = "WHOOP"
-        elif st.session_state.wearable_type == 'other':
-            current_wearable = "Other"
+        # Map any 'other' or 'apple_watch' to OURA as the default
+        elif st.session_state.wearable_type in ['other', 'apple_watch']:
+            current_wearable = "OURA Ring"
+            # Update session state to match the display
+            st.session_state.wearable_type = 'oura'
         
         selected_wearable = st.radio(
             "",
@@ -601,10 +604,9 @@ with st.sidebar:
     # Map display names to internal values
     wearable_type_mapping = {
         "OURA Ring": "oura",
-        "Apple Watch": "apple_watch",
+        "Apple Health": "apple_health",
         "Fitbit": "fitbit",
-        "WHOOP": "whoop",
-        "Other": "other"
+        "WHOOP": "whoop"
     }
     
     # If selected different wearable than current
@@ -940,7 +942,7 @@ elif st.session_state.current_tab == "Settings":
         - ✅ **OURA Ring** - Complete integration with API
         
         **Coming Soon:**
-        - 🔜 **Apple Watch** - Import health data via Apple Health Export (Expected late 2025)
+        - 🔜 **Apple Health** - Import health data via Apple Health Export (Expected late 2025)
         - 🔜 **Fitbit** - Connect via Fitbit Developer API (Expected mid 2025)
         - 🔜 **WHOOP** - Integrate recovery scores and strain metrics (Expected Q3 2025)
         
@@ -970,12 +972,12 @@ elif st.session_state.current_tab == "Settings":
     if not manual_mode_toggle:
         st.markdown("---")
         st.subheader("Select Your Wearable")
-        wearable_options = ["OURA Ring", "Apple Watch", "Fitbit", "WHOOP", "Other"]
+        wearable_options = ["OURA Ring", "Apple Health", "Fitbit", "WHOOP", "Other"]
         current_wearable = "OURA Ring"  # Default
         
         # Map from session state to display names
         if st.session_state.wearable_type == 'apple_watch':
-            current_wearable = "Apple Watch"
+            current_wearable = "Apple Health"
         elif st.session_state.wearable_type == 'fitbit':
             current_wearable = "Fitbit"
         elif st.session_state.wearable_type == 'whoop':
@@ -992,7 +994,7 @@ elif st.session_state.current_tab == "Settings":
         # Map display names to internal values
         wearable_type_mapping = {
             "OURA Ring": "oura",
-            "Apple Watch": "apple_watch",
+            "Apple Health": "apple_watch",
             "Fitbit": "fitbit",
             "WHOOP": "whoop",
             "Other": "other"
@@ -1012,14 +1014,14 @@ elif st.session_state.current_tab == "Settings":
                 st.info(f"Support for {selected_wearable} is coming soon! Currently, only OURA Ring is fully supported.")
                 
                 # Show specific information based on selected wearable
-                if selected_wearable == "Apple Watch":
+                if selected_wearable == "Apple Health":
                     st.markdown("""
-                    **Apple Watch Integration Details:**
+                    **Apple Health Integration Details:**
                     - Import health data via Apple Health Export
                     - Connect heart rate, HRV, and sleep metrics
                     - Expected availability: Late 2025
                     
-                    For now, you can use manual entry mode while Apple Watch integration is being developed.
+                    For now, you can use manual entry mode while Apple Health integration is being developed.
                     """)
                 elif selected_wearable == "Fitbit":
                     st.markdown("""
@@ -1150,7 +1152,7 @@ elif st.session_state.current_tab == "Settings":
         - ✅ **OURA Ring** - Complete integration with API
         
         **Coming Soon:**
-        - 🔜 **Apple Watch** - Import health data via Apple Health Export (Expected late 2025)
+        - 🔜 **Apple Health** - Import health data via Apple Health Export (Expected late 2025)
         - 🔜 **Fitbit** - Connect via Fitbit Developer API (Expected mid 2025)
         - 🔜 **WHOOP** - Integrate recovery scores and strain metrics (Expected Q3 2025)
         
@@ -1168,12 +1170,12 @@ elif st.session_state.current_tab == "Settings":
     
     # Wearable type selection (only shown when manual mode is OFF)
     if not manual_mode_toggle:
-        wearable_options = ["OURA Ring", "Apple Watch", "Fitbit", "WHOOP", "Other"]
+        wearable_options = ["OURA Ring", "Apple Health", "Fitbit", "WHOOP", "Other"]
         current_wearable = "OURA Ring"  # Default
         
         # Map from session state to display names
         if st.session_state.wearable_type == 'apple_watch':
-            current_wearable = "Apple Watch"
+            current_wearable = "Apple Health"
         elif st.session_state.wearable_type == 'fitbit':
             current_wearable = "Fitbit"
         elif st.session_state.wearable_type == 'whoop':
@@ -1190,7 +1192,7 @@ elif st.session_state.current_tab == "Settings":
         # Map display names to internal values
         wearable_type_mapping = {
             "OURA Ring": "oura",
-            "Apple Watch": "apple_watch",
+            "Apple Health": "apple_watch",
             "Fitbit": "fitbit",
             "WHOOP": "whoop",
             "Other": "other"
@@ -1210,14 +1212,14 @@ elif st.session_state.current_tab == "Settings":
                 st.info(f"Support for {selected_wearable} is coming soon! Currently, only OURA Ring is fully supported.")
                 
                 # Show specific information based on selected wearable
-                if selected_wearable == "Apple Watch":
+                if selected_wearable == "Apple Health":
                     st.markdown("""
-                    **Apple Watch Integration Details:**
+                    **Apple Health Integration Details:**
                     - Import health data via Apple Health Export
                     - Connect heart rate, HRV, and sleep metrics
                     - Expected availability: Late 2025
                     
-                    For now, you can use manual entry mode while Apple Watch integration is being developed.
+                    For now, you can use manual entry mode while Apple Health integration is being developed.
                     """)
                 elif selected_wearable == "Fitbit":
                     st.markdown("""
@@ -1554,7 +1556,7 @@ if not st.session_state.user_token and not st.session_state.manual_mode:
             - ✅ **OURA Ring** - Complete integration with API
             
             **Coming Soon:**
-            - 🔜 **Apple Watch** - Expected late 2025
+            - 🔜 **Apple Health** - Expected late 2025
             - 🔜 **Fitbit** - Expected mid 2025
             - 🔜 **WHOOP** - Expected Q3 2025
             
