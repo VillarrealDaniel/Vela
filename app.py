@@ -561,7 +561,8 @@ with st.sidebar:
         manual_mode = st.checkbox(
             "Use manual entry", 
             value=st.session_state.manual_mode,
-            help="No wearable device needed"
+            help="No wearable device needed",
+            key="manual_mode_sidebar"
         )
     
     with col2:
@@ -955,7 +956,8 @@ elif st.session_state.current_tab == "Settings":
     manual_mode_toggle = st.checkbox(
         "Use manual stress entry (no wearable)", 
         value=st.session_state.manual_mode,
-        help="Enable this if you don't have an OURA Ring or other wearable device"
+        help="Enable this if you don't have an OURA Ring or other wearable device",
+        key="manual_mode_toggle_dashboard"
     )
     
     # If toggled differently than current state, update
@@ -1165,7 +1167,8 @@ elif st.session_state.current_tab == "Settings":
     manual_mode_toggle = st.checkbox(
         "Use manual stress entry (no wearable)", 
         value=st.session_state.manual_mode,
-        help="Enable this if you don't have an OURA Ring or other wearable device"
+        help="Enable this if you don't have an OURA Ring or other wearable device",
+        key="manual_mode_toggle_settings"
     )
     
     # Wearable type selection (only shown when manual mode is OFF)
