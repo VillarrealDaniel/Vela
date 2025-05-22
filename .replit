@@ -18,21 +18,15 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Streamlit Server"
+args = "Dashboard Mockups"
 
 [[workflows.workflow]]
-name = "Streamlit Server"
+name = "Dashboard Mockups"
 author = "agent"
-
-[workflows.workflow.metadata]
-agentRequireRestartOnSave = false
-
-[[workflows.workflow.tasks]]
-task = "packager.installForAll"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "streamlit run app.py --server.port 5000"
+args = "streamlit run dashboard_mockups.py --server.port 5000"
 waitForPort = 5000
 
 [[ports]]
