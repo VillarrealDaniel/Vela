@@ -920,7 +920,142 @@ elif st.session_state.current_tab == "Insights":
     
 elif st.session_state.current_tab == "Settings":
     
-    # API Settings Section
+    # Wearable Device Settings
+    st.header("Wearable Device Settings")
+    
+    # Display information about supported wearables first
+    with st.expander("About Supported Wearables", expanded=True):
+        st.markdown("""
+        ### Wearable Device Support
+        
+        **Currently Supported:**
+        - ✅ **OURA Ring** - Complete integration with API
+        
+        **Coming Soon:**
+        - 🔜 **Apple Watch** - Import health data via Apple Health Export (Expected late 2025)
+        - 🔜 **Fitbit** - Connect via Fitbit Developer API (Expected mid 2025)
+        - 🔜 **WHOOP** - Integrate recovery scores and strain metrics (Expected Q3 2025)
+        
+        We're continuously adding support for additional wearable devices. If you have a specific device 
+        you'd like to see supported, please let us know!
+        """)
+    
+    # Data source selection
+    st.subheader("Data Source Selection")
+    manual_mode_toggle = st.checkbox(
+        "Use manual stress entry (no wearable)", 
+        value=st.session_state.manual_mode,
+        help="Enable this if you don't have an OURA Ring or other wearable device"
+    )
+    
+    # If toggled differently than current state, update
+    if manual_mode_toggle != st.session_state.manual_mode:
+        st.session_state.manual_mode = manual_mode_toggle
+        
+        # Save to preferences
+        user_preferences = st.session_state.user_preferences
+        user_preferences['manual_mode'] = manual_mode_toggle
+        save_user_preferences(user_preferences)
+        st.rerun()
+    
+    # Only show wearable selection if manual mode is off
+    if not manual_mode_toggle:
+        st.markdown("---")
+        st.subheader("Select Your Wearable")
+        wearable_options = ["OURA Ring", "Apple Watch", "Fitbit", "WHOOP", "Other"]
+        current_wearable = "OURA Ring"  # Default
+        
+        # Map from session state to display names
+        if st.session_state.wearable_type == 'apple_watch':
+            current_wearable = "Apple Watch"
+        elif st.session_state.wearable_type == 'fitbit':
+            current_wearable = "Fitbit"
+        elif st.session_state.wearable_type == 'whoop':
+            current_wearable = "WHOOP"
+        elif st.session_state.wearable_type == 'other':
+            current_wearable = "Other"
+        
+        selected_wearable = st.selectbox(
+            "Primary wearable device:", 
+            options=wearable_options,
+            index=wearable_options.index(current_wearable) if current_wearable in wearable_options else 0
+        )
+        
+        # Map display names to internal values
+        wearable_type_mapping = {
+            "OURA Ring": "oura",
+            "Apple Watch": "apple_watch",
+            "Fitbit": "fitbit",
+            "WHOOP": "whoop",
+            "Other": "other"
+        }
+        
+        # If selected different wearable than current
+        if wearable_type_mapping[selected_wearable] != st.session_state.wearable_type:
+            st.session_state.wearable_type = wearable_type_mapping[selected_wearable]
+            
+            # Save to preferences
+            user_preferences = st.session_state.user_preferences
+            user_preferences['wearable_type'] = st.session_state.wearable_type
+            save_user_preferences(user_preferences)
+            
+            # If not OURA Ring, show an informative message
+            if selected_wearable != "OURA Ring":
+                st.info(f"Support for {selected_wearable} is coming soon! Currently, only OURA Ring is fully supported.")
+                
+                # Show specific information based on selected wearable
+                if selected_wearable == "Apple Watch":
+                    st.markdown("""
+                    **Apple Watch Integration Details:**
+                    - Import health data via Apple Health Export
+                    - Connect heart rate, HRV, and sleep metrics
+                    - Expected availability: Late 2025
+                    
+                    For now, you can use manual entry mode while Apple Watch integration is being developed.
+                    """)
+                elif selected_wearable == "Fitbit":
+                    st.markdown("""
+                    **Fitbit Integration Details:**
+                    - Connect via Fitbit Developer API
+                    - Sync sleep scores, heart rate, and activity data
+                    - Expected availability: Mid 2025
+                    
+                    For now, you can use manual entry mode while Fitbit integration is being developed.
+                    """)
+                elif selected_wearable == "WHOOP":
+                    st.markdown("""
+                    **WHOOP Integration Details:**
+                    - Connect via WHOOP API
+                    - Integrate recovery scores and strain metrics
+                    - Expected availability: Q3 2025
+                    
+                    For now, you can use manual entry mode while WHOOP integration is being developed.
+                    """)
+                else:
+                    st.markdown("""
+                    **Other Wearables:**
+                    We're continuously adding support for additional wearable devices.
+                    For now, you can use manual entry mode to track your stress levels.
+                    
+                    If you have a specific device you'd like to see supported, please let us know!
+                    """)
+        
+        # Add a section for future multi-wearable support
+        st.markdown("---")
+        st.subheader("Multi-Wearable Support (Coming Soon)")
+        st.info("In a future update, you'll be able to connect multiple wearable devices simultaneously and combine their data for more comprehensive stress tracking.")
+        
+        # Placeholder for future multi-wearable selection
+        st.markdown("""
+        **Future multi-wearable features will include:**
+        - Connect multiple devices simultaneously
+        - Prioritize data sources by accuracy and reliability
+        - Combine data for more complete health insights
+        - Custom weightings for different data sources
+        """)
+    
+    # API Settings Section (moved below wearable settings)
+    st.markdown("---")
     st.header("API Settings")
     st.subheader("OpenAI API Key")
     st.write("Your OpenAI API key is used for journal analysis and personalized recommendations.")
