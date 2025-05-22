@@ -94,13 +94,12 @@ def display_regulation_tool(category, strategy):
         category (str): Strategy category
         strategy (str): Specific strategy name
     """
-    st.subheader(strategy)
+    # Display the strategy as a subheader
+    st.subheader(f"{strategy}")
     
     # Breathing Exercises
     if strategy == "Box Breathing":
         st.markdown("""
-        ### Box Breathing
-        
         This technique helps calm your nervous system and improve focus.
         
         **Instructions:**
@@ -119,8 +118,6 @@ def display_regulation_tool(category, strategy):
             
     elif strategy == "4-7-8 Breathing":
         st.markdown("""
-        ### 4-7-8 Breathing
-        
         This technique helps reduce anxiety and may help with falling asleep.
         
         **Instructions:**
