@@ -406,8 +406,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Jumping Jacks":
         st.markdown("""
-        ### Jumping Jacks
-        
         This quick exercise helps release tension and increase blood flow.
         
         **Instructions:**
@@ -423,8 +421,6 @@ def display_regulation_tool(category, strategy):
     # Cognitive Techniques
     elif strategy == "Positive Self-Talk":
         st.markdown("""
-        ### Positive Self-Talk
-        
         This technique helps reframe negative thoughts into positive ones.
         
         **Instructions:**
@@ -446,8 +442,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Cognitive Reframing":
         st.markdown("""
-        ### Cognitive Reframing
-        
         This technique helps you change your perspective on stressful situations.
         
         **Instructions:**
@@ -488,8 +482,6 @@ def display_regulation_tool(category, strategy):
         
     elif strategy == "Values Reflection":
         st.markdown("""
-        ### Values Reflection
-        
         This practice helps reconnect you with your purpose as an educator.
         
         **Instructions:**
@@ -527,8 +519,6 @@ def display_regulation_tool(category, strategy):
     # High Stress Techniques
     elif strategy == "STOP Technique":
         st.markdown("""
-        ### STOP Technique
-        
         This technique provides a quick way to break the stress cycle during intense moments.
         
         **Instructions:**
