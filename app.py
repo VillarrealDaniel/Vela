@@ -285,6 +285,13 @@ def init_session_state():
         st.session_state.stress_baseline = None
         st.session_state.model_trained = False
         
+        # Initialize OURA API connection if token exists
+        if st.session_state.user_token:
+            from oura_api import OuraAPI
+            st.session_state.oura = OuraAPI(st.session_state.user_token)
+        else:
+            st.session_state.oura = None
+        
         # Scheduled analysis tracking
         st.session_state.analysis_thread_started = False
         st.session_state.last_ai_analysis = None
