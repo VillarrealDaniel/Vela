@@ -352,17 +352,17 @@ def display_dashboard(stress_history, manual_mode=False):
             # Add contextual information about recovery time
             with st.expander("ℹ️ Understanding Your Recovery Time"):
                 st.write(f"""
-                **Your recovery time of {hours} hours {minutes} minutes is completely normal for educators.** Here's what this means:
+                **Your recovery time is {hours} hours {minutes} minutes.** Here's what this means and how to interpret it:
                 
                 🎯 **Our app is learning about you** - With 2-4 weeks of data, we'll provide even more personalized insights about your unique stress patterns and recovery needs
-                
-                📚 **Teaching is demanding work** - It's natural for your body to need substantial time to fully recover from classroom stress. Recovery times of 8-24+ hours are typical for educators
                 
                 ⚡ **Recovery happens in stages** - Your stress may drop quickly initially, but complete physiological recovery takes longer as your nervous system fully resets
                 
                 🌱 **Use our tools to improve** - Regular use of our breathing exercises, journaling, and self-regulation strategies can help reduce your recovery time over time
                 
                 💡 **This data helps you plan** - Understanding your recovery patterns helps you schedule adequate rest and recognize when you need extra self-care
+                
+                📊 **Individual variation** - Recovery times vary significantly between people based on many factors including sleep, stress levels, and coping strategies
                 """)
                 
                 st.info("💪 Remember: Consistent use of stress management techniques will help you recover faster and feel more resilient!")
