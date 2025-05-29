@@ -41,7 +41,7 @@ def display_dashboard(stress_history, manual_mode=False):
         df_full['timestamp'] = pd.to_datetime(df_full['timestamp'], utc=True)
     
     # Convert all timestamps to Pacific Time for display
-    pacific_tz = timezone(timedelta(hours=-8))  # PST (Pacific Standard Time)
+    pacific_tz = timezone(timedelta(hours=-7))  # PDT (Pacific Daylight Time)
     df_full['timestamp'] = df_full['timestamp'].dt.tz_convert(pacific_tz)
     
     # Sort by timestamp
@@ -56,7 +56,7 @@ def display_dashboard(stress_history, manual_mode=False):
     
     # Filter data based on selected time period  
     # Use Pacific Time for current time calculation
-    pacific_tz = timezone(timedelta(hours=-8))  # PST (Pacific Standard Time)
+    pacific_tz = timezone(timedelta(hours=-7))  # PDT (Pacific Daylight Time)
     current_time = datetime.now(timezone.utc).astimezone(pacific_tz)
     
     # Make timestamp column timezone-naive for comparison
