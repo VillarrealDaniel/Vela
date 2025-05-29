@@ -339,7 +339,15 @@ def display_dashboard(stress_history, manual_mode=False):
         
         # Recovery information
         if pattern_analysis['typical_recovery_time'] > 0:
-            st.info(f"Typical recovery time from high stress: {pattern_analysis['typical_recovery_time']:.1f} minutes")
+            # Convert minutes to hours and minutes for better readability
+            recovery_minutes = pattern_analysis['typical_recovery_time']
+            hours = int(recovery_minutes // 60)
+            minutes = int(recovery_minutes % 60)
+            
+            if hours > 0:
+                st.info(f"Typical recovery time from high stress: {hours} hours and {minutes} minutes")
+            else:
+                st.info(f"Typical recovery time from high stress: {minutes} minutes")
     else:
         st.info("No high stress periods detected in the selected time range.")
     
