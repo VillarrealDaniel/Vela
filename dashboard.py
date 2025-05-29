@@ -113,8 +113,8 @@ def display_dashboard(stress_history, manual_mode=False):
     
     # Show the date range in the title
     if not df_filtered.empty:
-        min_date = df_filtered['timestamp'].min().strftime('%Y-%m-%d')
-        max_date = df_filtered['timestamp'].max().strftime('%Y-%m-%d')
+        min_date = df_filtered['timestamp'].min().strftime('%m/%d/%Y')
+        max_date = df_filtered['timestamp'].max().strftime('%m/%d/%Y')
         timeline_title += f" ({min_date} to {max_date})"
     
     # Handle empty filtered data
