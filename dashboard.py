@@ -29,24 +29,24 @@ def display_dashboard(stress_history, manual_mode=False):
         st.info(message)
         return
     
-    # Convert stress history to DataFrame
-    df = pd.DataFrame(stress_history)
+    # Convert stress history to DataFrame (use full historical data for calculations)
+    df_full = pd.DataFrame(stress_history)
     
     # Convert timestamps to datetime if they're strings, handling timezone-aware timestamps
-    if df['timestamp'].dtype == 'object':
-        df['timestamp'] = pd.to_datetime(df['timestamp'], utc=True)
+    if df_full['timestamp'].dtype == 'object':
+        df_full['timestamp'] = pd.to_datetime(df_full['timestamp'], utc=True)
     # For datetime objects with timezone info, convert to UTC
-    elif 'timestamp' in df.columns and len(df) > 0 and hasattr(df['timestamp'].iloc[0], 'tzinfo'):
+    elif 'timestamp' in df_full.columns and len(df_full) > 0 and hasattr(df_full['timestamp'].iloc[0], 'tzinfo'):
         # Convert timezone-aware datetime objects to UTC
-        df['timestamp'] = pd.to_datetime(df['timestamp'], utc=True)
+        df_full['timestamp'] = pd.to_datetime(df_full['timestamp'], utc=True)
     
     # Sort by timestamp
-    df = df.sort_values('timestamp')
+    df_full = df_full.sort_values('timestamp')
     
-    # Get time period for filtering
+    # Default to weekly view (past 7 days) but allow user to expand
     time_period = st.radio(
         "Select time period:",
-        ["Daily", "Weekly", "Monthly", "Yearly"],
+        ["Weekly", "Monthly", "Yearly", "All Historical Data"],
         horizontal=True
     )
     
@@ -56,21 +56,21 @@ def display_dashboard(stress_history, manual_mode=False):
     
     # Make timestamp column timezone-naive for comparison
     # This solves timezone comparison issues
-    df['timestamp'] = df['timestamp'].dt.tz_localize(None)
+    df_full['timestamp'] = df_full['timestamp'].dt.tz_localize(None)
     
     # Determine the time window based on selection
     if time_period == "Daily":
         # Use just the current day, starting at midnight
         today_start = datetime(current_time.year, current_time.month, current_time.day, 0, 0, 0)
         start_time = today_start
-        df_filtered = df[df['timestamp'] >= start_time]
+        df_filtered = df_full[df_full['timestamp'] >= start_time]
         timeline_title = "Today's Stress Levels"
     elif time_period == "Weekly":
         # Get start of week (previous Sunday or 6 days ago)
         start_time = current_time - timedelta(days=7)
         # Convert to naive datetime for comparison
         start_time = start_time.replace(tzinfo=None)
-        df_filtered = df[df['timestamp'] >= start_time]
+        df_filtered = df_full[df_full['timestamp'] >= start_time]
         timeline_title = "This Week's Stress Levels"
     elif time_period == "Monthly":
         # Get data from the first day of current month
@@ -82,20 +82,20 @@ def display_dashboard(stress_history, manual_mode=False):
         one_month_ago = one_month_ago.replace(tzinfo=None)
         
         # Check if we have enough data in current month
-        month_data = df[df['timestamp'] >= month_start]
+        month_data = df_full[df_full['timestamp'] >= month_start]
         if len(month_data) < 3:
             start_time = one_month_ago
         else:
             start_time = month_start
             
-        df_filtered = df[df['timestamp'] >= start_time]
+        df_filtered = df_full[df_full['timestamp'] >= start_time]
         timeline_title = "This Month's Stress Levels"
     else:  # Yearly
         # Get data from first day of year
         year_start = datetime(current_time.year, 1, 1)
         
         # If we have limited data for this year, use rolling 365 days
-        year_data = df[df['timestamp'] >= year_start]
+        year_data = df_full[df_full['timestamp'] >= year_start]
         if len(year_data) < 10:
             start_time = current_time - timedelta(days=365)
             # Convert to naive datetime for comparison
@@ -103,7 +103,7 @@ def display_dashboard(stress_history, manual_mode=False):
         else:
             start_time = year_start
             
-        df_filtered = df[df['timestamp'] >= start_time]
+        df_filtered = df_full[df_full['timestamp'] >= start_time]
         timeline_title = "This Year's Stress Levels"
     
     # Show the date range in the title
@@ -299,21 +299,21 @@ def display_dashboard(stress_history, manual_mode=False):
         high_stress_df = pd.DataFrame(pattern_analysis['high_stress_periods'])
         
         # Convert string timestamps to datetime
-        high_stress_df['start'] = pd.to_datetime(high_stress_df['start'])
-        high_stress_df['end'] = pd.to_datetime(high_stress_df['end'])
+        high_stress_df_full['start'] = pd.to_datetime(high_stress_df_full['start'])
+        high_stress_df_full['end'] = pd.to_datetime(high_stress_df_full['end'])
         
         # Format for display with a more readable format
-        high_stress_df['start_str'] = high_stress_df['start'].dt.strftime('%I:%M %p %b %d, %Y')
-        high_stress_df['end_str'] = high_stress_df['end'].dt.strftime('%I:%M %p %b %d, %Y')
-        high_stress_df['period'] = high_stress_df['start_str'] + ' - ' + high_stress_df['end_str']
+        high_stress_df_full['start_str'] = high_stress_df_full['start'].dt.strftime('%I:%M %p %b %d, %Y')
+        high_stress_df_full['end_str'] = high_stress_df_full['end'].dt.strftime('%I:%M %p %b %d, %Y')
+        high_stress_df_full['period'] = high_stress_df_full['start_str'] + ' - ' + high_stress_df_full['end_str']
         
         # Convert minutes to hours and minutes format for display
-        high_stress_df['duration_display'] = high_stress_df['duration_minutes'].apply(
+        high_stress_df_full['duration_display'] = high_stress_df_full['duration_minutes'].apply(
             lambda x: f"{int(x // 60)} hr {int(x % 60)} min" if x >= 60 else f"{int(x)} min"
         )
         
         # Also add the formatted duration as text annotations
-        high_stress_df['duration_text'] = high_stress_df['duration_display']
+        high_stress_df_full['duration_text'] = high_stress_df_full['duration_display']
         
         # Create bar chart of high stress periods
         high_stress_fig = px.bar(
