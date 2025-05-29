@@ -725,13 +725,9 @@ with st.sidebar:
 if not st.session_state.analysis_thread_started:
     try:
         # Import here to avoid circular imports
-        from ai_analysis import start_scheduled_analysis_thread
-        thread_started = start_scheduled_analysis_thread()
-        if thread_started:
-            st.session_state.analysis_thread_started = True
-            print("Started scheduled journal analysis thread")
-        else:
-            print("Analysis thread already running or failed to start")
+        # Background analysis disabled to prevent API quota issues
+        print("Background analysis disabled - using on-demand analysis instead")
+        st.session_state.analysis_thread_started = True
     except Exception as e:
         print(f"Error starting analysis thread: {e}")
 

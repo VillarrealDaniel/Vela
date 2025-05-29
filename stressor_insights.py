@@ -35,17 +35,40 @@ def display_stressor_insights(stress_history, journal_entries):
         stress_history (list): List of stress history entries
         journal_entries (list): List of journal entries
     """
-    st.subheader("AI-Identified Stress Patterns")
+    st.subheader("🎯 AI-Identified Stress Patterns")
     
     if not journal_entries:
         st.info("Create journal entries to get personalized insights about your stress patterns.")
         return
     
-    # Import AI analysis functions
-    analysis_functions = import_ai_analysis()
+    # Add on-demand analysis button
+    col1, col2 = st.columns([3, 1])
     
-    # Get insights about stressors
-    insights = analysis_functions['get_stressor_insights'](stress_history, journal_entries)
+    with col1:
+        st.write("Get AI-powered insights about your stress patterns and teaching challenges.")
+    
+    with col2:
+        analyze_button = st.button("🔍 Analyze Now", help="Run AI analysis on your journal entries")
+    
+    # Only run analysis when button is clicked
+    if analyze_button:
+        # Import AI analysis functions
+        analysis_functions = import_ai_analysis()
+        
+        with st.spinner("Analyzing your stress patterns..."):
+            # Get insights about stressors
+            insights = analysis_functions['get_stressor_insights'](stress_history, journal_entries)
+            
+            # Store results in session state
+            st.session_state.stressor_insights = insights
+            st.session_state.insights_timestamp = datetime.now().isoformat()
+    
+    # Display cached results if available
+    if hasattr(st.session_state, 'stressor_insights') and st.session_state.stressor_insights:
+        insights = st.session_state.stressor_insights
+    else:
+        st.info("Click 'Analyze Now' to get AI insights about your stress patterns.")
+        return
     
     # Check for API errors
     if isinstance(insights, dict) and insights.get("error") == True:

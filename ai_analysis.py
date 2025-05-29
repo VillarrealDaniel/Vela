@@ -892,39 +892,13 @@ def run_scheduled_analysis(from_journal_entries=None):
 
 def start_scheduled_analysis_thread():
     """
-    Start a thread to run scheduled analysis
+    DISABLED: Background analysis to prevent API quota issues
     
     Returns:
-        bool: True if thread started, False otherwise
+        bool: False - background analysis is disabled
     """
-    global analysis_thread, analysis_active
-    
-    # If thread already running, don't start another
-    if analysis_thread and analysis_thread.is_alive():
-        print("Analysis thread already running")
-        return False
-    
-    # Define the thread function
-    def scheduled_analysis_loop():
-        while True:
-            try:
-                # Check if analysis should be run
-                if should_run_analysis():
-                    print("Running scheduled stress pattern analysis...")
-                    run_scheduled_analysis()
-                    print("Scheduled analysis complete.")
-                
-                # Sleep for 15 minutes before checking again
-                time.sleep(900)
-            except Exception as e:
-                print(f"Error in scheduled analysis thread: {e}")
-                time.sleep(300)  # On error, wait 5 minutes
-    
-    # Start thread
-    analysis_thread = threading.Thread(target=scheduled_analysis_loop, daemon=True)
-    analysis_thread.start()
-    print("Started scheduled analysis thread.")
-    return True
+    print("Background analysis disabled - use on-demand analysis instead")
+    return False
 
 def toggle_scheduled_analysis(enable=True):
     """
