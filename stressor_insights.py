@@ -61,7 +61,7 @@ def display_stressor_insights(stress_history, journal_entries):
             
             # Store results in session state
             st.session_state.stressor_insights = insights
-            st.session_state.insights_timestamp = datetime.now().isoformat()
+            st.session_state.insights_timestamp = datetime.datetime.now().isoformat()
     
     # Display cached results if available
     if hasattr(st.session_state, 'stressor_insights') and st.session_state.stressor_insights:
