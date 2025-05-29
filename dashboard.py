@@ -122,7 +122,7 @@ def display_dashboard(stress_history, manual_mode=False):
     
     with col1:
         # Display current stress level summary
-        latest_record = df.iloc[-1]
+        latest_record = df_full.iloc[-1]
         stress_level = latest_record['stress_level']
         
         st.subheader("Current Status")
@@ -173,7 +173,7 @@ def display_dashboard(stress_history, manual_mode=False):
         st.subheader(f"{time_period} Biometrics")
         
         # Heart rate over time
-        if 'heart_rate' in df.columns:
+        if 'heart_rate' in df_full.columns:
             # Create line chart for heart rate using the filtered dataframe
             hr_fig = px.line(
                 df_filtered, 
@@ -195,7 +195,7 @@ def display_dashboard(stress_history, manual_mode=False):
             st.plotly_chart(hr_fig, use_container_width=True)
         
         # HRV over time
-        if 'hrv' in df.columns:
+        if 'hrv' in df_full.columns:
             # Create line chart for HRV using the filtered dataframe
             hrv_fig = px.line(
                 df_filtered, 
@@ -299,21 +299,21 @@ def display_dashboard(stress_history, manual_mode=False):
         high_stress_df = pd.DataFrame(pattern_analysis['high_stress_periods'])
         
         # Convert string timestamps to datetime
-        high_stress_df_full['start'] = pd.to_datetime(high_stress_df_full['start'])
-        high_stress_df_full['end'] = pd.to_datetime(high_stress_df_full['end'])
+        high_stress_df['start'] = pd.to_datetime(high_stress_df['start'])
+        high_stress_df['end'] = pd.to_datetime(high_stress_df['end'])
         
         # Format for display with a more readable format
-        high_stress_df_full['start_str'] = high_stress_df_full['start'].dt.strftime('%I:%M %p %b %d, %Y')
-        high_stress_df_full['end_str'] = high_stress_df_full['end'].dt.strftime('%I:%M %p %b %d, %Y')
-        high_stress_df_full['period'] = high_stress_df_full['start_str'] + ' - ' + high_stress_df_full['end_str']
+        high_stress_df['start_str'] = high_stress_df['start'].dt.strftime('%I:%M %p %b %d, %Y')
+        high_stress_df['end_str'] = high_stress_df['end'].dt.strftime('%I:%M %p %b %d, %Y')
+        high_stress_df['period'] = high_stress_df['start_str'] + ' - ' + high_stress_df['end_str']
         
         # Convert minutes to hours and minutes format for display
-        high_stress_df_full['duration_display'] = high_stress_df_full['duration_minutes'].apply(
+        high_stress_df['duration_display'] = high_stress_df['duration_minutes'].apply(
             lambda x: f"{int(x // 60)} hr {int(x % 60)} min" if x >= 60 else f"{int(x)} min"
         )
         
         # Also add the formatted duration as text annotations
-        high_stress_df_full['duration_text'] = high_stress_df_full['duration_display']
+        high_stress_df['duration_text'] = high_stress_df['duration_display']
         
         # Create bar chart of high stress periods
         high_stress_fig = px.bar(
