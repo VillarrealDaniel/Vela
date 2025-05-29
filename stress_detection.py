@@ -317,14 +317,14 @@ def analyze_stress_patterns(stress_history):
         if df.iloc[i]['is_high_stress'] and not df.iloc[i+1]['is_high_stress']:
             # Found a transition from high to normal stress
             recovery_start = df.iloc[i]['timestamp']
+            recovery_end = df.iloc[i+1]['timestamp']
             
-            # Find the next high stress point
-            for j in range(i+1, len(df)):
-                if df.iloc[j]['is_high_stress']:
-                    recovery_end = df.iloc[j]['timestamp']
-                    recovery_time = (recovery_end - recovery_start).total_seconds() / 60
-                    recovery_times.append(recovery_time)
-                    break
+            # Calculate recovery time as the duration of this single transition
+            recovery_time = (recovery_end - recovery_start).total_seconds() / 60
+            
+            # Only include reasonable recovery times (ignore gaps > 24 hours)
+            if recovery_time <= 1440:  # 24 hours max
+                recovery_times.append(recovery_time)
     
     # Calculate average recovery time
     typical_recovery_time = 0
