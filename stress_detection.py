@@ -315,6 +315,11 @@ def analyze_stress_patterns(stress_history):
             current_period['duration_minutes'] = duration
             high_stress_periods.append(current_period)
     
+    # Debug: Print high stress periods found
+    print(f"Detected {len(high_stress_periods)} high stress periods lasting >= 5 minutes")
+    for i, period in enumerate(high_stress_periods):
+        print(f"Period {i+1}: {period['duration_minutes']:.1f} minutes, peak stress: {period['peak_stress']:.1f}")
+    
     # Calculate typical recovery time (from high to normal stress)
     recovery_times = []
     
