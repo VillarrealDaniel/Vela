@@ -255,6 +255,11 @@ def analyze_stress_patterns(stress_history):
     high_stress_threshold = 7
     df['is_high_stress'] = df['stress_level'] >= high_stress_threshold
     
+    # Debug: Print stress level statistics
+    print(f"Stress level stats: min={df['stress_level'].min():.1f}, max={df['stress_level'].max():.1f}, mean={df['stress_level'].mean():.1f}")
+    high_stress_count = df['is_high_stress'].sum()
+    print(f"Found {high_stress_count} readings above threshold {high_stress_threshold}")
+    
     # Find periods of consecutive high stress
     high_stress_periods = []
     current_period = None
