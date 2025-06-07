@@ -299,6 +299,9 @@ def display_dashboard(stress_history, manual_mode=False):
     # High stress periods
     st.subheader("High Stress Periods")
     
+    # Debug: Print what we received
+    print(f"Dashboard received {len(pattern_analysis['high_stress_periods'])} high stress periods")
+    
     if pattern_analysis['high_stress_periods']:
         # Create a dataframe for high stress periods
         high_stress_df = pd.DataFrame(pattern_analysis['high_stress_periods'])
