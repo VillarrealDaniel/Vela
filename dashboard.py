@@ -284,8 +284,14 @@ def display_dashboard(stress_history, manual_mode=False):
     # Display stress pattern analysis
     st.subheader("Stress Pattern Analysis")
     
-    # Analyze stress patterns
-    pattern_analysis = analyze_stress_patterns(stress_history)
+    # Analyze stress patterns using the filtered data for the selected time period
+    # Convert df_filtered back to the format expected by analyze_stress_patterns
+    if not df_filtered.empty:
+        filtered_stress_history = df_filtered.to_dict('records')
+        pattern_analysis = analyze_stress_patterns(filtered_stress_history)
+    else:
+        # Fallback to full data if filtered data is empty
+        pattern_analysis = analyze_stress_patterns(stress_history)
     
     col1, col2, col3 = st.columns(3)
     
@@ -299,8 +305,9 @@ def display_dashboard(stress_history, manual_mode=False):
     # High stress periods
     st.subheader("High Stress Periods")
     
-    # Debug: Print what we received
-    print(f"Dashboard received {len(pattern_analysis['high_stress_periods'])} high stress periods")
+    # Debug: Print what we received for the selected time period
+    print(f"Dashboard received {len(pattern_analysis['high_stress_periods'])} high stress periods for {time_period} view")
+    print(f"Analyzing data from {len(filtered_stress_history) if not df_filtered.empty else len(stress_history)} records")
     
     if pattern_analysis['high_stress_periods']:
         # Create a dataframe for high stress periods
