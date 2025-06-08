@@ -592,11 +592,12 @@ with st.sidebar:
             st.session_state.wearable_type = 'oura'
         
         selected_wearable = st.radio(
-            "",
+            "Select your wearable device",
             options=wearable_options,
             index=wearable_options.index(current_wearable) if current_wearable in wearable_options else 0,
             horizontal=False,
-            disabled=manual_mode
+            disabled=manual_mode,
+            label_visibility="collapsed"
         )
     
     # Check if manual mode changed

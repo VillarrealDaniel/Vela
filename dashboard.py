@@ -193,7 +193,7 @@ def display_dashboard(stress_history, manual_mode=False):
                 height=200, 
                 margin=dict(l=20, r=20, t=30, b=20),
                 xaxis=dict(
-                    title="",
+                    title="Time",
                     tickformat="%b %d" if time_period in ["Weekly", "Monthly"] else "%H:%M" if time_period == "Daily" else "%b %Y"
                 )
             )
@@ -215,7 +215,7 @@ def display_dashboard(stress_history, manual_mode=False):
                 height=200, 
                 margin=dict(l=20, r=20, t=30, b=20),
                 xaxis=dict(
-                    title="",
+                    title="Time",
                     tickformat="%b %d" if time_period in ["Weekly", "Monthly"] else "%H:%M" if time_period == "Daily" else "%b %Y"
                 )
             )
@@ -275,7 +275,7 @@ def display_dashboard(stress_history, manual_mode=False):
         height=400, 
         margin=dict(l=20, r=20, t=30, b=20),
         xaxis=dict(
-            title="",
+            title="Stress Timeline",
             tickformat="%b %d" if time_period in ["Weekly", "Monthly"] else "%H:%M" if time_period == "Daily" else "%b %Y"
         )
     )
