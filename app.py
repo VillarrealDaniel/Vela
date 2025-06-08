@@ -511,7 +511,7 @@ def refresh_data():
         
         # Navigation
         st.header("Navigation")
-        tabs = ["Dashboard", "Self-Regulation", "Journal", "Insights", "Settings"]
+        tabs = ["Dashboard", "Self-Regulation", "Journal", "Insights", "Coach Dashboard", "Settings"]
         selected_tab = st.radio("Go to:", tabs)
         
         if selected_tab != st.session_state.current_tab:
@@ -687,7 +687,7 @@ with st.sidebar:
         
         # Navigation
         st.header("Navigation")
-        tabs = ["Dashboard", "Self-Regulation", "Journal", "Insights", "Settings"]
+        tabs = ["Dashboard", "Self-Regulation", "Journal", "Insights", "Coach Dashboard", "Settings"]
         selected_tab = st.radio("Go to:", tabs)
         
         if selected_tab != st.session_state.current_tab:
@@ -759,6 +759,8 @@ with col1:
         st.title("Self-Regulation Tools")
     elif st.session_state.current_tab == "Journal":
         st.title("Teacher Reflection Journal")
+    elif st.session_state.current_tab == "Coach Dashboard":
+        st.title("Coach Dashboard")
     elif st.session_state.current_tab == "Settings":
         st.title("Settings")
 
