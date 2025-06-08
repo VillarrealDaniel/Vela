@@ -14,6 +14,7 @@ from journal import display_journal, save_journal_entry
 from dashboard import display_dashboard
 from notifications import check_stress_and_notify
 from utils import load_user_preferences, save_user_preferences
+from coach_dashboard import display_coach_dashboard
 
 
 def generate_yearly_teacher_data(current_date, latest_data):
