@@ -885,6 +885,9 @@ elif st.session_state.current_tab == "Self-Regulation":
 elif st.session_state.current_tab == "Journal":
     display_journal(st.session_state.stress_level)
     
+elif st.session_state.current_tab == "Coach Dashboard":
+    display_coach_dashboard()
+    
 elif st.session_state.current_tab == "Insights":
     st.title("AI Insights & Recommendations")
     
