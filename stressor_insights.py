@@ -70,11 +70,13 @@ def display_stressor_insights(stress_history, journal_entries):
         st.info("Click 'Analyze Now' to get AI insights about your stress patterns.")
         return
     
-    # Check for API errors
-    if isinstance(insights, dict) and insights.get("error") == True:
-        st.warning(insights.get("error_message", "Unable to analyze journal entries. Please try again later."))
-        st.info("Your journal entries are saved and will be analyzed when the AI service is available.")
-        # Don't return here so we can still show existing insights if available
+    # Check for API errors and provide fallback analysis
+    if isinstance(insights, dict) and (insights.get("error") == True or "OpenAI API error" in str(insights)):
+        st.warning("AI analysis temporarily unavailable due to quota limits. Showing keyword-based analysis instead.")
+        
+        # Provide basic keyword analysis as fallback
+        insights = get_basic_keyword_analysis(journal_entries)
+        st.session_state.stressor_insights = insights
     
     # Display last analyzed time if available
     if insights.get("last_analyzed"):
