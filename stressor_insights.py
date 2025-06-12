@@ -15,6 +15,78 @@ from typing import List, Dict, Any, Optional
 # These imports will be resolved when the functions are actually called
 ai_analysis_functions = None
 
+def get_keyword_fallback_analysis(journal_entries):
+    """
+    Provide keyword-based analysis when AI is unavailable
+    
+    Args:
+        journal_entries (list): List of journal entries
+        
+    Returns:
+        dict: Basic analysis results
+    """
+    if not journal_entries:
+        return {"stressors": [], "insights": [], "error": False}
+    
+    # Teaching-specific stress keywords
+    stress_keywords = {
+        "Workload": ["overwhelmed", "too much", "deadline", "pressure", "behind", "exhausted"],
+        "Student Behavior": ["disruptive", "behavior", "difficult student", "classroom management", "discipline"],
+        "Administration": ["principal", "admin", "meeting", "evaluation", "requirement", "policy"],
+        "Colleagues": ["conflict", "disagreement", "team", "department", "staff"],
+        "Parents": ["parent", "complaint", "conference", "communication", "concern"],
+        "Technology": ["computer", "tech", "system", "online", "software", "platform"],
+        "Time Management": ["time", "schedule", "rushing", "late", "planning", "preparation"]
+    }
+    
+    # Analyze all journal content
+    all_text = ""
+    stress_levels = []
+    entry_count = len(journal_entries)
+    
+    for entry in journal_entries:
+        content = (entry.get('journal_text', '') + ' ' + entry.get('stressors', '')).lower()
+        all_text += content + ' '
+        
+        if entry.get('stress_level'):
+            stress_levels.append(entry['stress_level'])
+    
+    # Count keyword occurrences
+    identified_stressors = []
+    for category, keywords in stress_keywords.items():
+        count = sum(all_text.count(keyword) for keyword in keywords)
+        if count > 0:
+            identified_stressors.append({
+                "name": category,
+                "frequency": count,
+                "category": "Teaching",
+                "impact_score": min(count * 2, 10)
+            })
+    
+    # Generate insights
+    insights = []
+    if entry_count > 0:
+        insights.append(f"Analyzed {entry_count} journal entries")
+    
+    if stress_levels:
+        avg_stress = sum(stress_levels) / len(stress_levels)
+        high_stress_days = len([s for s in stress_levels if s > 6])
+        insights.append(f"Average stress level: {avg_stress:.1f}/10")
+        if high_stress_days > 0:
+            insights.append(f"High stress days: {high_stress_days}")
+    
+    if identified_stressors:
+        top_stressor = max(identified_stressors, key=lambda x: x['frequency'])
+        insights.append(f"Most frequent concern: {top_stressor['name']}")
+    
+    return {
+        "stressors": identified_stressors,
+        "insights": insights,
+        "analysis_type": "keyword_based",
+        "error": False,
+        "last_analyzed": datetime.datetime.now().isoformat()
+    }
+
 def import_ai_analysis():
     """Import AI analysis functions only when needed to avoid circular imports"""
     global ai_analysis_functions
@@ -56,8 +128,22 @@ def display_stressor_insights(stress_history, journal_entries):
         analysis_functions = import_ai_analysis()
         
         with st.spinner("Analyzing your stress patterns..."):
-            # Get insights about stressors
-            insights = analysis_functions['get_stressor_insights'](stress_history, journal_entries)
+            try:
+                # Get insights about stressors
+                insights = analysis_functions['get_stressor_insights'](stress_history, journal_entries)
+                
+                # Check if API failed and provide keyword analysis instead
+                if isinstance(insights, dict) and ("insufficient_quota" in str(insights) or "OpenAI API error" in str(insights)):
+                    st.warning("AI analysis temporarily unavailable. Using keyword-based analysis instead.")
+                    insights = get_keyword_fallback_analysis(journal_entries)
+                
+            except Exception as e:
+                if "insufficient_quota" in str(e) or "429" in str(e):
+                    st.warning("AI analysis temporarily unavailable. Using keyword-based analysis instead.")
+                    insights = get_keyword_fallback_analysis(journal_entries)
+                else:
+                    st.error(f"Analysis error: {e}")
+                    insights = {"stressors": [], "error": True}
             
             # Store results in session state
             st.session_state.stressor_insights = insights
@@ -75,7 +161,7 @@ def display_stressor_insights(stress_history, journal_entries):
         st.warning("AI analysis temporarily unavailable due to quota limits. Showing keyword-based analysis instead.")
         
         # Provide basic keyword analysis as fallback
-        insights = get_basic_keyword_analysis(journal_entries)
+        insights = get_keyword_fallback_analysis(journal_entries)
         st.session_state.stressor_insights = insights
     
     # Display last analyzed time if available
