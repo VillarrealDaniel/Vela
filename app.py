@@ -15,6 +15,7 @@ from dashboard import display_dashboard
 from notifications import check_stress_and_notify
 from utils import load_user_preferences, save_user_preferences
 from coach_dashboard import display_coach_dashboard
+from user_management import UserManager, display_user_setup, is_coach_or_above, get_current_user_role
 
 
 def generate_yearly_teacher_data(current_date, latest_data):
@@ -751,6 +752,10 @@ with col1:
         st.title("Coach Dashboard")
     elif st.session_state.current_tab == "Settings":
         st.title("Settings")
+        
+        # User management section
+        display_user_setup()
+        st.markdown("---")
 
 # Wearable vs. Manual entry options
 with col2:
@@ -874,7 +879,11 @@ elif st.session_state.current_tab == "Journal":
     display_journal(st.session_state.stress_level)
     
 elif st.session_state.current_tab == "Coach Dashboard":
-    display_coach_dashboard()
+    if is_coach_or_above():
+        display_coach_dashboard()
+    else:
+        st.error("Access denied. You need coach privileges to view this page.")
+        st.info("Contact your administrator to request coach access.")
     
 elif st.session_state.current_tab == "Insights":
     st.title("AI Insights & Recommendations")
