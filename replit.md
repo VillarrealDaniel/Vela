@@ -100,6 +100,10 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 ## Recent Changes
 
+- **June 24, 2025**: Implemented role-based access control system with Teacher/Coach/Admin roles
+- **June 24, 2025**: Added secure coach dashboard with permission-based access
+- **June 24, 2025**: Created user management system with demo account switching
+- **June 24, 2025**: Removed "Powered by OURA Ring" branding for device neutrality
 - **June 24, 2025**: Fixed infinite recursion error in Personalized Teacher Insights
 - **June 24, 2025**: Implemented person-first language throughout coaching system
 - **June 24, 2025**: Streamlined reflective questions to show only 2 highest leverage questions directly

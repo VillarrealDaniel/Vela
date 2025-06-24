@@ -14,7 +14,7 @@ from journal import display_journal, save_journal_entry
 from dashboard import display_dashboard
 from notifications import check_stress_and_notify
 from utils import load_user_preferences, save_user_preferences
-from coach_dashboard import display_coach_dashboard
+from role_based_coach_dashboard import display_coach_dashboard
 from user_management import UserManager, display_user_setup, is_coach_or_above, get_current_user_role
 
 
@@ -879,11 +879,7 @@ elif st.session_state.current_tab == "Journal":
     display_journal(st.session_state.stress_level)
     
 elif st.session_state.current_tab == "Coach Dashboard":
-    if is_coach_or_above():
-        display_coach_dashboard()
-    else:
-        st.error("Access denied. You need coach privileges to view this page.")
-        st.info("Contact your administrator to request coach access.")
+    display_coach_dashboard()
     
 elif st.session_state.current_tab == "Insights":
     st.title("AI Insights & Recommendations")
@@ -937,6 +933,10 @@ elif st.session_state.current_tab == "Insights":
                     st.error(f"Error running analysis: {str(e)}")
     
 elif st.session_state.current_tab == "Settings":
+    
+    # User management section
+    display_user_setup()
+    st.markdown("---")
     
     # Wearable Device Settings
     st.header("Wearable Device Settings")
