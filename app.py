@@ -238,9 +238,12 @@ def init_session_state():
         st.session_state.user_preferences = load_user_preferences()
         
         # Core app variables
-        # First check if we have a token saved in a file
-        saved_token = load_api_token()
+        # First check if we have a token saved (try both old and new formats)
+        saved_token = load_api_token("oura_token") or load_api_token("OURA_TOKEN")
         st.session_state.user_token = saved_token
+        
+        # Store in session state for OURA token check
+        st.session_state.oura_token = saved_token
         st.session_state.last_refresh = None
         st.session_state.current_tab = "Dashboard"
         st.session_state.stress_level = None

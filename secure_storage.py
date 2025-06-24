@@ -33,7 +33,30 @@ def get_api_key(key_name: str) -> Optional[str]:
         if os.path.exists(LOCAL_TOKENS_FILE):
             with open(LOCAL_TOKENS_FILE, 'r') as f:
                 tokens = json.load(f)
-                return tokens.get(key_name)
+                
+                # First try exact key name
+                if key_name in tokens:
+                    value = tokens.get(key_name)
+                    return value.strip() if isinstance(value, str) else value
+                
+                # For backward compatibility, try lowercase version
+                lowercase_key = key_name.lower()
+                if lowercase_key in tokens:
+                    value = tokens.get(lowercase_key)
+                    return value.strip() if isinstance(value, str) else value
+                
+                # Handle specific legacy mappings
+                legacy_mappings = {
+                    'OURA_TOKEN': 'oura_token',
+                    'OPENAI_API_KEY': 'openai_key'
+                }
+                
+                if key_name in legacy_mappings:
+                    legacy_key = legacy_mappings[key_name]
+                    if legacy_key in tokens:
+                        value = tokens.get(legacy_key)
+                        return value.strip() if isinstance(value, str) else value
+                        
     except (FileNotFoundError, json.JSONDecodeError, KeyError):
         pass
     
@@ -190,7 +213,8 @@ def get_storage_status() -> Dict[str, Any]:
 # Legacy compatibility functions
 def load_api_token(token_name: str = "oura_token") -> Optional[str]:
     """Legacy function for backward compatibility"""
-    return get_api_key(token_name.upper())
+    # Try uppercase first (new format), then lowercase (old format)
+    return get_api_key(token_name.upper()) or get_api_key(token_name.lower())
 
 def save_api_token(token: str, token_name: str = "oura_token") -> bool:
     """Legacy function for backward compatibility"""
