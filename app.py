@@ -796,8 +796,8 @@ with col2:
     # Only proceed if we have a container to put the form in
     if manual_entry_container:
         # Date and time selection
-        manual_date = manual_entry_container.date_input("Date", value=datetime.date.today())
-        manual_time = manual_entry_container.time_input("Time", value=datetime.datetime.now().time())
+        manual_date = manual_entry_container.date_input("Date", value=date.today())
+        manual_time = manual_entry_container.time_input("Time", value=datetime.now().time())
         
         # Stress level slider
         manual_stress = manual_entry_container.slider(
