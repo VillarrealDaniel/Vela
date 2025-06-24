@@ -896,41 +896,98 @@ elif st.session_state.current_tab == "Insights":
     
     # Load journal entries for analysis
     from journal import load_journal_entries
-    from stressor_insights import display_stressor_insights, display_personalized_recommendations
-    
     journal_entries = load_journal_entries()
     
     if not journal_entries:
-        st.info("No journal entries found. Create some entries in the Journal section to get personalized insights.")
+        st.info("📝 Start journaling to get personalized AI insights and recommendations.")
+        st.markdown("Visit the **Journal** tab to begin recording your thoughts and experiences.")
     else:
-        # Show number of entries being analyzed
-        st.write(f"Analyzing {len(journal_entries)} journal entries")
+        from ai_analysis import should_run_analysis, run_scheduled_analysis, toggle_scheduled_analysis, load_analysis_state
+        from stressor_insights import display_stressor_insights  
+        from teacher_insights import display_personalized_teacher_insights
+        from coaching_insights import get_coaching_insights
         
-        # Display AI-identified stressor insights
-        try:
-            display_stressor_insights(st.session_state.stress_history, journal_entries)
-        except Exception as e:
-            st.warning(f"Error displaying stressor insights: {str(e)}.")
-            st.info("Continue journaling to receive AI-powered insights.")
+        # Create tabs for different types of insights
+        insight_tabs = st.tabs(["🎯 Stressor Analysis", "👨‍🏫 Teacher Insights", "🧠 AI Coaching", "📅 Schedule Analysis", "⚙️ Analysis Settings"])
         
-        st.markdown("---")
+        with insight_tabs[0]:
+            try:
+                display_stressor_insights(st.session_state.stress_history, journal_entries)
+            except Exception as e:
+                st.warning(f"Error displaying stressor insights: {str(e)}")
+                st.info("Continue journaling to receive AI-powered insights.")
         
-        # Display personalized recommendations based on current stress level
-        try:
-            display_personalized_recommendations(st.session_state.stress_level, journal_entries)
-        except Exception as e:
-            st.warning(f"Error displaying recommendations: {str(e)}.")
+        with insight_tabs[1]:
+            try:
+                display_personalized_teacher_insights(journal_entries, st.session_state.stress_level)
+            except Exception as e:
+                st.warning(f"Error displaying teacher insights: {str(e)}")
+                st.info("Continue journaling to receive personalized insights.")
+        
+        with insight_tabs[2]:
+            # Get coaching insights
+            stressors = []  # This would come from stressor analysis
+            user_context = {
+                "has_wearable": st.session_state.get('user_token') is not None,
+                "manual_mode": st.session_state.get('manual_mode', False)
+            }
             
-        # Add manual analysis trigger
-        st.markdown("---")
-        with st.expander("Manual Analysis"):
-            st.write("You can manually trigger analysis of your journal entries.")
+            coaching_insights = get_coaching_insights(
+                journal_entries, 
+                stressors, 
+                st.session_state.stress_level, 
+                user_context
+            )
             
-            if st.button("Analyze Journal Entries Now", type="primary"):
+            if coaching_insights:
+                # Display wearable reminder if applicable
+                if coaching_insights.get("wearable_reminder"):
+                    st.info(coaching_insights["wearable_reminder"])
+                
+                # Display coaching questions
+                if coaching_insights.get("coaching_questions"):
+                    st.subheader("🤔 Reflective Questions")
+                    for i, question in enumerate(coaching_insights["coaching_questions"], 1):
+                        st.write(f"**{i}.** {question}")
+                
+                # Display strategies
+                if coaching_insights.get("strategies"):
+                    st.subheader("💡 Personalized Strategies")
+                    for i, strategy in enumerate(coaching_insights["strategies"], 1):
+                        st.write(f"**{i}.** {strategy}")
+        
+        with insight_tabs[3]:
+            # Schedule Analysis Tab
+            display_stress_schedule_correlation(st.session_state.stress_history)
+        
+        with insight_tabs[4]:
+            st.subheader("⚙️ Analysis Settings")
+            
+            # Show analysis state
+            analysis_state = load_analysis_state()
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                if analysis_state.get("last_analysis"):
+                    last_analysis = datetime.fromisoformat(analysis_state["last_analysis"])
+                    st.info(f"Last analysis: {last_analysis.strftime('%Y-%m-%d %H:%M')}")
+                else:
+                    st.info("No analysis run yet")
+            
+            with col2:
+                analysis_enabled = analysis_state.get("enabled", False)
+                if st.checkbox("Enable Scheduled Analysis", value=analysis_enabled):
+                    if not analysis_enabled:
+                        toggle_scheduled_analysis(True)
+                        st.success("Scheduled analysis enabled")
+                else:
+                    if analysis_enabled:
+                        toggle_scheduled_analysis(False)
+                        st.success("Scheduled analysis disabled")
+            
+            # Manual analysis trigger
+            if st.button("🔄 Run Analysis Now"):
                 try:
-                    # Import run_scheduled_analysis function
-                    from ai_analysis import run_scheduled_analysis
-                    
                     # Run the analysis
                     with st.spinner("Analyzing your journal entries..."):
                         result = run_scheduled_analysis(journal_entries)
@@ -942,6 +999,39 @@ elif st.session_state.current_tab == "Insights":
                 except Exception as e:
                     st.error(f"Error running analysis: {str(e)}")
     
+    # Show schedule analysis even if no journal entries
+    st.markdown("---")
+    st.subheader("📅 Calendar Integration Status")
+    
+    try:
+        from calendar_integration import CalendarIntegration
+        calendar_integration = CalendarIntegration()
+        
+        if calendar_integration.calendar_data["last_sync"]:
+            last_sync = datetime.fromisoformat(calendar_integration.calendar_data["last_sync"])
+            st.success(f"Calendar synced - Last updated: {last_sync.strftime('%Y-%m-%d %H:%M')}")
+            st.info(f"📅 {len(calendar_integration.calendar_data['events'])} events loaded")
+            
+            if st.button("View Schedule Analysis"):
+                st.session_state.show_schedule_analysis = True
+                st.rerun()
+        else:
+            st.warning("No calendar connected yet. Set up calendar integration in Settings.")
+            if st.button("Set Up Calendar"):
+                st.session_state.current_tab = "Settings"
+                st.rerun()
+                
+    except Exception as e:
+        st.error(f"Calendar integration error: {str(e)}")
+    
+    # Display schedule analysis if requested
+    if st.session_state.get('show_schedule_analysis', False):
+        st.markdown("---")
+        try:
+            display_stress_schedule_correlation(st.session_state.stress_history)
+        except Exception as e:
+            st.warning(f"Error displaying schedule analysis: {str(e)}")
+
 elif st.session_state.current_tab == "Settings":
     
     # User management section
@@ -1361,6 +1451,17 @@ elif st.session_state.current_tab == "Settings":
             value=st.session_state.user_preferences.get('canvas_token', '')
         )
         st.markdown("You can generate an API token in your Canvas Account Settings.")
+        
+        # Calendar Integration Section
+        st.markdown("---")
+        st.header("📅 Calendar Integration")
+        st.write("Connect your calendars to correlate stress patterns with your teaching schedule.")
+        
+        if st.button("🔧 Manage Calendar Integration", key="manage_calendar_integration"):
+            st.session_state.show_calendar_integration = True
+        
+        if st.session_state.get('show_calendar_integration', False):
+            display_calendar_integration()
         
     # Calendar sync settings
     if selected_calendar != "None":
