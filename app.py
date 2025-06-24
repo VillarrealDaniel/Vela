@@ -16,6 +16,7 @@ from notifications import check_stress_and_notify
 from utils import load_user_preferences, save_user_preferences
 from role_based_coach_dashboard import display_coach_dashboard
 from user_management import UserManager, display_user_setup, is_coach_or_above, get_current_user_role
+from calendar_integration import display_calendar_integration, display_stress_schedule_correlation
 
 
 def generate_yearly_teacher_data(current_date, latest_data):
