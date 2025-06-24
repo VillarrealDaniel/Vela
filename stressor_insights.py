@@ -264,31 +264,35 @@ def display_stressor_insights(stress_history, journal_entries):
             for pattern in insights["patterns"]:
                 st.write(f"• {pattern}")
         
-        # Generate and display contextual coaching questions
+        # Generate and display highest leverage coaching questions
         if not df_insights.empty:
             coaching_questions = generate_contextual_coaching_questions(df_insights, journal_entries)
             if coaching_questions:
                 st.markdown("---")
                 st.subheader("Reflective Questions")
-                st.caption("*Questions to deepen your understanding and develop strategies*")
+                st.caption("*Based on your stress patterns - consider these questions for deeper insight*")
                 
-                for question in coaching_questions:
-                    with st.expander(f"💭 {question['focus_area']}"):
-                        st.write(f"**{question['question']}**")
-                        if question.get('follow_up'):
-                            st.write(f"*Follow-up: {question['follow_up']}*")
-                        
-                        # Add space for reflection
-                        response_key = f"reflection_{hash(question['question'])}"
-                        user_response = st.text_area(
-                            "Your reflection:", 
-                            key=response_key, 
-                            height=80,
-                            placeholder="Take a moment to reflect on this question..."
-                        )
-                        
-                        if user_response and len(user_response.strip()) > 10:
-                            st.success("Reflection recorded. Self-awareness leads to growth.")
+                # Show only the top 2 highest leverage questions directly
+                for i, question in enumerate(coaching_questions[:2]):
+                    st.write(f"**{question['question']}**")
+                    if question.get('follow_up'):
+                        st.write(f"*{question['follow_up']}*")
+                    
+                    # Add space for reflection
+                    response_key = f"reflection_{hash(question['question'])}"
+                    user_response = st.text_area(
+                        "Your thoughts:", 
+                        key=response_key, 
+                        height=80,
+                        placeholder="Take a moment to reflect...",
+                        label_visibility="collapsed"
+                    )
+                    
+                    if user_response and len(user_response.strip()) > 10:
+                        st.success("Reflection noted.")
+                    
+                    if i < len(coaching_questions[:2]) - 1:  # Add space between questions
+                        st.write("")
     else:
         st.info("No specific stressors identified in your journal entries yet. Continue journaling to build insights.")
     
@@ -378,7 +382,7 @@ def generate_contextual_coaching_questions(stressor_df, journal_entries):
         journal_entries (list): List of journal entries for context
         
     Returns:
-        list: List of coaching questions with focus areas
+        list: List of coaching questions with priority scoring
     """
     questions = []
     
@@ -389,36 +393,37 @@ def generate_contextual_coaching_questions(stressor_df, journal_entries):
         stressor_name = stressor['name'].lower()
         category = stressor['category'].lower()
         frequency = stressor['frequency']
+        impact_score = stressor['impact_score']
         
-        # Student behavior stressors
+        # Student behavior stressors - using person-first language
         if 'student' in stressor_name or 'behavior' in stressor_name:
             questions.append({
-                'focus_area': 'Student Relationships',
-                'question': f"You've mentioned student challenges {frequency} times. What patterns do you notice in your most successful interactions with challenging students?",
+                'priority': impact_score * 2,  # High leverage area
+                'question': f"You've mentioned student interactions {frequency} times. What patterns do you notice in your most successful moments with students who may be struggling or acting out?",
                 'follow_up': "How might you create more opportunities for those successful patterns to emerge?"
             })
             
             # Check for specific details in journal entries
             specific_details = extract_student_details(journal_entries)
-            if specific_details:
+            if specific_details['has_specific_students']:
                 questions.append({
-                    'focus_area': 'Specific Student Situations',
-                    'question': "When you think about the specific students or situations you've written about, what would success look like in those relationships?",
-                    'follow_up': "What's one small step you could take this week toward that vision?"
+                    'priority': impact_score * 1.8,
+                    'question': "When you think about the specific students you've written about, what would thriving relationships with each of them look like?",
+                    'follow_up': "What's one small step you could take this week toward building that connection with one student?"
                 })
         
         # Workload and time management
         elif 'workload' in stressor_name or 'time' in stressor_name or 'planning' in stressor_name:
             questions.append({
-                'focus_area': 'Time and Energy',
-                'question': f"Workload appears to be a recurring theme. What do you notice about the times when you feel most in control of your responsibilities?",
+                'priority': impact_score * 1.7,
+                'question': "Workload appears to be a recurring theme. What do you notice about the times when you feel most in control of your responsibilities?",
                 'follow_up': "What conditions or practices from those successful times could you replicate more consistently?"
             })
         
         # Administrative or evaluation stress
         elif 'admin' in stressor_name or 'evaluation' in stressor_name or 'meeting' in stressor_name:
             questions.append({
-                'focus_area': 'Professional Relationships',
+                'priority': impact_score * 1.5,
                 'question': "What support would help you feel more confident and empowered in your interactions with administration?",
                 'follow_up': "How might you advocate for that support or create it for yourself?"
             })
@@ -426,35 +431,30 @@ def generate_contextual_coaching_questions(stressor_df, journal_entries):
         # Parent communication
         elif 'parent' in stressor_name or 'family' in stressor_name:
             questions.append({
-                'focus_area': 'Parent Partnerships',
-                'question': "When you imagine your ideal relationship with parents, what would that look like in practice?",
-                'follow_up': "What's one thing you could do to move toward that ideal, even with challenging parent situations?"
+                'priority': impact_score * 1.6,
+                'question': "When you imagine your ideal partnership with families, what would that look like in practice?",
+                'follow_up': "What's one thing you could do to move toward that ideal, even when families have concerns?"
             })
         
         # Teaching and curriculum stress
         elif 'lesson' in stressor_name or 'curriculum' in stressor_name or 'teaching' in stressor_name:
             questions.append({
-                'focus_area': 'Teaching Practice',
+                'priority': impact_score * 1.4,
                 'question': "What aspects of your teaching bring you the most energy and satisfaction?",
                 'follow_up': "How might you bring more of those energizing elements into the areas that feel most challenging?"
             })
     
-    # Add a strengths-based question if we have multiple stressors
+    # Add high-leverage universal questions
     if len(top_stressors) > 1:
         questions.append({
-            'focus_area': 'Strengths and Resources',
-            'question': "Looking at these different challenges, what strengths and resources do you already possess that could help address them?",
+            'priority': 8.0,  # Always high priority
+            'question': "Looking at these patterns in your stress, what strengths and resources do you already possess that could help address them?",
             'follow_up': "How might you more intentionally draw on these strengths in your daily practice?"
         })
     
-    # Add a forward-looking question
-    questions.append({
-        'focus_area': 'Vision for Growth',
-        'question': "If you could wave a magic wand and feel completely confident handling your most challenging situations, what would that version of yourself be doing differently?",
-        'follow_up': "What's one small experiment you could try to move toward that vision?"
-    })
-    
-    return questions[:4]  # Return top 4 most relevant questions
+    # Sort by priority and return top 2
+    questions.sort(key=lambda x: x['priority'], reverse=True)
+    return questions[:2]  # Return only top 2 highest leverage questions
 
 def extract_student_details(journal_entries):
     """Extract specific student-related details from journal entries"""
