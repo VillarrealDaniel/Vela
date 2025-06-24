@@ -904,7 +904,7 @@ elif st.session_state.current_tab == "Insights":
     else:
         from ai_analysis import should_run_analysis, run_scheduled_analysis, toggle_scheduled_analysis, load_analysis_state
         from stressor_insights import display_stressor_insights  
-        from teacher_insights import display_personalized_teacher_insights
+        from teacher_insights import display_teacher_insights
         from coaching_insights import get_coaching_insights
         
         # Create tabs for different types of insights
@@ -919,7 +919,7 @@ elif st.session_state.current_tab == "Insights":
         
         with insight_tabs[1]:
             try:
-                display_personalized_teacher_insights(journal_entries, st.session_state.stress_level)
+                display_teacher_insights(journal_entries, st.session_state.stress_level)
             except Exception as e:
                 st.warning(f"Error displaying teacher insights: {str(e)}")
                 st.info("Continue journaling to receive personalized insights.")
