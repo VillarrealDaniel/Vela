@@ -500,8 +500,13 @@ def refresh_data():
         
         # Navigation
         st.header("Navigation")
-        tabs = ["Dashboard", "Self-Regulation", "Journal", "Insights", "Coach Dashboard", "Settings"]
-        selected_tab = st.radio("Go to:", tabs)
+        tabs = ["Dashboard", "Self-Regulation", "Journal", "Insights", "Settings"]
+        
+        # Add coach dashboard for authorized users
+        if is_coach_or_above():
+            tabs.insert(-1, "Coach Dashboard")  # Insert before Settings
+        
+        selected_tab = st.radio("Go to:", tabs, key="nav_radio_manual_mode")
         
         if selected_tab != st.session_state.current_tab:
             st.session_state.current_tab = selected_tab
@@ -676,8 +681,13 @@ with st.sidebar:
         
         # Navigation
         st.header("Navigation")
-        tabs = ["Dashboard", "Self-Regulation", "Journal", "Insights", "Coach Dashboard", "Settings"]
-        selected_tab = st.radio("Go to:", tabs)
+        tabs = ["Dashboard", "Self-Regulation", "Journal", "Insights", "Settings"]
+        
+        # Add coach dashboard for authorized users
+        if is_coach_or_above():
+            tabs.insert(-1, "Coach Dashboard")  # Insert before Settings
+        
+        selected_tab = st.radio("Go to:", tabs, key="nav_radio_wearable_mode")
         
         if selected_tab != st.session_state.current_tab:
             st.session_state.current_tab = selected_tab
