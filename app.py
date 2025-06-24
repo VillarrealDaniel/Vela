@@ -904,7 +904,7 @@ elif st.session_state.current_tab == "Insights":
     else:
         from ai_analysis import should_run_analysis, run_scheduled_analysis, toggle_scheduled_analysis, load_analysis_state
         from stressor_insights import display_stressor_insights  
-        from teacher_insights import display_teacher_insights
+        from teacher_insights import display_personalized_insights
         from coaching_insights import get_coaching_insights
         
         # Create tabs for different types of insights
@@ -919,7 +919,7 @@ elif st.session_state.current_tab == "Insights":
         
         with insight_tabs[1]:
             try:
-                display_teacher_insights(journal_entries, st.session_state.stress_level)
+                display_personalized_insights(st.session_state.stress_history, journal_entries)
             except Exception as e:
                 st.warning(f"Error displaying teacher insights: {str(e)}")
                 st.info("Continue journaling to receive personalized insights.")
@@ -958,7 +958,12 @@ elif st.session_state.current_tab == "Insights":
         
         with insight_tabs[3]:
             # Schedule Analysis Tab
-            display_stress_schedule_correlation(st.session_state.stress_history)
+            try:
+                from calendar_integration import display_stress_schedule_correlation
+                display_stress_schedule_correlation(st.session_state.stress_history)
+            except Exception as e:
+                st.warning(f"Error displaying schedule analysis: {str(e)}")
+                st.info("Calendar integration is being set up. Please check Settings to connect your calendar.")
         
         with insight_tabs[4]:
             st.subheader("⚙️ Analysis Settings")
@@ -1461,7 +1466,12 @@ elif st.session_state.current_tab == "Settings":
             st.session_state.show_calendar_integration = True
         
         if st.session_state.get('show_calendar_integration', False):
-            display_calendar_integration()
+            try:
+                from calendar_integration import display_calendar_integration
+                display_calendar_integration()
+            except Exception as e:
+                st.error(f"Calendar integration error: {str(e)}")
+                st.info("Calendar integration is being set up.")
         
     # Calendar sync settings
     if selected_calendar != "None":
