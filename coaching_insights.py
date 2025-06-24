@@ -172,13 +172,13 @@ def generate_elena_aguilar_questions(stressors, journal_details):
                 names = list(journal_details["student_names"])[:2]  # Don't overwhelm
                 questions.append({
                     "category": "Student Relationships",
-                    "question": f"You've mentioned challenges with specific students. What patterns do you notice in your most successful interactions with challenging students?",
+                    "question": f"You've mentioned challenges with specific students. What patterns do you notice in your most successful interactions with students who may be struggling or acting out?",
                     "follow_up": "What would it look like to apply those successful strategies more consistently?"
                 })
             
             questions.append({
                 "category": "Classroom Management",
-                "question": "What would it look like if you felt completely confident handling classroom disruptions?",
+                "question": "What would it look like if you felt completely confident supporting students through difficult moments?",
                 "follow_up": "What's one small step you could take this week toward that vision?"
             })
         
@@ -251,7 +251,7 @@ def generate_contextual_strategies(stressors, stress_level, journal_details):
             
             strategies.append({
                 "title": "Relationship Building Micro-Moments",
-                "strategy": "Identify one challenging student each day for a 30-second positive interaction unrelated to academics or behavior.",
+                "strategy": "Identify one student who may be struggling each day for a 30-second positive interaction unrelated to academics or behavior.",
                 "implementation": "Greet them by name, ask about their interests, or acknowledge something they did well."
             })
         
