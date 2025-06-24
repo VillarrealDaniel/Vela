@@ -1607,4 +1607,4 @@ if not st.session_state.user_token and not st.session_state.manual_mode:
 
 # Footer
 st.markdown("---")
-st.markdown("© 2025 Teacher Stress Monitor | Powered by OURA Ring")
+st.markdown("© 2025 Teacher Stress Monitor")

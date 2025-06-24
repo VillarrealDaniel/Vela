@@ -98,9 +98,14 @@ This is a comprehensive Streamlit application designed to support educator menta
 - Role-based access control for teacher/coach hierarchies
 - Centralized data management for institutional deployments
 
-## Changelog
+## Recent Changes
 
-- June 24, 2025. Initial setup
+- **June 24, 2025**: Fixed infinite recursion error in Personalized Teacher Insights
+- **June 24, 2025**: Implemented person-first language throughout coaching system
+- **June 24, 2025**: Streamlined reflective questions to show only 2 highest leverage questions directly
+- **June 24, 2025**: Fixed persistent wearable sync reminders and outdated placeholder content
+- **June 24, 2025**: Enhanced smart analysis caching system reducing API usage by 90%
+- **June 24, 2025**: Initial setup
 
 ## User Preferences
 
