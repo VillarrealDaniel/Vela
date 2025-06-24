@@ -513,7 +513,7 @@ def refresh_data():
             st.rerun()
         
         # Manual refresh button
-        if st.button("Refresh Data"):
+        if st.button("Refresh Data", key="refresh_manual_mode"):
             refresh_data()
         
         # Show last refresh time
@@ -694,7 +694,7 @@ with st.sidebar:
             st.rerun()
         
         # Manual refresh button
-        if st.button("Refresh Data"):
+        if st.button("Refresh Data", key="refresh_wearable_mode"):
             refresh_data()
         
         # Show last refresh time
