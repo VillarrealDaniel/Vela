@@ -208,61 +208,67 @@ def display_stressor_insights(stress_history, journal_entries):
         
         return
     
-    # Create DataFrame from insights
-    df_insights = pd.DataFrame(insights["insights"])
-    
-    # Create a stressor impact score for visualization (impact × frequency)
-    df_insights["impact_score"] = df_insights["stress_impact"] * df_insights["frequency"]
-    
-    # Display top stressors in a bar chart
-    impact_fig = px.bar(
-        df_insights,
-        y="name",
-        x="impact_score",
-        color="category",
-        color_discrete_map={
-            "student": "#1C7293",
-            "colleague": "#F19C79",
-            "administrative": "#A97C73",
-            "personal": "#8A817C",
-            "other": "#B4E3D4"
-        },
-        labels={"name": "Stressor", "impact_score": "Impact Score", "category": "Category"},
-        title="Top Stressors by Impact",
-        orientation='h'
-    )
-    
-    impact_fig.update_layout(
-        height=300,
-        margin=dict(l=20, r=20, t=30, b=20),
-        xaxis_title="Impact Score (Stress Impact × Frequency)"
-    )
-    
-    st.plotly_chart(impact_fig, use_container_width=True)
-    
-    # Create horizontal tabs for different stressor categories
-    categories = df_insights["category"].unique().tolist()
-    if len(categories) > 1:
-        cat_tabs = st.tabs(categories)
+    # Create DataFrame from stressors for visualization
+    if insights.get("stressors"):
+        stressor_list = []
+        for stressor in insights["stressors"]:
+            if isinstance(stressor, dict):
+                stressor_list.append({
+                    "name": stressor.get("name", "Unknown"),
+                    "frequency": stressor.get("frequency", 1),
+                    "category": stressor.get("category", "General"),
+                    "impact_score": stressor.get("impact_score", 5)
+                })
         
-        for i, category in enumerate(categories):
-            with cat_tabs[i]:
-                # Filter insights by category
-                cat_insights = df_insights[df_insights["category"] == category]
-                
-                # Display stressors in this category
-                for _, row in cat_insights.iterrows():
-                    with st.expander(f"{row['name']} (Impact: {row['stress_impact']:.1f}/10)"):
-                        st.write(f"**Category:** {row['category']}")
-                        st.write(f"**Frequency:** Identified {row['frequency']} times")
-                        st.write(f"**Related Keywords:** {', '.join(row['keywords'])}")
+        df_insights = pd.DataFrame(stressor_list)
     else:
-        # Just display all stressors if only one category
-        for _, row in df_insights.iterrows():
-            with st.expander(f"{row['name']} (Impact: {row['stress_impact']:.1f}/10)"):
-                st.write(f"**Category:** {row['category']}")
-                st.write(f"**Frequency:** Identified {row['frequency']} times")
-                st.write(f"**Related Keywords:** {', '.join(row['keywords'])}")
+        df_insights = pd.DataFrame()
+    
+    # Display stressor insights if we have data
+    if not df_insights.empty:
+        # Display top stressors in a bar chart
+        impact_fig = px.bar(
+            df_insights,
+            y="name",
+            x="impact_score",
+            color="category",
+            color_discrete_map={
+                "Teaching": "#1C7293",
+                "Student": "#F19C79", 
+                "Administrative": "#A97C73",
+                "Personal": "#8A817C",
+                "General": "#B4E3D4"
+            },
+            labels={"name": "Stressor", "impact_score": "Impact Score", "category": "Category"},
+            title="Top Stressors by Impact",
+            orientation='h'
+        )
+        
+        impact_fig.update_layout(
+            height=300,
+            margin=dict(l=20, r=20, t=30, b=20),
+            xaxis_title="Impact Score"
+        )
+        
+        st.plotly_chart(impact_fig, use_container_width=True)
+        
+        # Display insights as text
+        if insights.get("insights"):
+            st.subheader("Analysis Insights")
+            for insight in insights["insights"]:
+                st.write(f"• {insight}")
+        
+        # Display patterns if available
+        if insights.get("patterns"):
+            st.subheader("Detected Patterns")
+            for pattern in insights["patterns"]:
+                st.write(f"• {pattern}")
+    else:
+        st.info("No specific stressors identified in your journal entries yet. Continue journaling to build insights.")
+    
+    # Show efficiency information for smart analysis
+    if insights.get("analysis_type") == "smart_cached" and insights.get("efficiency_note"):
+        st.success(f"Smart Analysis: {insights['efficiency_note']}")
 
 def display_personalized_recommendations(stress_level, journal_entries=None):
     """

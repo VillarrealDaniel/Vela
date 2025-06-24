@@ -223,12 +223,20 @@ def smart_journal_analysis(journal_entries):
         if len(final_stressors) > 1:
             insights.append(f"Secondary concerns: {', '.join([s['name'] for s in final_stressors[1:3]])}")
     
+    efficiency_note = None
+    if len(new_entries) == 0 and len(journal_entries) > 0:
+        efficiency_note = f"Used cached results - no new entries to process from {len(journal_entries)} total entries"
+    elif len(new_entries) < len(journal_entries):
+        efficiency_note = f"Processed {len(new_entries)} new entries, used cached results for {len(journal_entries) - len(new_entries)} previous entries"
+    elif len(new_entries) == len(journal_entries):
+        efficiency_note = f"Initial analysis of all {len(journal_entries)} entries completed"
+    
     return {
         "stressors": final_stressors[:10],  # Top 10 stressors
         "insights": insights,
         "analysis_type": "smart_cached",
         "last_analyzed": cache.get("last_analysis"),
-        "efficiency_note": f"Processed only {len(new_entries)} new entries instead of all {len(journal_entries)} entries"
+        "efficiency_note": efficiency_note
     }
 
 def get_analysis_summary():
