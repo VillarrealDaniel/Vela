@@ -408,9 +408,14 @@ def display_dashboard(stress_history, manual_mode=False):
             
             try:
                 # Display personalized recommendations based on current stress level
-                display_personalized_recommendations(stress_level, journal_entries)
+                # Pass the most recent stress level available
+                current_stress_for_recs = stress_level
+                if current_stress_for_recs is None and stress_history:
+                    current_stress_for_recs = stress_history[-1].get('stress_level')
+                
+                display_personalized_recommendations(current_stress_for_recs, journal_entries)
             except Exception as e:
-                st.warning(f"Error displaying recommendations: {str(e)}. Please try again later.")
+                st.warning(f"Error displaying recommendations: {str(e)}. Please try refreshing the page.")
             
             # Legacy trigger analysis (may remove later)
             with st.expander("Legacy Stress Trigger Analysis"):

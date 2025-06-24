@@ -272,17 +272,113 @@ def display_stressor_insights(stress_history, journal_entries):
 
 def display_personalized_recommendations(stress_level, journal_entries=None):
     """
-    Display personalized recommendations based on identified stressors
+    Display personalized recommendations with Elena Aguilar-inspired coaching
     
     Args:
         stress_level (float): Current stress level
         journal_entries (list, optional): List of journal entries
     """
-    st.subheader("Personalized Recommendations")
+    st.subheader("🎯 Personalized Coaching & Recommendations")
     
-    if stress_level is None:
-        st.info("Connect your OURA Ring to get personalized recommendations based on your stress level.")
+    # Determine user context for appropriate messaging
+    manual_mode = st.session_state.get('manual_mode', False)
+    has_wearable = st.session_state.get('oura_token') is not None
+    
+    # Context-aware messaging based on user setup
+    if stress_level is None and not journal_entries:
+        if manual_mode:
+            st.info("Record your stress levels and create journal entries to receive personalized coaching insights.")
+        else:
+            st.info("Connect your wearable device or use manual entry to get personalized recommendations based on your stress patterns.")
         return
+    elif stress_level is None and journal_entries:
+        # Can still provide coaching based on journal entries alone
+        st.info("Creating coaching insights based on your journal entries. Connect a wearable device for stress-level specific recommendations.")
+    
+    # Import coaching insights
+    try:
+        from coaching_insights import get_coaching_insights
+        
+        # Get stressor insights if available
+        stressors = []
+        if hasattr(st.session_state, 'stressor_insights') and st.session_state.stressor_insights:
+            stressors = st.session_state.stressor_insights.get('stressors', [])
+        
+        # Generate coaching insights
+        user_context = {
+            "manual_mode": manual_mode,
+            "has_wearable": has_wearable
+        }
+        
+        coaching_insights = get_coaching_insights(
+            journal_entries or [], 
+            stressors, 
+            stress_level, 
+            user_context
+        )
+        
+        # Display wearable reminder if appropriate
+        if coaching_insights.get("wearable_reminder"):
+            st.info(coaching_insights["wearable_reminder"])
+        
+        # Display coaching questions
+        if coaching_insights.get("coaching_questions"):
+            st.subheader("🤔 Reflective Coaching Questions")
+            st.write("*Based on Elena Aguilar's reflective coaching principles*")
+            
+            for question in coaching_insights["coaching_questions"]:
+                with st.expander(f"💭 {question['category']}"):
+                    st.write(f"**Reflection:** {question['question']}")
+                    if question.get('follow_up'):
+                        st.write(f"**Follow-up:** {question['follow_up']}")
+                    
+                    # Add response tracking
+                    response_key = f"response_{hash(question['question'])}"
+                    if st.text_area("Your thoughts:", key=response_key, height=100):
+                        st.success("Reflection recorded! Self-awareness is the first step toward growth.")
+        
+        # Display specific strategies
+        if coaching_insights.get("specific_strategies"):
+            st.subheader("🎯 Targeted Strategies")
+            
+            for strategy in coaching_insights["specific_strategies"]:
+                with st.expander(f"📋 {strategy['title']}"):
+                    st.write(f"**Strategy:** {strategy['strategy']}")
+                    st.write(f"**How to implement:** {strategy['implementation']}")
+                    
+                    if st.button(f"I'll try this approach", key=f"strategy_{hash(strategy['title'])}"):
+                        st.success("Great choice! Small, consistent actions create lasting change.")
+        
+        # Sync reminder for connected devices
+        if has_wearable and not manual_mode:
+            st.info("💡 Sync your wearable data regularly for the most accurate stress insights and recommendations.")
+    
+    except ImportError:
+        # Fallback to basic recommendations
+        display_basic_recommendations(stress_level, stressors)
+
+def display_basic_recommendations(stress_level, stressors):
+    """Fallback recommendations when coaching insights aren't available"""
+    st.subheader("Basic Recommendations")
+    
+    if stress_level:
+        if stress_level <= 3:
+            st.write("- Continue your current stress management practices")
+            st.write("- Consider preventive wellness activities")
+        elif stress_level <= 6:
+            st.write("- Practice deep breathing during stressful moments")
+            st.write("- Take short breaks between classes")
+            st.write("- Connect with supportive colleagues")
+        else:
+            st.write("- Use immediate stress relief techniques")
+            st.write("- Focus on essential tasks only")
+            st.write("- Consider talking to a counselor")
+    
+    if stressors:
+        st.write("**Based on your identified stressors:**")
+        for stressor in stressors[:3]:
+            stressor_name = stressor.get('name', '') if isinstance(stressor, dict) else str(stressor)
+            st.write(f"- Address {stressor_name} with targeted strategies")
     
     # Import AI analysis functions
     analysis_functions = import_ai_analysis()
