@@ -365,9 +365,25 @@ def display_personalized_recommendations(stress_level, journal_entries=None):
                     if st.button(f"I'll try this approach", key=f"strategy_{hash(strategy['title'])}"):
                         st.success("Great choice! Small, consistent actions create lasting change.")
         
-        # Sync reminder for connected devices
-        if has_wearable and not manual_mode:
-            st.info("💡 Sync your wearable data regularly for the most accurate stress insights and recommendations.")
+        # Show contextual wearable reminders based on usage patterns
+        try:
+            from coaching_insights import should_show_wearable_reminder, generate_wearable_reminder
+            
+            if should_show_wearable_reminder(user_has_wearable=has_wearable, manual_mode=manual_mode):
+                reminder_msg = generate_wearable_reminder()
+                st.info(f"💡 {reminder_msg}")
+        except ImportError:
+            # Only show sync reminder if user has wearable but data seems stale
+            if has_wearable and not manual_mode:
+                # Check if data is recent (within last 24 hours)
+                import streamlit as st
+                if 'stress_history' in st.session_state and st.session_state.stress_history:
+                    from datetime import datetime, timedelta
+                    latest_entry = st.session_state.stress_history[-1]
+                    if isinstance(latest_entry, dict) and 'timestamp' in latest_entry:
+                        last_update = datetime.fromisoformat(latest_entry['timestamp'].replace('Z', '+00:00'))
+                        if datetime.now() - last_update.replace(tzinfo=None) > timedelta(hours=24):
+                            st.info("💡 Sync your wearable data for the most current stress insights.")
     
     except ImportError:
         # Fallback to basic recommendations
