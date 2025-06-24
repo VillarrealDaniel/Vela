@@ -376,7 +376,6 @@ def display_personalized_recommendations(stress_level, journal_entries=None):
             # Only show sync reminder if user has wearable but data seems stale
             if has_wearable and not manual_mode:
                 # Check if data is recent (within last 24 hours)
-                import streamlit as st
                 if 'stress_history' in st.session_state and st.session_state.stress_history:
                     from datetime import datetime, timedelta
                     latest_entry = st.session_state.stress_history[-1]
@@ -523,7 +522,6 @@ def display_basic_recommendations(stress_level, stressors):
     # Check for API errors
     if isinstance(recommendations, dict) and recommendations.get("error") == True:
         st.warning(recommendations.get("error_message", "Unable to generate recommendations. Please try again later."))
-        st.info("The system will attempt to provide recommendations when the AI service is available.")
         return
     
     if not recommendations:

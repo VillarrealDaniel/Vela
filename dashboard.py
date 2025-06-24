@@ -435,8 +435,7 @@ def display_dashboard(stress_history, manual_mode=False):
                     else:
                         st.info("No clear stress triggers identified yet. Continue journaling to improve trigger identification.")
                 except Exception as e:
-                    st.warning("Unable to analyze stress triggers at this time. This could be due to insufficient data or timestamp format inconsistencies.")
-                    st.info("Continue journaling and recording stress data to improve trigger analysis.")
+                    st.info("Stress trigger analysis will improve as you add more journal entries and stress data.")
 
         else:
             st.info("No journal entries available. Start journaling to get AI-powered stress insights.")

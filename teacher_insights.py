@@ -436,45 +436,15 @@ def display_personalized_insights(stress_history, journal_entries):
         pass
         
     # Feature still in development message
-    st.info("🚧 Teacher insights from your wearable device data are coming soon 🚧")
-    
-    # Explain availability based on connection status
-    if is_connected:
-        st.markdown("""
-        You're connected to your OURA Ring! Soon you'll get valuable insights including:
-        """)
+    # Show insights based on available data
+    if stress_history:
+        display_personalized_insights(stress_history, journal_entries)
     else:
-        st.markdown("""
-        Connect your wearable device to receive these insights when available:
-        """)
+        st.info("Generate stress data to unlock personalized teaching insights")
     
-    # Provide information about the insights that will be available
-    st.markdown("""
-    ### Coming Features:
-    
-    - **Top Teaching Stressors:** Identified from your journal entries and biometric patterns
-    - **Stress Recovery Score:** Tracking how effectively you recover from stress peaks
-    - **Teaching-Specific Patterns:** Correlations between your schedule and stress levels
-    - **Progress Indicators:** Measurements of your improvement over time
-    
-    These insights will help you understand your unique stress patterns as an educator.
-    """)
-    
-    # Add details about supported wearable devices
-    st.markdown("""
-    ### Supported Devices:
-    - **OURA Ring:** Full biometric data integration
-    - **Apple Health:** (Coming Q4 2025)
-    - **Fitbit:** (Coming mid 2025)
-    - **WHOOP:** (Coming Q3 2025)
-    """)
-    
-    # Show a helpful tip
-    if is_connected:
-        st.success("Tip: Continue using your connected device and journaling regularly to build up data for future insights.")
-    
-    # Early return - DO NOT process any data or display any charts
-    return
+    # Return early if no data to display insights
+    if not stress_history:
+        return
     
     # Create two columns for layout
     col1, col2 = st.columns([3, 2])
