@@ -435,15 +435,9 @@ def display_personalized_insights(stress_history, journal_entries):
     except:
         pass
         
-    # Feature still in development message
-    # Show insights based on available data
-    if stress_history:
-        display_personalized_insights(stress_history, journal_entries)
-    else:
-        st.info("Generate stress data to unlock personalized teaching insights")
-    
     # Return early if no data to display insights
     if not stress_history:
+        st.info("Generate stress data to unlock personalized teaching insights")
         return
     
     # Create two columns for layout
