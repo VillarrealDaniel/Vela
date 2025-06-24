@@ -114,3 +114,4 @@ This is a comprehensive Streamlit application designed to support educator menta
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Demo users: Use "Daniel" as the teacher name in prototypes and demo accounts.

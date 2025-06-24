@@ -144,10 +144,10 @@ class UserManager:
         # Create demo users if none exist
         if not self.roles_data["users"]:
             # Demo teacher
-            self.set_user_role("demo_teacher", UserRole.TEACHER, "Jane Teacher", "jane.teacher@school.edu")
+            self.set_user_role("demo_teacher", UserRole.TEACHER, "Daniel Teacher", "daniel.teacher@school.edu")
             
             # Demo coach  
-            self.set_user_role("demo_coach", UserRole.COACH, "John Coach", "john.coach@school.edu")
+            self.set_user_role("demo_coach", UserRole.COACH, "Sarah Coach", "sarah.coach@school.edu")
             
             # Demo admin
             self.set_user_role("demo_admin", UserRole.ADMIN, "Admin User", "admin@school.edu")
@@ -194,8 +194,8 @@ def display_user_setup(context="main"):
         user_manager.initialize_demo_users()
         
         demo_users = {
-            "demo_teacher": "Jane Teacher (Teacher)",
-            "demo_coach": "John Coach (Coach)", 
+            "demo_teacher": "Daniel Teacher (Teacher)",
+            "demo_coach": "Sarah Coach (Coach)", 
             "demo_admin": "Admin User (Admin)"
         }
         
