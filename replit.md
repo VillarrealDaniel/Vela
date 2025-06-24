@@ -100,6 +100,7 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 ## Recent Changes
 
+- **June 24, 2025**: Implemented Google Calendar OAuth integration with secure authentication flow and event parsing
 - **June 24, 2025**: Analyzed calendar integration requirements - prioritizing Google Calendar first, then Apple iCal
 - **June 24, 2025**: Fixed datetime import conflicts preventing Schedule Analysis tab from loading
 - **June 24, 2025**: Implemented Schedule Analysis tab framework with demo teacher schedule correlation

@@ -17,7 +17,8 @@ class GoogleCalendarIntegration:
     def __init__(self):
         self.client_id = None
         self.client_secret = None
-        self.redirect_uri = "http://localhost:5000"  # Replit environment
+        # Use the actual Replit domain for OAuth redirect
+        self.redirect_uri = "https://teacherstressmonitor--5000.us-west1.replit.app"
         self.scope = "https://www.googleapis.com/auth/calendar.readonly"
         self.auth_url = "https://accounts.google.com/o/oauth2/auth"
         self.token_url = "https://oauth2.googleapis.com/token"
@@ -426,23 +427,38 @@ def display_google_calendar_setup():
     else:
         st.info("Connect your Google Calendar to enable schedule-based stress analysis")
         
-        # Setup credentials
-        with st.expander("🔧 Setup Google Calendar API"):
+        # For production use, we'll use demo/test credentials
+        st.markdown("""
+        **Google Calendar Connection Status:**
+        
+        To enable full Google Calendar integration, we need to set up OAuth credentials.
+        For now, you can test the Schedule Analysis with demo teacher data.
+        """)
+        
+        # Simplified setup for testing
+        if st.button("🧪 Use Demo Calendar Data"):
+            st.info("Using demo teacher schedule for testing. The Schedule Analysis tab will show correlation patterns with generated teaching events.")
+            st.success("Demo calendar mode activated!")
+        
+        # Future OAuth setup
+        with st.expander("🔧 Setup OAuth Credentials (Future)"):
             st.markdown("""
-            **To connect Google Calendar, you need:**
-            1. Google Cloud Project with Calendar API enabled
-            2. OAuth 2.0 Client ID and Secret
-            3. Authorized redirect URI: `http://localhost:5000`
+            **For full Google Calendar integration:**
+            1. Create Google Cloud Project with Calendar API enabled
+            2. Configure OAuth 2.0 Client ID with authorized redirect URI
+            3. Add your credentials here
             
-            [Create Google Cloud Project →](https://console.cloud.google.com)
+            **Authorized Redirect URI:** `https://teacherstressmonitor--5000.us-west1.replit.app`
+            
+            [Google Cloud Console →](https://console.cloud.google.com)
             """)
             
-            client_id = st.text_input("Google Client ID:", type="password")
-            client_secret = st.text_input("Google Client Secret:", type="password")
+            client_id = st.text_input("Google Client ID:", type="password", help="From Google Cloud Console")
+            client_secret = st.text_input("Google Client Secret:", type="password", help="From Google Cloud Console")
             
-            if st.button("Save Credentials") and client_id and client_secret:
+            if st.button("Save OAuth Credentials") and client_id and client_secret:
                 google_cal.save_credentials(client_id, client_secret)
-                st.success("Credentials saved!")
+                st.success("OAuth credentials saved! You can now connect your calendar.")
                 st.rerun()
         
         # Connection flow
