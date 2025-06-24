@@ -763,9 +763,8 @@ with col1:
     elif st.session_state.current_tab == "Settings":
         st.title("Settings")
         
-        # User management section
-        display_user_setup()
-        st.markdown("---")
+        # User management section is shown in the main Settings page below
+        st.info("User account management is available in the main Settings section below.")
 
 # Wearable vs. Manual entry options
 with col2:

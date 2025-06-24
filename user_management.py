@@ -155,7 +155,7 @@ class UserManager:
             # Assign teacher to coach
             self.assign_teacher_to_coach("demo_teacher", "demo_coach")
 
-def display_user_setup():
+def display_user_setup(context="main"):
     """Display user setup interface"""
     st.subheader("User Account Setup")
     
@@ -171,7 +171,7 @@ def display_user_setup():
         st.write("**Teacher Account**: You have access to personal stress monitoring, journaling, and self-regulation tools.")
         
         # Option to request coach access
-        if st.button("Request Coach Access", key="request_coach_access_teacher"):
+        if st.button("Request Coach Access", key=f"request_coach_access_teacher_{context}"):
             st.info("Contact your administrator to upgrade to coach access.")
     
     elif current_role == UserRole.COACH:
@@ -204,10 +204,10 @@ def display_user_setup():
             options=list(demo_users.keys()),
             format_func=lambda x: demo_users[x],
             index=0,
-            key="demo_user_selector"
+            key=f"demo_user_selector_{context}"
         )
         
-        if st.button("Switch User", key="switch_demo_user"):
+        if st.button("Switch User", key=f"switch_demo_user_{context}"):
             st.session_state.user_id = selected_user
             st.success(f"Switched to {demo_users[selected_user]}")
             st.rerun()
