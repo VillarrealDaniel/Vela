@@ -129,21 +129,18 @@ def display_stressor_insights(stress_history, journal_entries):
         
         with st.spinner("Analyzing your stress patterns..."):
             try:
-                # Get insights about stressors
-                insights = analysis_functions['get_stressor_insights'](stress_history, journal_entries)
+                # Use smart analysis system that only processes new entries
+                from smart_analysis import smart_journal_analysis, get_analysis_summary
                 
-                # Check if API failed and provide keyword analysis instead
-                if isinstance(insights, dict) and ("insufficient_quota" in str(insights) or "OpenAI API error" in str(insights)):
-                    st.warning("AI analysis temporarily unavailable. Using keyword-based analysis instead.")
-                    insights = get_keyword_fallback_analysis(journal_entries)
+                insights = smart_journal_analysis(journal_entries)
+                
+                # Show efficiency information
+                if insights.get("efficiency_note"):
+                    st.info(insights["efficiency_note"])
                 
             except Exception as e:
-                if "insufficient_quota" in str(e) or "429" in str(e):
-                    st.warning("AI analysis temporarily unavailable. Using keyword-based analysis instead.")
-                    insights = get_keyword_fallback_analysis(journal_entries)
-                else:
-                    st.error(f"Analysis error: {e}")
-                    insights = {"stressors": [], "error": True}
+                st.warning("Using fallback keyword analysis")
+                insights = get_keyword_fallback_analysis(journal_entries)
             
             # Store results in session state
             st.session_state.stressor_insights = insights

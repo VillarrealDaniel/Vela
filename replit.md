@@ -1,0 +1,107 @@
+# Teacher Stress Monitor - replit.md
+
+## Overview
+
+This is a comprehensive Streamlit application designed to support educator mental health through intelligent stress monitoring and self-regulation tools. The platform integrates with wearable devices (OURA Ring, Apple Watch, Fitbit, WHOOP) or allows manual stress entry, providing real-time stress analysis, personalized recommendations, and evidence-based self-regulation techniques.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: Streamlit web application with multi-tab interface
+- **Visualization**: Plotly for interactive charts and stress pattern visualization
+- **UI Components**: Dashboard, Self-Regulation Tools, Journal, Settings, and Coach Dashboard
+- **Session Management**: Streamlit session state for user preferences and data persistence
+
+### Backend Architecture
+- **Data Processing**: Python-based stress detection algorithms using biometric data analysis
+- **AI Integration**: OpenAI GPT models for journal analysis and personalized recommendations
+- **API Integration**: OURA Ring API for biometric data collection with fallback support for other wearables
+- **File-based Storage**: JSON files for user preferences, journal entries, and historical data
+
+### Data Storage Solutions
+- **User Preferences**: JSON file (`user_preferences.json`) with threshold settings, notifications, and personal information
+- **Journal Entries**: JSON file (`journal_entries.json`) storing timestamped entries with stress levels and AI analysis
+- **Stress History**: In-memory storage with JSON serialization for historical stress data
+- **API Tokens**: Secure storage in `.api_token.json` with encryption support planned
+
+## Key Components
+
+### Stress Detection Module (`stress_detection.py`)
+- Analyzes biometric data from wearable devices to calculate stress levels (1-10 scale)
+- Personalizes stress calculation based on user's historical data and baseline
+- Supports multiple biometric indicators: heart rate, HRV, respiratory rate, sleep score, temperature
+
+### Self-Regulation Tools (`self_regulation.py`)
+- Provides evidence-based stress management techniques
+- Categories: breathing exercises, quick techniques, mindfulness practices, physical activities, cognitive techniques
+- Interactive guided sessions with timers and visual feedback
+- Time-context awareness for classroom-appropriate vs. extended techniques
+
+### Journal System (`journal.py`)
+- Timestamped journal entries with stress level tracking
+- AI-powered analysis for stressor identification and pattern recognition
+- Weekly reflection prompts and personalized insights
+- Integration with stress detection for comprehensive mental health tracking
+
+### Dashboard Visualization (`dashboard.py`)
+- Multi-timeframe analysis (daily, weekly, monthly, yearly)
+- Color-coded stress level indicators with personalized thresholds
+- Comparative analytics and trend identification
+- Teacher-specific pattern analysis (school hours vs. non-school hours)
+
+### Notification System (`notifications.py`)
+- Real-time high-stress alerts based on personalized thresholds
+- Configurable notification preferences
+- Integration with self-regulation recommendations
+
+## Data Flow
+
+1. **Data Collection**: Biometric data from OURA Ring API or manual stress entry
+2. **Stress Analysis**: Real-time processing using personalized algorithms
+3. **Storage**: Persistent storage in JSON files with session state management
+4. **Visualization**: Dashboard rendering with Plotly charts and Streamlit components
+5. **AI Analysis**: Journal entries processed through OpenAI for stressor identification
+6. **Recommendations**: Personalized stress management strategies based on patterns
+7. **Notifications**: Alert system for high-stress detection with immediate intervention suggestions
+
+## External Dependencies
+
+### API Integrations
+- **OURA Ring API**: Primary biometric data source with OAuth token authentication
+- **OpenAI API**: GPT models for journal analysis and recommendation generation
+- **Planned**: Apple Watch, Fitbit, WHOOP integration for multi-device support
+
+### Python Libraries
+- **Streamlit**: Web application framework and UI components
+- **Plotly**: Interactive data visualization and charting
+- **Pandas/NumPy**: Data manipulation and numerical analysis
+- **Requests**: API communication and HTTP handling
+
+### Calendar Integration (Planned)
+- **iOS Calendar, Google Calendar, Canvas LMS**: For mapping stress events to teaching schedules
+
+## Deployment Strategy
+
+### Replit Configuration
+- **Runtime**: Python 3.11 with automatic dependency management
+- **Port Configuration**: Streamlit server on port 5000 with external port 80
+- **Workflow**: Parallel execution with automated Streamlit server startup
+- **Environment**: Nix package management with glibc locales support
+
+### Security Considerations
+- API tokens stored in `.api_token.json` with planned encryption enhancement
+- User data stored locally with privacy-first approach
+- No external database dependencies for sensitive health information
+
+### Scalability Plans
+- Coach dashboard system for multi-user support
+- Role-based access control for teacher/coach hierarchies
+- Centralized data management for institutional deployments
+
+## Changelog
+
+- June 24, 2025. Initial setup
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
