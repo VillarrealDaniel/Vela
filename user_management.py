@@ -171,7 +171,7 @@ def display_user_setup():
         st.write("**Teacher Account**: You have access to personal stress monitoring, journaling, and self-regulation tools.")
         
         # Option to request coach access
-        if st.button("Request Coach Access"):
+        if st.button("Request Coach Access", key="request_coach_access_teacher"):
             st.info("Contact your administrator to upgrade to coach access.")
     
     elif current_role == UserRole.COACH:
@@ -203,10 +203,11 @@ def display_user_setup():
             "Switch to demo user:",
             options=list(demo_users.keys()),
             format_func=lambda x: demo_users[x],
-            index=0
+            index=0,
+            key="demo_user_selector"
         )
         
-        if st.button("Switch User"):
+        if st.button("Switch User", key="switch_demo_user"):
             st.session_state.user_id = selected_user
             st.success(f"Switched to {demo_users[selected_user]}")
             st.rerun()
