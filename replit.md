@@ -100,10 +100,11 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 ## Recent Changes
 
-- **June 24, 2025**: Implemented Apple Calendar integration with stress-schedule correlation analysis
+- **June 24, 2025**: Analyzed calendar integration requirements - prioritizing Google Calendar first, then Apple iCal
+- **June 24, 2025**: Fixed datetime import conflicts preventing Schedule Analysis tab from loading
+- **June 24, 2025**: Implemented Schedule Analysis tab framework with demo teacher schedule correlation
+- **June 24, 2025**: Implemented Apple Calendar integration foundation with stress-schedule correlation analysis
 - **June 24, 2025**: Added realistic teacher schedule generation and event categorization system
-- **June 24, 2025**: Created calendar sync interface supporting Apple Calendar, Google Calendar, and Canvas LMS
-- **June 24, 2025**: Added Schedule Analysis tab in Insights with stress pattern correlation
 - **June 24, 2025**: Implemented role-based access control system with Teacher/Coach/Admin roles
 - **June 24, 2025**: Added secure coach dashboard with permission-based access
 - **June 24, 2025**: Created user management system with demo account switching
@@ -119,3 +120,5 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 Preferred communication style: Simple, everyday language.
 Demo users: Use "Daniel" as the teacher name in prototypes and demo accounts.
+Calendar integration priority: Google Calendar first (easier web API), then Apple iCal (leveraging iPhone ecosystem integration).
+Project approach: Focus on smart solutions before building - analyze technical feasibility and user experience first.
