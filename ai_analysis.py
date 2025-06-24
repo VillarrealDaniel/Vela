@@ -17,7 +17,7 @@ from typing import List, Dict, Any, Optional, Tuple
 # Define token loading function directly to avoid circular imports
 def load_api_token(token_name):
     """
-    Load a specific API token from secure file
+    Load a specific API token from hybrid storage system
     
     Args:
         token_name (str): Name of the token to load
@@ -25,14 +25,8 @@ def load_api_token(token_name):
     Returns:
         str: API token, or None if not found
     """
-    try:
-        if os.path.exists(".api_token.json"):
-            with open(".api_token.json", "r") as f:
-                tokens = json.load(f)
-                return tokens.get(token_name)
-    except:
-        pass
-    return None
+    from secure_storage import get_api_key
+    return get_api_key(token_name.upper())
 
 # Import OpenAI for AI analysis
 from openai import OpenAI

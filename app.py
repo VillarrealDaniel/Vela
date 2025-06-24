@@ -185,55 +185,40 @@ st.set_page_config(
 # API token persistence functions
 def save_api_tokens(token_dict):
     """
-    Save API tokens to a secure file
+    Save API tokens using hybrid storage system
     
     Args:
         token_dict (dict): Dictionary of API tokens to save
     """
-    # Load existing tokens first
-    existing_tokens = {}
-    try:
-        if os.path.exists(".api_token.json"):
-            with open(".api_token.json", "r") as f:
-                existing_tokens = json.load(f)
-    except:
-        pass
+    from secure_storage import set_api_key
     
-    # Update with new tokens
-    existing_tokens.update(token_dict)
-    
-    # Save back to file
-    with open(".api_token.json", "w") as f:
-        json.dump(existing_tokens, f)
+    for token_name, token_value in token_dict.items():
+        set_api_key(token_name.upper(), token_value)
 
 def save_api_token(token, token_name="oura_token"):
     """
-    Save a single API token to a secure file
+    Save a single API token using hybrid storage system
     
     Args:
         token (str): API token to save
         token_name (str): Name of the token (e.g., "oura_token", "openai_key")
     """
-    save_api_tokens({token_name: token})
+    from secure_storage import set_api_key
+    set_api_key(token_name.upper(), token)
     
 def load_api_tokens():
     """
-    Load all API tokens from secure file
+    Load all API tokens from hybrid storage system
     
     Returns:
         dict: Dictionary of all API tokens, or empty dict if not found
     """
-    try:
-        if os.path.exists(".api_token.json"):
-            with open(".api_token.json", "r") as f:
-                return json.load(f)
-    except:
-        pass
-    return {}
+    from secure_storage import load_api_tokens
+    return load_api_tokens()
     
 def load_api_token(token_name="oura_token"):
     """
-    Load a specific API token from secure file
+    Load a specific API token from hybrid storage system
     
     Args:
         token_name (str): Name of the token to load
@@ -241,8 +226,8 @@ def load_api_token(token_name="oura_token"):
     Returns:
         str: API token, or None if not found
     """
-    tokens = load_api_tokens()
-    return tokens.get(token_name)
+    from secure_storage import get_api_key
+    return get_api_key(token_name.upper())
 
 # Initialize all session state variables
 def init_session_state():
