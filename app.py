@@ -589,9 +589,12 @@ if st.session_state.current_user:
     with tab2:
         st.title("🧘‍♂️ Self-Regulation Tools")
         
+        # Get current stress level for recommendations
+        current_stress = get_latest_stress_level()
+        
         # Get regulation strategies and display interface
         from self_regulation import get_regulation_strategies
-        strategies = get_regulation_strategies()
+        strategies = get_regulation_strategies(current_stress)
         
         # Create category selection
         categories = list(strategies.keys())
@@ -604,12 +607,9 @@ if st.session_state.current_user:
             selected_strategy = st.selectbox("Choose a specific technique:", strategy_names)
             
             if selected_strategy:
-                # Find the selected strategy
-                strategy = next((s for s in category_strategies if s['name'] == selected_strategy), None)
-                if strategy:
-                    # Import and display the regulation tool with proper arguments
-                    from self_regulation import display_regulation_tool
-                    display_regulation_tool(selected_category, strategy)
+                # Import and display the regulation tool with proper arguments
+                from self_regulation import display_regulation_tool
+                display_regulation_tool(selected_category, selected_strategy)
 
     with tab3:
         display_journal()
