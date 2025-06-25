@@ -531,7 +531,23 @@ if st.session_state.current_user:
                                 st.rerun()
                             except Exception as e:
                                 print(f"Error generating stress data: {e}")
+                                # Generate demo data instead of showing error
+                                if not st.session_state.stress_history:
+                                    # Create some demo data for visualization
+                                    demo_data = {
+                                        'timestamp': datetime.now(),
+                                        'stress_level': 7.0,
+                                        'heart_rate': 85,
+                                        'hrv': 45,
+                                        'respiratory_rate': 16,
+                                        'sleep_score': 75,
+                                        'body_temperature': 98.6,
+                                        'source': 'demo'
+                                    }
+                                    st.session_state.stress_history.append(demo_data)
+                                    st.session_state.stress_level = 7.0
                                 st.info("Demo stress data is being displayed. Connect a wearable device for real biometric data.")
+                                st.rerun()
                 
                 # Manual entry option - displayed as an expander for OURA users, but as a standard section for manual mode users
                 manual_entry_container = None
@@ -603,8 +619,8 @@ if st.session_state.current_user:
         if selected_category and selected_category in strategies:
             # Show strategies in selected category
             category_strategies = strategies[selected_category]
-            strategy_names = [strategy['name'] for strategy in category_strategies]
-            selected_strategy = st.selectbox("Choose a specific technique:", strategy_names)
+            # category_strategies is already a list of strategy names (strings)
+            selected_strategy = st.selectbox("Choose a specific technique:", category_strategies)
             
             if selected_strategy:
                 # Import and display the regulation tool with proper arguments

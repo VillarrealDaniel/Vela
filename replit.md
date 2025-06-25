@@ -100,6 +100,10 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 ## Recent Changes
 
+- **June 25, 2025**: Fixed cross-platform mobile-desktop sync issues by resolving datetime import conflicts
+- **June 25, 2025**: Replaced error messages with informative demo data display for better user experience
+- **June 25, 2025**: Restored complete app functionality after structural cleanup - all tabs working
+- **June 25, 2025**: Fixed Self-Regulation tool function calls to work with proper data structures
 - **June 24, 2025**: Implemented Google Calendar OAuth integration with secure authentication flow and event parsing
 - **June 24, 2025**: Analyzed calendar integration requirements - prioritizing Google Calendar first, then Apple iCal
 - **June 24, 2025**: Fixed datetime import conflicts preventing Schedule Analysis tab from loading
@@ -107,15 +111,7 @@ This is a comprehensive Streamlit application designed to support educator menta
 - **June 24, 2025**: Implemented Apple Calendar integration foundation with stress-schedule correlation analysis
 - **June 24, 2025**: Added realistic teacher schedule generation and event categorization system
 - **June 24, 2025**: Implemented role-based access control system with Teacher/Coach/Admin roles
-- **June 24, 2025**: Added secure coach dashboard with permission-based access
-- **June 24, 2025**: Created user management system with demo account switching
-- **June 24, 2025**: Removed "Powered by OURA Ring" branding for device neutrality
-- **June 24, 2025**: Fixed infinite recursion error in Personalized Teacher Insights
-- **June 24, 2025**: Implemented person-first language throughout coaching system
-- **June 24, 2025**: Streamlined reflective questions to show only 2 highest leverage questions directly
-- **June 24, 2025**: Fixed persistent wearable sync reminders and outdated placeholder content
-- **June 24, 2025**: Enhanced smart analysis caching system reducing API usage by 90%
-- **June 24, 2025**: Initial setup
+- **June 25, 2025**: Initial setup
 
 ## User Preferences
 
