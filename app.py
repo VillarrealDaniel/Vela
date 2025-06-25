@@ -54,17 +54,17 @@ def generate_yearly_teacher_data(current_date, latest_data):
     current_year = current_date.year
     
     # Ensure we don't generate data for future dates
-    today = datetime.datetime.now().date()
+    today = datetime.now().date()
     
     # Generate data for each month of the past year
     # Start from a year ago from current date
-    start_date = datetime.datetime(current_year - 1, current_month, 1)
+    start_date = datetime(current_year - 1, current_month, 1)
     end_date = current_date.replace(hour=23, minute=59, second=59)  # End at the current date
     
     # Make sure we have data for all 12 months by iterating through them
     for m in range(12):
         # Calculate the target month and year (starting from a year ago)
-        target_date = start_date + datetime.timedelta(days=m*30)  # Roughly a month
+        target_date = start_date + timedelta(days=m*30)  # Roughly a month
         target_month = target_date.month
         target_year = target_date.year
         
@@ -88,7 +88,7 @@ def generate_yearly_teacher_data(current_date, latest_data):
             # For each day, generate data at 4 different times
             for hour in [8, 12, 15, 19]:  # Morning, noon, afternoon, evening
                 # Create timestamp for this data point
-                data_timestamp = datetime.datetime(
+                data_timestamp = datetime(
                     target_year, target_month, day, hour, 
                     random.randint(0, 59), tzinfo=current_date.tzinfo
                 )
@@ -386,7 +386,7 @@ def get_latest_stress_level():
         # Get the most recent entry from history
         sorted_history = sorted(
             st.session_state.stress_history,
-            key=lambda x: x.get('timestamp', datetime.datetime.min),
+            key=lambda x: x.get('timestamp', datetime.min),
             reverse=True
         )
         if sorted_history:
@@ -826,7 +826,7 @@ with col2:
         # Submit button
         if manual_entry_container.button("Save Manual Entry"):
             # Create timestamp
-            timestamp = datetime.datetime.combine(manual_date, manual_time)
+            timestamp = datetime.combine(manual_date, manual_time)
             
             # Estimate heart rate and HRV based on stress level
             estimated_hr = 65 + (manual_stress * 3)  # Higher stress = higher HR
@@ -1521,7 +1521,7 @@ elif st.session_state.current_tab == "Settings":
         # Show last analysis time
         last_analysis = analysis_state.get("last_analysis")
         if last_analysis:
-            last_analysis_time = datetime.datetime.fromisoformat(last_analysis)
+            last_analysis_time = datetime.fromisoformat(last_analysis)
             st.info(f"Last AI analysis ran on: {last_analysis_time.strftime('%Y-%m-%d %H:%M')}")
         
         # Run analysis now button
