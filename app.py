@@ -339,7 +339,7 @@ def update_stress_data():
                     check_stress_and_notify(stress_level)
                 
                 # Add to history
-                timestamp = datetime.datetime.now(datetime.timezone.utc).astimezone(datetime.timezone(datetime.timedelta(hours=-7)))
+                timestamp = datetime.now(datetime.timezone.utc).astimezone(datetime.timezone(timedelta(hours=-7)))
                 
                 # Add current reading to stress history
                 st.session_state.stress_history.append({
