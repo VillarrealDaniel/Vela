@@ -331,7 +331,7 @@ def update_stress_data():
                 # Update session state
                 st.session_state.stress_level = stress_level
                 st.session_state.latest_data = latest_data
-                st.session_state.last_refresh = datetime.datetime.now(datetime.timezone.utc).astimezone(datetime.timezone(datetime.timedelta(hours=-7)))
+                st.session_state.last_refresh = datetime.now(datetime.timezone.utc).astimezone(datetime.timezone(timedelta(hours=-7)))
                 
                 # Check for high stress notification
                 threshold = st.session_state.user_preferences.get('stress_threshold', 7)
@@ -429,13 +429,13 @@ def refresh_data():
                     baseline=baseline, 
                     historical_data=historical_data
                 )
-                st.session_state.last_refresh = datetime.datetime.now(datetime.timezone.utc).astimezone(datetime.timezone(datetime.timedelta(hours=-7)))
+                st.session_state.last_refresh = datetime.now(datetime.timezone.utc).astimezone(datetime.timezone(timedelta(hours=-7)))
                 
                 # Update session state with latest data
                 st.session_state.latest_data = latest_data
                 
                 # Add to history
-                timestamp = datetime.datetime.now(datetime.timezone.utc).astimezone(datetime.timezone(datetime.timedelta(hours=-7)))
+                timestamp = datetime.now(datetime.timezone.utc).astimezone(datetime.timezone(timedelta(hours=-7)))
                 # Add current reading to stress history
                 st.session_state.stress_history.append({
                     'timestamp': timestamp,
