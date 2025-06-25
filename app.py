@@ -628,7 +628,8 @@ if st.session_state.current_user:
                 display_regulation_tool(selected_category, selected_strategy)
 
     with tab3:
-        display_journal()
+        current_stress = get_latest_stress_level()
+        display_journal(current_stress)
 
     with tab4:
         # Insights tab with multiple sub-sections
