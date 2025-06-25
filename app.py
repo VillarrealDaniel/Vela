@@ -454,9 +454,14 @@ init_session_state()
 # Main app interface
 st.set_page_config(page_title="Teacher Stress Monitor", page_icon="🧘‍♂️", layout="wide")
 
-# User Management Header
+# User Management Header - but allow bypass for basic functionality
 user_manager = UserManager()
 display_user_setup(user_manager)
+
+# Auto-select a default user if none selected to maintain functionality
+if not st.session_state.current_user:
+    # Set a default user to bypass the login requirement
+    st.session_state.current_user = "Default User"
 
 # Main app content
 if st.session_state.current_user:
