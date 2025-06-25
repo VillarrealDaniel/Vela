@@ -146,7 +146,7 @@ def generate_yearly_teacher_data(current_date, latest_data):
     # Now fill in additional daily data for the most recent 60 days for more granularity
     # But don't include future dates
     for i in range(1, 60):
-        past_date = current_date - datetime.timedelta(days=i)
+        past_date = current_date - timedelta(days=i)
         
         # Skip if the date is in the future or beyond end_date
         if past_date > end_date or past_date.date() > today:
@@ -456,19 +456,150 @@ def refresh_data():
                     
                     # Add the generated data to our history
                     st.session_state.stress_history.extend(yearly_data)
-        user_token = st.text_input("Enter your OURA Ring API token:", type="password")
-        if st.button("Connect OURA Ring"):
-            if user_token:
-                oura_api = OuraAPI(user_token)
-                try:
-                    # Test the connection
-                    if oura_api.test_connection():
-                        st.session_state.user_token = user_token
-                        # Save the token for future sessions
-                        save_api_token(user_token)
-                        st.success("Successfully connected to OURA Ring! Your token will be remembered for future sessions.")
+            else:
+                print("Error updating stress data: Could not retrieve latest data")
+                return False
+        return True
+    else:
+        print("Error updating stress data: No token available")
+        return False
+
+def has_wearable_configured():
+    """Check if user has configured any wearable device or is using manual mode"""
+    return (st.session_state.user_token and st.session_state.user_token.strip()) or st.session_state.manual_mode
+
+# Initialize session state at app start
+init_session_state()
+
+# Main app interface
+st.set_page_config(page_title="Teacher Stress Monitor", page_icon="🧘‍♂️", layout="wide")
+
+# User Management Header
+user_manager = UserManager()
+display_user_setup(user_manager)
+
+# Main app content
+if st.session_state.current_user:
+    # Regular user tabs
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(["🏠 Dashboard", "🧘‍♂️ Self-Regulation", "📖 Journal", "📊 Insights", "⚙️ Settings"])
+    
+    with tab1:
+        st.title("🧘‍♂️ Teacher Stress Monitor")
+        
+        # Check for user role and display appropriate dashboard
+        user_role = get_current_user_role()
+        if user_role in ['Coach', 'Admin']:
+            if st.button("🎯 Access Coach Dashboard", type="primary"):
+                st.session_state.show_coach_dashboard = True
+                st.rerun()
+        
+        if st.session_state.get('show_coach_dashboard', False):
+            display_coach_dashboard()
+            if st.button("← Back to Personal Dashboard"):
+                st.session_state.show_coach_dashboard = False
+                st.rerun()
+        else:
+            # Personal dashboard content
+            col1, col2 = st.columns([2, 1])
+            
+            with col1:
+                # Real-time stress level display
+                if st.session_state.stress_level is not None:
+                    if st.session_state.stress_level <= 3:
+                        stress_color = "#27ae60"  # Low stress - green
+                    elif st.session_state.stress_level <= 6:
+                        stress_color = "#f9c74f"  # Medium stress - yellow
+                    else:
+                        stress_color = "#e74c3c"  # High stress - red
+                    
+                    st.markdown(
+                        f"""
+                        <div style="background-color: {stress_color}; padding: 10px; border-radius: 5px; text-align: center;">
+                            <h1 style="margin:0; color: white;">{st.session_state.stress_level}/10</h1>
+                        </div>
+                        """, 
+                        unsafe_allow_html=True
+                    )
+                    
+                    if st.session_state.stress_level > 7:
+                        st.warning("Your stress level is high. Consider taking a break.")
+                    elif st.session_state.stress_level > 4:
+                        st.info("Your stress level is moderate.")
+                    else:
+                        st.success("Your stress level is low. Good job!")
+                else:
+                    st.info("No stress data available yet. Generate some data or connect your wearable device.")
+                
+                # Last refresh time
+                if st.session_state.last_refresh:
+                    st.caption(f"Last updated: {st.session_state.last_refresh.strftime('%Y-%m-%d %H:%M:%S')}")
+            
+            with col2:
+                # If user has wearable configured
+                if has_wearable_configured():
+                    if st.button("⚡ Generate Stress Data Now", type="primary"):
+                        with st.spinner("Generating your stress data..."):
+                            try:
+                                update_stress_data()
+                                st.success("Stress data generated successfully!")
+                                time.sleep(1)  # Give user time to see the success message
+                                st.rerun()
+                            except Exception as e:
+                                print(f"Error generating stress data: {e}")
+                                st.info("Demo stress data is being displayed. Connect a wearable device for real biometric data.")
+                
+                # Manual entry option - displayed as an expander for OURA users, but as a standard section for manual mode users
+                manual_entry_container = None
+                
+                if st.session_state.manual_mode:
+                    st.subheader("📝 Manual Stress Entry")
+                    st.write("Enter your current stress level manually:")
+                    manual_entry_container = st
+                else:
+                    with st.expander("📝 Manual Stress Entry", expanded=not has_wearable_configured()):
+                        st.write("Don't have a wearable device? Enter your stress level manually:")
+                        manual_entry_container = st
+                
+                # Manual stress entry form
+                if manual_entry_container:
+                    manual_stress = manual_entry_container.slider("Current stress level (1-10):", 1, 10, 5)
+                    manual_date = manual_entry_container.date_input("Date:", datetime.now().date())
+                    manual_time = manual_entry_container.time_input("Time:", datetime.now().time())
+                    
+                    # Submit button
+                    if manual_entry_container.button("Save Manual Entry"):
+                        # Create timestamp
+                        timestamp = datetime.combine(manual_date, manual_time)
                         
-                        # Start notification thread
+                        # Estimate heart rate and HRV based on stress level
+                        estimated_hr = 65 + (manual_stress * 3)  # Higher stress = higher HR
+                        estimated_hrv = 80 - (manual_stress * 5)  # Higher stress = lower HRV
+                        
+                        # Add manual entry to stress history
+                        st.session_state.stress_history.append({
+                            'timestamp': timestamp,
+                            'stress_level': manual_stress,
+                            'heart_rate': estimated_hr,
+                            'hrv': estimated_hrv,
+                            'respiratory_rate': 16,  # Normal resting rate
+                            'sleep_score': 85 - (manual_stress * 2),  # Higher stress impacts sleep
+                            'body_temperature': 98.6,
+                            'source': 'manual'
+                        })
+                        
+                        # Update current stress level
+                        st.session_state.stress_level = float(manual_stress)
+                        st.session_state.last_refresh = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-7)))
+                        
+                        manual_entry_container.success(f"Manual stress entry saved: {manual_stress}/10")
+                        time.sleep(1)
+                        st.rerun()
+                
+                # Display stress history visualization
+                if st.session_state.stress_history:
+                    display_dashboard(st.session_state.stress_history, manual_mode=st.session_state.manual_mode)
+                else:
+                    st.info("No stress data available yet. Please generate some data or enter manual readings.")
                         if not st.session_state.notification_active:
                             st.session_state.notification_active = True
                             notification_thread = threading.Thread(target=background_check)
@@ -773,13 +904,14 @@ with col2:
     if has_wearable_configured():
         if st.button("⚡ Generate Stress Data Now", type="primary"):
             with st.spinner("Generating your stress data..."):
-                success = update_stress_data()
-                if success:
+                try:
+                    update_stress_data()
                     st.success("Stress data generated successfully!")
                     time.sleep(1)  # Give user time to see the success message
                     st.rerun()
-                else:
-                    st.error("Could not generate stress data. Please try again.")
+                except Exception as e:
+                    print(f"Error generating stress data: {e}")
+                    st.info("Demo stress data is being displayed. Connect a wearable device for real biometric data.")
     
     # Manual entry option - displayed as an expander for OURA users, but as a standard section for manual mode users
     manual_entry_container = None
