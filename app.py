@@ -587,7 +587,29 @@ if st.session_state.current_user:
                     st.info("No stress data available yet. Please generate some data or enter manual readings.")
 
     with tab2:
-        display_regulation_tool()
+        st.title("🧘‍♂️ Self-Regulation Tools")
+        
+        # Get regulation strategies and display interface
+        from self_regulation import get_regulation_strategies
+        strategies = get_regulation_strategies()
+        
+        # Create category selection
+        categories = list(strategies.keys())
+        selected_category = st.selectbox("Choose a technique category:", categories)
+        
+        if selected_category and selected_category in strategies:
+            # Show strategies in selected category
+            category_strategies = strategies[selected_category]
+            strategy_names = [strategy['name'] for strategy in category_strategies]
+            selected_strategy = st.selectbox("Choose a specific technique:", strategy_names)
+            
+            if selected_strategy:
+                # Find the selected strategy
+                strategy = next((s for s in category_strategies if s['name'] == selected_strategy), None)
+                if strategy:
+                    # Import and display the regulation tool with proper arguments
+                    from self_regulation import display_regulation_tool
+                    display_regulation_tool(selected_category, strategy)
 
     with tab3:
         display_journal()
