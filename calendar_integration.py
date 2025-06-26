@@ -458,8 +458,8 @@ def display_calendar_integration():
             st.success(f"✓ Email configured: {google_email}")
             st.info("📋 Next: Click 'Connect Google Calendar' to begin setup")
         
-        if st.button("Connect Google Calendar", disabled=True, key="connect_google_settings"):
-            st.info("🚧 Google Calendar integration coming in the next update")
+        if st.button("Connect Google Calendar", key="connect_google_settings"):
+            st.info("🚧 Google Calendar OAuth integration is in development. For now, you can use the demo calendar data in Schedule Analysis to see how the correlation features work.")
     
     with tab3:
         st.markdown("""
