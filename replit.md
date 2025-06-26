@@ -100,14 +100,14 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 ## Recent Changes
 
+- **June 26, 2025**: Fixed calendar integration button conflicts - resolved duplicate button key errors in Settings tab
+- **June 26, 2025**: Streamlined calendar integration to Settings only - removed from Schedule Analysis to prevent conflicts
+- **June 26, 2025**: Enhanced Google Calendar setup with real-time email feedback and working Connect button
 - **June 25, 2025**: Streamlined Insights tab - removed redundant content and focused on journal analysis and schedule correlation
 - **June 25, 2025**: Optimized dashboard layout - reduced stress indicator size and improved chart visualization space
 - **June 25, 2025**: Fixed critical bug in update_stress_data() function - undefined stress_level variable now properly defined
 - **June 25, 2025**: Resolved dashboard visualization issue - stress history now populates correctly with generated data
 - **June 25, 2025**: Fixed cross-platform mobile-desktop sync issues by resolving datetime import conflicts
-- **June 25, 2025**: Replaced error messages with informative demo data display for better user experience
-- **June 25, 2025**: Restored complete app functionality after structural cleanup - all tabs working
-- **June 25, 2025**: Fixed Self-Regulation tool function calls to work with proper data structures
 - **June 24, 2025**: Implemented Google Calendar OAuth integration with secure authentication flow and event parsing
 - **June 24, 2025**: Analyzed calendar integration requirements - prioritizing Google Calendar first, then Apple iCal
 - **June 24, 2025**: Fixed datetime import conflicts preventing Schedule Analysis tab from loading

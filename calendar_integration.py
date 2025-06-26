@@ -459,7 +459,62 @@ def display_calendar_integration():
             st.info("📋 Next: Click 'Connect Google Calendar' to begin setup")
         
         if st.button("Connect Google Calendar", key="connect_google_settings"):
-            st.info("🚧 Google Calendar OAuth integration is in development. For now, you can use the demo calendar data in Schedule Analysis to see how the correlation features work.")
+            if google_email:
+                # Use the existing Google Calendar integration
+                from google_calendar_integration import GoogleCalendarIntegration
+                google_cal = GoogleCalendarIntegration()
+                
+                # Check if OAuth credentials are configured
+                credentials = google_cal.load_credentials()
+                if not credentials or not credentials.get('client_id'):
+                    st.error("OAuth credentials not configured. Please set up Google Cloud credentials first.")
+                    with st.expander("🔧 Setup Instructions"):
+                        st.markdown("""
+                        **To enable Google Calendar sync:**
+                        1. Go to [Google Cloud Console](https://console.cloud.google.com)
+                        2. Create a new project or select existing one
+                        3. Enable Google Calendar API
+                        4. Create OAuth 2.0 Client ID credentials
+                        5. Add this as authorized redirect URI: `https://your-replit-url.com/oauth/callback`
+                        6. Copy the Client ID and Secret to the OAuth section below
+                        """)
+                        
+                        client_id = st.text_input("Google Client ID:", type="password")
+                        client_secret = st.text_input("Google Client Secret:", type="password")
+                        
+                        if st.button("Save OAuth Credentials", key="save_oauth_creds"):
+                            if client_id and client_secret:
+                                google_cal.save_credentials(client_id, client_secret)
+                                st.success("OAuth credentials saved! Try connecting again.")
+                                st.rerun()
+                            else:
+                                st.warning("Please enter both Client ID and Secret")
+                else:
+                    # Generate OAuth URL and start authentication flow
+                    auth_url = google_cal.generate_auth_url()
+                    if auth_url:
+                        st.markdown(f"**Click this link to authorize calendar access:**")
+                        st.markdown(f"[Authorize Google Calendar]({auth_url})")
+                        st.info("After authorization, you'll be redirected back to complete the setup.")
+                        
+                        # Input for authorization code
+                        auth_code = st.text_input("Paste the authorization code here:", key="auth_code_input")
+                        
+                        if st.button("Complete Connection", key="complete_oauth") and auth_code:
+                            try:
+                                # Exchange code for tokens
+                                success = google_cal.exchange_code_for_tokens(auth_code, "calendar_setup")
+                                if success:
+                                    st.success("Google Calendar connected successfully!")
+                                    st.rerun()
+                                else:
+                                    st.error("Failed to connect. Please try again.")
+                            except Exception as e:
+                                st.error(f"Connection error: {str(e)}")
+                    else:
+                        st.error("Could not generate authorization URL. Check OAuth credentials.")
+            else:
+                st.warning("Please enter your Google email first")
     
     with tab3:
         st.markdown("""
