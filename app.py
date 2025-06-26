@@ -639,7 +639,7 @@ if st.session_state.current_user:
         with insight_tab1:
             try:
                 from stressor_insights import display_stressor_insights
-                display_stressor_insights()
+                display_stressor_insights(st.session_state.stress_history, st.session_state.get('journal_entries', []))
             except Exception as e:
                 st.warning(f"Error displaying stressor insights: {str(e)}")
         
