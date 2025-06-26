@@ -120,7 +120,12 @@ def display_stressor_insights(stress_history, journal_entries):
         st.write("Get AI-powered insights about your stress patterns and teaching challenges.")
     
     with col2:
-        analyze_button = st.button("🔍 Analyze Now", help="Run AI analysis on your journal entries", key="analyze_now_button")
+        # Use session state to create a unique key that persists across reruns
+        if 'stressor_button_key' not in st.session_state:
+            import random
+            st.session_state.stressor_button_key = f"analyze_now_{random.randint(1000, 9999)}"
+        
+        analyze_button = st.button("🔍 Analyze Now", help="Run AI analysis on your journal entries", key=st.session_state.stressor_button_key)
     
     # Only run analysis when button is clicked
     if analyze_button:
