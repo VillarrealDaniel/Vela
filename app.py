@@ -658,17 +658,19 @@ if st.session_state.current_user:
                     st.write("Connect your calendar to see how your teaching schedule correlates with stress patterns.")
                     
                     # Option to run AI analysis
-                    if st.button("🤖 Run AI Analysis Now"):
+                    st.warning("⚙️ No calendar connected. Go to Settings → Calendar Integration to connect your calendar first.")
+                    
+                    if st.button("🤖 Run AI Analysis Now", key="run_ai_analysis_schedule"):
                         try:
                             from ai_analysis import run_scheduled_analysis
                             result = run_scheduled_analysis(from_journal_entries=st.session_state.journal_entries)
                             if result.get('success'):
-                                st.success("✅ Analysis completed! Check the insights above.")
+                                st.success("Analysis completed! Check the insights above.")
                                 st.rerun()
                             else:
                                 st.error(f"Analysis failed: {result.get('error', 'Unknown error')}")
                         except Exception as e:
-                            st.error(f"Error running analysis: {str(e)}")
+                            st.error(f"Analysis error: {str(e)}")
                     
                     # Calendar integration setup
                     try:
