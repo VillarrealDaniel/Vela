@@ -100,6 +100,8 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 ## Recent Changes
 
+- **June 25, 2025**: Fixed critical bug in update_stress_data() function - undefined stress_level variable now properly defined
+- **June 25, 2025**: Resolved dashboard visualization issue - stress history now populates correctly with generated data
 - **June 25, 2025**: Fixed cross-platform mobile-desktop sync issues by resolving datetime import conflicts
 - **June 25, 2025**: Replaced error messages with informative demo data display for better user experience
 - **June 25, 2025**: Restored complete app functionality after structural cleanup - all tabs working
