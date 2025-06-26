@@ -418,7 +418,8 @@ def display_calendar_integration():
         - Personal appointments and breaks
         """)
         
-        if st.button("Connect Apple Calendar", key=f"connect_apple_tab1_{context}"):
+        import uuid
+        if st.button("Connect Apple Calendar", key=f"connect_apple_{uuid.uuid4().hex[:8]}"):
             result = calendar_integration.sync_apple_calendar()
             if result["status"] == "success":
                 st.success(f"✅ {result['message']} - {result['events_synced']} events synced")
@@ -461,7 +462,8 @@ def display_calendar_integration():
             st.success(f"✓ Email configured: {google_email}")
             st.info("📋 Next: Click 'Connect Google Calendar' to begin setup")
         
-        if st.button("Connect Google Calendar", disabled=True, key=f"connect_google_tab2_{context}"):
+        import uuid
+        if st.button("Connect Google Calendar", disabled=True, key=f"connect_google_{uuid.uuid4().hex[:8]}"):
             st.info("🚧 Google Calendar integration coming in the next update")
     
     with tab3:
