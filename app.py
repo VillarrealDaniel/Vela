@@ -854,40 +854,51 @@ if st.session_state.current_user:
                 
                 # Day selection with bulk options
                 st.write("**Select Days:**")
+                
+                # Initialize day selection state if not exists
+                if 'schedule_selected_days' not in st.session_state:
+                    st.session_state.schedule_selected_days = []
+                
                 day_col1, day_col2, day_col3 = st.columns([3, 2, 2])
+                
+                with day_col2:
+                    if st.button("Select Weekdays", key="select_weekdays"):
+                        st.session_state.schedule_selected_days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+                        st.rerun()
+                
+                with day_col3:
+                    if st.button("Clear All", key="clear_days"):
+                        st.session_state.schedule_selected_days = []
+                        st.rerun()
                 
                 with day_col1:
                     days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-                    selected_days = []
                     
                     # Create checkboxes for each day
                     col_left, col_right = st.columns(2)
                     for i, day in enumerate(days):
                         if i % 2 == 0:
                             with col_left:
-                                if st.checkbox(day, key=f"day_{day}"):
-                                    selected_days.append(day)
+                                is_selected = st.checkbox(
+                                    day, 
+                                    value=day in st.session_state.schedule_selected_days,
+                                    key=f"day_{day}"
+                                )
                         else:
                             with col_right:
-                                if st.checkbox(day, key=f"day_{day}"):
-                                    selected_days.append(day)
+                                is_selected = st.checkbox(
+                                    day, 
+                                    value=day in st.session_state.schedule_selected_days,
+                                    key=f"day_{day}"
+                                )
+                        
+                        # Update the selected days list based on checkbox state
+                        if is_selected and day not in st.session_state.schedule_selected_days:
+                            st.session_state.schedule_selected_days.append(day)
+                        elif not is_selected and day in st.session_state.schedule_selected_days:
+                            st.session_state.schedule_selected_days.remove(day)
                 
-                with day_col2:
-                    if st.button("Select Weekdays", key="select_weekdays"):
-                        # Set Monday-Friday checkboxes
-                        for day in ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]:
-                            st.session_state[f"day_{day}"] = True
-                        st.rerun()
-                
-                with day_col3:
-                    if st.button("Clear All", key="clear_days"):
-                        # Clear all day checkboxes
-                        for day in days:
-                            st.session_state[f"day_{day}"] = False
-                        st.rerun()
-                
-                # Collect selected days from session state
-                selected_days = [day for day in days if st.session_state.get(f"day_{day}", False)]
+                selected_days = st.session_state.schedule_selected_days
                 
                 # Preview
                 if selected_days and title:
@@ -918,9 +929,8 @@ if st.session_state.current_user:
                         
                         if entries_added > 0:
                             st.success(f"Added {entries_added} schedule entries for {title}")
-                            # Clear form
-                            for day in days:
-                                st.session_state[f"day_{day}"] = False
+                            # Clear selected days
+                            st.session_state.schedule_selected_days = []
                             st.rerun()
                         else:
                             st.warning("All selected entries already exist in your schedule")
