@@ -645,8 +645,8 @@ if st.session_state.current_user:
         
         with insight_tab2:
             try:
-                from teacher_insights import display_teacher_insights
-                display_teacher_insights()
+                from teacher_insights import display_personalized_teacher_insights
+                display_personalized_teacher_insights()
             except Exception as e:
                 st.warning(f"Error displaying teacher insights: {str(e)}")
         
