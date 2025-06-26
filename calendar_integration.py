@@ -475,8 +475,25 @@ def display_calendar_integration():
         4. Enter your Canvas URL and token below
         """)
         
-        canvas_url = st.text_input("Canvas URL", placeholder="https://yourschool.instructure.com")
-        canvas_token = st.text_input("Canvas API Token", type="password", placeholder="Your Canvas API token")
+        canvas_url = st.text_input(
+            "Canvas URL:", 
+            placeholder="https://yourschool.instructure.com",
+            key=f"canvas_url_input_{context}"
+        )
+        canvas_token = st.text_input(
+            "Canvas API Token:", 
+            type="password", 
+            placeholder="Your Canvas API token",
+            key=f"canvas_token_input_{context}"
+        )
+        
+        if canvas_url and canvas_token:
+            st.success("✓ Canvas credentials configured")
+            st.info("📋 Ready to connect - click 'Connect Canvas LMS' below")
+        elif canvas_url and not canvas_token:
+            st.warning("Please add your Canvas API token")
+        elif canvas_token and not canvas_url:
+            st.warning("Please add your Canvas URL")
         
         if st.button("Connect Canvas LMS", key=f"connect_canvas_tab3_{context}"):
             if canvas_url and canvas_token:
