@@ -395,15 +395,26 @@ class CalendarIntegration:
             start_time = datetime.strptime(entry['start_time'], "%H:%M").time()
             end_time = datetime.strptime(entry['end_time'], "%H:%M").time()
             
-            # Create event start and end datetimes
+            # Create event start and end datetimes in UTC
             event_start = datetime.combine(event_date.date(), start_time)
             event_end = datetime.combine(event_date.date(), end_time)
+            
+            # Convert to UTC for consistency (assuming user local time input)
+            try:
+                # Assume Pacific timezone for now - could be enhanced with user preference
+                user_tz = timezone(timedelta(hours=-8))  # PST
+                event_start = event_start.replace(tzinfo=user_tz).astimezone(timezone.utc)
+                event_end = event_end.replace(tzinfo=user_tz).astimezone(timezone.utc)
+            except:
+                # Fallback to UTC if timezone conversion fails
+                event_start = event_start.replace(tzinfo=timezone.utc)
+                event_end = event_end.replace(tzinfo=timezone.utc)
             
             # Create event in standard format
             event = {
                 'title': entry['title'],
-                'start_time': event_start.isoformat() + 'Z',
-                'end_time': event_end.isoformat() + 'Z',
+                'start_time': event_start.isoformat(),
+                'end_time': event_end.isoformat(),
                 'category': entry['category'],
                 'source': 'manual'
             }

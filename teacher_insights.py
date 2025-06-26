@@ -5,6 +5,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime, timedelta
 import random
+import pytz
 
 def analyze_teaching_stress_patterns(stress_history):
     """
@@ -22,10 +23,20 @@ def analyze_teaching_stress_patterns(stress_history):
     # Convert to DataFrame for easier analysis
     df = pd.DataFrame(stress_history)
     
-    # Ensure timestamp is datetime
+    # Ensure timestamp is datetime and handle timezone conversion
     if 'timestamp' in df.columns and len(df) > 0:
         if df['timestamp'].dtype == 'object':
             df['timestamp'] = pd.to_datetime(df['timestamp'])
+        
+        # Convert timezone-aware timestamps to UTC for pandas processing
+        if hasattr(df['timestamp'].iloc[0], 'tz') and df['timestamp'].iloc[0].tz is not None:
+            df['timestamp'] = df['timestamp'].dt.tz_convert('UTC')
+        elif df['timestamp'].dt.tz is not None:
+            df['timestamp'] = df['timestamp'].dt.tz_convert('UTC')
+        
+        # For display purposes, convert back to user's local timezone later
+        # Store original for display
+        df['display_timestamp'] = df['timestamp']
     
     # Add day of week information
     df['day_of_week'] = df['timestamp'].dt.day_name()

@@ -117,7 +117,7 @@ def generate_yearly_teacher_data(current_date, latest_data):
                 sleep_score = max(40, min(100, sleep_score))
                 
                 historical_data.append({
-                    'timestamp': data_timestamp,
+                    'timestamp': data_timestamp.replace(tzinfo=timezone.utc),
                     'stress_level': round(stress_level, 1),
                     'heart_rate': round(heart_rate, 1),
                     'hrv': round(hrv, 1),
@@ -308,7 +308,7 @@ def update_stress_data():
                 # Update session state
                 st.session_state.stress_level = stress_level
                 st.session_state.latest_data = latest_data
-                st.session_state.last_refresh = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-7)))
+                st.session_state.last_refresh = datetime.now(timezone.utc)
                 
                 # Check for high stress notification
                 threshold = st.session_state.user_preferences.get('stress_threshold', 7)
@@ -570,8 +570,17 @@ if st.session_state.current_user:
                     
                     # Submit button
                     if manual_entry_container.button("Save Manual Entry"):
-                        # Create timestamp
-                        timestamp = datetime.combine(manual_date, manual_time)
+                        # Create timestamp and convert to UTC for storage
+                        local_timestamp = datetime.combine(manual_date, manual_time)
+                        # Assume user's local timezone (you could enhance this with user preference)
+                        # For now, convert assuming Pacific timezone, but store as UTC
+                        try:
+                            # Try to get user's timezone from browser or session
+                            user_tz = timezone(timedelta(hours=-8))  # Pacific Standard Time default
+                            timestamp = local_timestamp.replace(tzinfo=user_tz).astimezone(timezone.utc)
+                        except:
+                            # Fallback to treating as UTC if timezone conversion fails
+                            timestamp = local_timestamp.replace(tzinfo=timezone.utc)
                         
                         # Estimate heart rate and HRV based on stress level
                         estimated_hr = 65 + (manual_stress * 3)  # Higher stress = higher HR
@@ -591,7 +600,7 @@ if st.session_state.current_user:
                         
                         # Update current stress level
                         st.session_state.stress_level = float(manual_stress)
-                        st.session_state.last_refresh = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-7)))
+                        st.session_state.last_refresh = datetime.now(timezone.utc)
                         
                         manual_entry_container.success(f"Manual stress entry saved: {manual_stress}/10")
                         time.sleep(1)

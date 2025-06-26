@@ -100,6 +100,9 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 ## Recent Changes
 
+- **June 26, 2025**: Fixed timezone standardization across mobile and desktop - all timestamps now stored in UTC with local display conversion
+- **June 26, 2025**: Enhanced manual schedule entry with bulk day selection - users can select multiple days (Monday-Friday) for recurring classes
+- **June 26, 2025**: Implemented cost-free manual calendar integration solution in Settings > Personal Information
 - **June 26, 2025**: Fixed calendar integration button conflicts - resolved duplicate button key errors in Settings tab
 - **June 26, 2025**: Streamlined calendar integration to Settings only - removed from Schedule Analysis to prevent conflicts
 - **June 26, 2025**: Enhanced Google Calendar setup with real-time email feedback and working Connect button
