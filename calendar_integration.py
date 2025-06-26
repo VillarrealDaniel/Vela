@@ -389,7 +389,7 @@ def display_calendar_integration():
         # Generate unique key using timestamp to avoid conflicts
         import time
         unique_id = int(time.time() * 1000) % 10000
-        if st.button("🔄 Sync Now", type="primary", key=f"sync_now_{context}_{unique_id}"):
+        if st.button("🔄 Sync Now", type="primary", key="sync_now_settings"):
             with st.spinner("Syncing calendar..."):
                 result = calendar_integration.sync_apple_calendar()
                 if result["status"] == "success":
@@ -418,8 +418,7 @@ def display_calendar_integration():
         - Personal appointments and breaks
         """)
         
-        import uuid
-        if st.button("Connect Apple Calendar", key=f"connect_apple_{uuid.uuid4().hex[:8]}"):
+        if st.button("Connect Apple Calendar", key="connect_apple_settings"):
             result = calendar_integration.sync_apple_calendar()
             if result["status"] == "success":
                 st.success(f"✅ {result['message']} - {result['events_synced']} events synced")
@@ -462,8 +461,7 @@ def display_calendar_integration():
             st.success(f"✓ Email configured: {google_email}")
             st.info("📋 Next: Click 'Connect Google Calendar' to begin setup")
         
-        import uuid
-        if st.button("Connect Google Calendar", disabled=True, key=f"connect_google_{uuid.uuid4().hex[:8]}"):
+        if st.button("Connect Google Calendar", disabled=True, key="connect_google_settings"):
             st.info("🚧 Google Calendar integration coming in the next update")
     
     with tab3:
@@ -497,7 +495,7 @@ def display_calendar_integration():
         elif canvas_token and not canvas_url:
             st.warning("Please add your Canvas URL")
         
-        if st.button("Connect Canvas LMS", key=f"connect_canvas_tab3_{context}"):
+        if st.button("Connect Canvas LMS", key="connect_canvas_settings"):
             if canvas_url and canvas_token:
                 with st.spinner("Connecting to Canvas..."):
                     result = calendar_integration.sync_canvas_lms(canvas_token, canvas_url)
