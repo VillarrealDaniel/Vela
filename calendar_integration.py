@@ -362,6 +362,54 @@ class CalendarIntegration:
                     recommendations.append("Planning periods show elevated stress. Consider breaking large tasks into smaller, manageable chunks.")
         
         return recommendations
+    
+    def load_manual_schedule(self) -> List[Dict]:
+        """Load manual schedule from user preferences"""
+        try:
+            with open('user_preferences.json', 'r') as f:
+                preferences = json.load(f)
+                return preferences.get('manual_schedule', [])
+        except FileNotFoundError:
+            return []
+    
+    def convert_manual_to_events(self, manual_schedule: List[Dict]) -> List[Dict]:
+        """Convert manual schedule entries to calendar event format"""
+        events = []
+        base_date = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        
+        # Get the start of current week (Monday)
+        days_since_monday = base_date.weekday()
+        week_start = base_date - timedelta(days=days_since_monday)
+        
+        for entry in manual_schedule:
+            # Map day names to numbers (Monday = 0)
+            day_mapping = {
+                'Monday': 0, 'Tuesday': 1, 'Wednesday': 2, 'Thursday': 3,
+                'Friday': 4, 'Saturday': 5, 'Sunday': 6
+            }
+            
+            day_offset = day_mapping.get(entry['day'], 0)
+            event_date = week_start + timedelta(days=day_offset)
+            
+            # Parse times
+            start_time = datetime.strptime(entry['start_time'], "%H:%M").time()
+            end_time = datetime.strptime(entry['end_time'], "%H:%M").time()
+            
+            # Create event start and end datetimes
+            event_start = datetime.combine(event_date.date(), start_time)
+            event_end = datetime.combine(event_date.date(), end_time)
+            
+            # Create event in standard format
+            event = {
+                'title': entry['title'],
+                'start_time': event_start.isoformat() + 'Z',
+                'end_time': event_end.isoformat() + 'Z',
+                'category': entry['category'],
+                'source': 'manual'
+            }
+            events.append(event)
+        
+        return events
 
 def display_calendar_integration():
     """Display calendar integration interface"""
@@ -380,10 +428,15 @@ def display_calendar_integration():
         
         if calendar_integration.calendar_data["last_sync"]:
             last_sync = datetime.fromisoformat(calendar_integration.calendar_data["last_sync"])
-            st.success(f"✅ Calendar synced - Last updated: {last_sync.strftime('%Y-%m-%d %H:%M')}")
-            st.info(f"📅 {len(calendar_integration.calendar_data['events'])} events loaded")
+            source = calendar_integration.calendar_data.get('source', 'external')
+            if source == 'manual':
+                st.success(f"✅ Manual schedule loaded - Last updated: {last_sync.strftime('%Y-%m-%d %H:%M')}")
+                st.info(f"📅 {len(calendar_integration.calendar_data['events'])} manual entries")
+            else:
+                st.success(f"✅ Calendar synced - Last updated: {last_sync.strftime('%Y-%m-%d %H:%M')}")
+                st.info(f"📅 {len(calendar_integration.calendar_data['events'])} events loaded")
         else:
-            st.warning("📅 No calendar connected yet")
+            st.warning("📅 No calendar or schedule configured yet")
     
     with col2:
         if st.button("🔄 Sync Now", type="primary", key="sync_now_settings"):
