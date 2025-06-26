@@ -485,7 +485,7 @@ if st.session_state.current_user:
                 st.rerun()
         else:
             # Personal dashboard content
-            col1, col2 = st.columns([2, 1])
+            col1, col2 = st.columns([1, 2])
             
             with col1:
                 # Real-time stress level display
@@ -499,8 +499,9 @@ if st.session_state.current_user:
                     
                     st.markdown(
                         f"""
-                        <div style="background-color: {stress_color}; padding: 10px; border-radius: 5px; text-align: center;">
-                            <h1 style="margin:0; color: white;">{st.session_state.stress_level}/10</h1>
+                        <div style="background-color: {stress_color}; padding: 8px; border-radius: 5px; text-align: center; margin-bottom: 10px;">
+                            <h3 style="margin:0; color: white;">{st.session_state.stress_level}/10</h3>
+                            <p style="margin:0; color: white; font-size: 12px;">Current Stress</p>
                         </div>
                         """, 
                         unsafe_allow_html=True
