@@ -842,32 +842,92 @@ if st.session_state.current_user:
             
             # Add new schedule entry
             with st.expander("➕ Add Schedule Entry"):
-                col1, col2 = st.columns(2)
-                with col1:
-                    day = st.selectbox("Day:", 
-                        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"])
-                    start_time = st.time_input("Start Time:", value=datetime.strptime("08:00", "%H:%M").time())
-                with col2:
-                    end_time = st.time_input("End Time:", value=datetime.strptime("09:30", "%H:%M").time())
-                    category = st.selectbox("Category:", 
-                        ["teaching", "planning", "meetings", "personal", "other"])
-                
                 title = st.text_input("Class/Activity:", placeholder="e.g., AP Biology - Period 1")
                 
-                if st.button("Add to Schedule", key="add_schedule_entry"):
-                    if title:
-                        new_entry = {
-                            'day': day,
-                            'start_time': start_time.strftime("%H:%M"),
-                            'end_time': end_time.strftime("%H:%M"),
-                            'title': title,
-                            'category': category
-                        }
-                        st.session_state.manual_schedule.append(new_entry)
-                        st.success(f"Added: {day} {start_time.strftime('%H:%M')}-{end_time.strftime('%H:%M')} {title}")
+                col1, col2 = st.columns(2)
+                with col1:
+                    start_time = st.time_input("Start Time:", value=datetime.strptime("08:00", "%H:%M").time())
+                    category = st.selectbox("Category:", 
+                        ["teaching", "planning", "meetings", "personal", "other"])
+                with col2:
+                    end_time = st.time_input("End Time:", value=datetime.strptime("09:30", "%H:%M").time())
+                
+                # Day selection with bulk options
+                st.write("**Select Days:**")
+                day_col1, day_col2, day_col3 = st.columns([3, 2, 2])
+                
+                with day_col1:
+                    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+                    selected_days = []
+                    
+                    # Create checkboxes for each day
+                    col_left, col_right = st.columns(2)
+                    for i, day in enumerate(days):
+                        if i % 2 == 0:
+                            with col_left:
+                                if st.checkbox(day, key=f"day_{day}"):
+                                    selected_days.append(day)
+                        else:
+                            with col_right:
+                                if st.checkbox(day, key=f"day_{day}"):
+                                    selected_days.append(day)
+                
+                with day_col2:
+                    if st.button("Select Weekdays", key="select_weekdays"):
+                        # Set Monday-Friday checkboxes
+                        for day in ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]:
+                            st.session_state[f"day_{day}"] = True
                         st.rerun()
-                    else:
+                
+                with day_col3:
+                    if st.button("Clear All", key="clear_days"):
+                        # Clear all day checkboxes
+                        for day in days:
+                            st.session_state[f"day_{day}"] = False
+                        st.rerun()
+                
+                # Collect selected days from session state
+                selected_days = [day for day in days if st.session_state.get(f"day_{day}", False)]
+                
+                # Preview
+                if selected_days and title:
+                    st.info(f"This will create {len(selected_days)} entries: {', '.join(selected_days)}")
+                
+                if st.button("Add to Schedule", key="add_schedule_entry"):
+                    if title and selected_days:
+                        entries_added = 0
+                        for day in selected_days:
+                            # Check for duplicates
+                            duplicate = any(
+                                entry['day'] == day and 
+                                entry['start_time'] == start_time.strftime("%H:%M") and 
+                                entry['title'] == title 
+                                for entry in st.session_state.manual_schedule
+                            )
+                            
+                            if not duplicate:
+                                new_entry = {
+                                    'day': day,
+                                    'start_time': start_time.strftime("%H:%M"),
+                                    'end_time': end_time.strftime("%H:%M"),
+                                    'title': title,
+                                    'category': category
+                                }
+                                st.session_state.manual_schedule.append(new_entry)
+                                entries_added += 1
+                        
+                        if entries_added > 0:
+                            st.success(f"Added {entries_added} schedule entries for {title}")
+                            # Clear form
+                            for day in days:
+                                st.session_state[f"day_{day}"] = False
+                            st.rerun()
+                        else:
+                            st.warning("All selected entries already exist in your schedule")
+                    elif not title:
                         st.warning("Please enter a class/activity name")
+                    elif not selected_days:
+                        st.warning("Please select at least one day")
             
             # Save personal info and schedule
             if st.button("Save Personal Information & Schedule"):
