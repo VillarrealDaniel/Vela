@@ -365,6 +365,9 @@ class CalendarIntegration:
 
 def display_calendar_integration():
     """Display calendar integration interface"""
+    # Get context to create unique button keys
+    context = st.session_state.get('calendar_context', 'settings')
+    
     st.header("Calendar Integration")
     
     calendar_integration = CalendarIntegration()
