@@ -633,24 +633,17 @@ if st.session_state.current_user:
         display_journal(current_stress)
 
     with tab4:
-        # Insights tab with multiple sub-sections
-        insight_tab1, insight_tab2, insight_tab3 = st.tabs(["📈 Stressor Insights", "🎯 Personalized Teacher Insights", "📅 Schedule Analysis"])
+        # Insights tab with two focused sections
+        insight_tab1, insight_tab2 = st.tabs(["🎯 Personalized Teacher Insights", "📅 Schedule Analysis"])
         
         with insight_tab1:
             try:
                 from stressor_insights import display_stressor_insights
                 display_stressor_insights(st.session_state.stress_history, st.session_state.get('journal_entries', []))
             except Exception as e:
-                st.warning(f"Error displaying stressor insights: {str(e)}")
-        
-        with insight_tab2:
-            try:
-                from teacher_insights import display_personalized_insights
-                display_personalized_insights(st.session_state.stress_history, st.session_state.get('journal_entries', []))
-            except Exception as e:
                 st.warning(f"Error displaying teacher insights: {str(e)}")
         
-        with insight_tab3:
+        with insight_tab2:
             try:
                 # Check if user has calendar connected
                 from calendar_integration import CalendarIntegration
