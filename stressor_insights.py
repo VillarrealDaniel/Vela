@@ -120,7 +120,7 @@ def display_stressor_insights(stress_history, journal_entries):
         st.write("Get AI-powered insights about your stress patterns and teaching challenges.")
     
     with col2:
-        analyze_button = st.button("🔍 Analyze Now", help="Run AI analysis on your journal entries")
+        analyze_button = st.button("🔍 Analyze Now", help="Run AI analysis on your journal entries", key="analyze_now_button")
     
     # Only run analysis when button is clicked
     if analyze_button:
@@ -193,7 +193,7 @@ def display_stressor_insights(stress_history, journal_entries):
             """)
             
         # Add manual analysis button for immediate insights
-        if st.button("Process Entries Now"):
+        if st.button("Process Entries Now", key="process_entries_now"):
             with st.spinner("Analyzing your journal entries..."):
                 try:
                     from ai_analysis import run_scheduled_analysis
@@ -611,7 +611,7 @@ def display_basic_recommendations(stress_level, stressors):
                     st.write(f"**Expected Benefit:** {rec['expected_benefit']}")
                     
                     # Mark as applied button with effectiveness rating
-                    if st.button("I've tried this", key=f"applied_{rec['id']}"):
+                    if st.button("I've tried this", key=f"applied_rec_{rec['id']}"):
                         effectiveness = st.slider(
                             "How effective was this recommendation? (1-10)", 
                             1, 10, 5,
