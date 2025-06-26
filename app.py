@@ -672,11 +672,7 @@ if st.session_state.current_user:
                         except Exception as e:
                             st.error(f"Analysis error: {str(e)}")
                     
-                    # Calendar integration setup
-                    try:
-                        display_calendar_integration()
-                    except Exception as e:
-                        st.warning("No calendar connected yet. Set up calendar integration in Settings.")
+
                         
             except Exception as e:
                 st.error(f"Calendar integration error: {str(e)}")
