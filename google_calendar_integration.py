@@ -399,7 +399,7 @@ def display_google_calendar_setup():
         col1, col2 = st.columns(2)
         
         with col1:
-            if st.button("🔄 Sync Calendar Data", type="primary"):
+            if st.button("🔄 Sync Calendar Data", type="primary", key="sync_calendar_data_main"):
                 with st.spinner("Syncing calendar data..."):
                     success, message = google_cal.sync_calendar_data()
                     if success:
@@ -408,7 +408,7 @@ def display_google_calendar_setup():
                         st.error(message)
         
         with col2:
-            if st.button("🔌 Disconnect Calendar"):
+            if st.button("🔌 Disconnect Calendar", key="disconnect_calendar_main"):
                 # Remove stored tokens
                 if os.path.exists('.google_tokens.json'):
                     os.remove('.google_tokens.json')
@@ -436,7 +436,7 @@ def display_google_calendar_setup():
         """)
         
         # Simplified setup for testing
-        if st.button("🧪 Use Demo Calendar Data"):
+        if st.button("🧪 Use Demo Calendar Data", key="use_demo_calendar_main"):
             st.info("Using demo teacher schedule for testing. The Schedule Analysis tab will show correlation patterns with generated teaching events.")
             st.success("Demo calendar mode activated!")
         
@@ -456,7 +456,7 @@ def display_google_calendar_setup():
             client_id = st.text_input("Google Client ID:", type="password", help="From Google Cloud Console")
             client_secret = st.text_input("Google Client Secret:", type="password", help="From Google Cloud Console")
             
-            if st.button("Save OAuth Credentials") and client_id and client_secret:
+            if st.button("Save OAuth Credentials", key="save_oauth_creds_main") and client_id and client_secret:
                 google_cal.save_credentials(client_id, client_secret)
                 st.success("OAuth credentials saved! You can now connect your calendar.")
                 st.rerun()
