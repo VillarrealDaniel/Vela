@@ -813,13 +813,71 @@ if st.session_state.current_user:
                 value=st.session_state.user_preferences.get('grade_level', '')
             )
             
-            # Save personal info
-            if st.button("Save Personal Information"):
+            # Manual Schedule Entry
+            st.markdown("---")
+            st.subheader("📅 Teaching Schedule")
+            st.write("Enter your weekly teaching schedule for stress correlation analysis:")
+            
+            # Initialize schedule in session state if not exists
+            if 'manual_schedule' not in st.session_state:
+                st.session_state.manual_schedule = st.session_state.user_preferences.get('manual_schedule', [])
+            
+            # Display existing schedule entries
+            if st.session_state.manual_schedule:
+                st.write("**Current Schedule:**")
+                for i, entry in enumerate(st.session_state.manual_schedule):
+                    col1, col2, col3, col4, col5 = st.columns([2, 2, 3, 2, 1])
+                    with col1:
+                        st.write(entry['day'])
+                    with col2:
+                        st.write(f"{entry['start_time']} - {entry['end_time']}")
+                    with col3:
+                        st.write(entry['title'])
+                    with col4:
+                        st.write(entry['category'].title())
+                    with col5:
+                        if st.button("🗑️", key=f"delete_schedule_{i}"):
+                            st.session_state.manual_schedule.pop(i)
+                            st.rerun()
+            
+            # Add new schedule entry
+            with st.expander("➕ Add Schedule Entry"):
+                col1, col2 = st.columns(2)
+                with col1:
+                    day = st.selectbox("Day:", 
+                        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"])
+                    start_time = st.time_input("Start Time:", value=datetime.strptime("08:00", "%H:%M").time())
+                with col2:
+                    end_time = st.time_input("End Time:", value=datetime.strptime("09:30", "%H:%M").time())
+                    category = st.selectbox("Category:", 
+                        ["teaching", "planning", "meetings", "personal", "other"])
+                
+                title = st.text_input("Class/Activity:", placeholder="e.g., AP Biology - Period 1")
+                
+                if st.button("Add to Schedule", key="add_schedule_entry"):
+                    if title:
+                        new_entry = {
+                            'day': day,
+                            'start_time': start_time.strftime("%H:%M"),
+                            'end_time': end_time.strftime("%H:%M"),
+                            'title': title,
+                            'category': category
+                        }
+                        st.session_state.manual_schedule.append(new_entry)
+                        st.success(f"Added: {day} {start_time.strftime('%H:%M')}-{end_time.strftime('%H:%M')} {title}")
+                        st.rerun()
+                    else:
+                        st.warning("Please enter a class/activity name")
+            
+            # Save personal info and schedule
+            if st.button("Save Personal Information & Schedule"):
                 st.session_state.user_preferences['name'] = name
                 st.session_state.user_preferences['school'] = school
                 st.session_state.user_preferences['grade_level'] = grade_level
+                st.session_state.user_preferences['manual_schedule'] = st.session_state.manual_schedule
+                
                 save_user_preferences(st.session_state.user_preferences)
-                st.success("Personal information saved!")
+                st.success("Personal information and schedule saved!")
         
         with settings_tab4:
             st.subheader("🤖 AI Analysis Settings")
