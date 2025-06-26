@@ -791,6 +791,7 @@ if st.session_state.current_user:
             # Calendar Integration Settings
             st.subheader("📅 Calendar Integration")
             try:
+                st.session_state.calendar_context = "settings"
                 display_calendar_integration()
             except Exception as e:
                 st.error(f"Calendar integration error: {str(e)}")
