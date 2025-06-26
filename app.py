@@ -299,7 +299,7 @@ def update_stress_data():
                 baseline = st.session_state.stress_baseline if 'stress_baseline' in st.session_state and st.session_state.stress_baseline is not None else None
                 
                 # Use personalized data if available
-                st.session_state.stress_level = get_stress_level(
+                stress_level = get_stress_level(
                     latest_data, 
                     baseline=baseline, 
                     historical_data=historical_data
