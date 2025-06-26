@@ -386,9 +386,6 @@ def display_calendar_integration():
             st.warning("📅 No calendar connected yet")
     
     with col2:
-        # Generate unique key using timestamp to avoid conflicts
-        import time
-        unique_id = int(time.time() * 1000) % 10000
         if st.button("🔄 Sync Now", type="primary", key="sync_now_settings"):
             with st.spinner("Syncing calendar..."):
                 result = calendar_integration.sync_apple_calendar()
