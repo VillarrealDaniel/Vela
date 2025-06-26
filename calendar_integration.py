@@ -418,7 +418,7 @@ def display_calendar_integration():
         - Personal appointments and breaks
         """)
         
-        if st.button("Connect Apple Calendar", key=f"connect_apple_{context}"):
+        if st.button("Connect Apple Calendar", key=f"connect_apple_tab1_{context}"):
             result = calendar_integration.sync_apple_calendar()
             if result["status"] == "success":
                 st.success(f"✅ {result['message']} - {result['events_synced']} events synced")
@@ -440,7 +440,7 @@ def display_calendar_integration():
         
         # Placeholder for Google Calendar setup
         google_email = st.text_input("Google Account Email", placeholder="your-email@gmail.com")
-        if st.button("Connect Google Calendar", disabled=True, key=f"connect_google_{context}"):
+        if st.button("Connect Google Calendar", disabled=True, key=f"connect_google_tab2_{context}"):
             st.info("This feature will be available in the next update")
     
     with tab3:
@@ -457,7 +457,7 @@ def display_calendar_integration():
         canvas_url = st.text_input("Canvas URL", placeholder="https://yourschool.instructure.com")
         canvas_token = st.text_input("Canvas API Token", type="password", placeholder="Your Canvas API token")
         
-        if st.button("Connect Canvas LMS", key=f"connect_canvas_{context}"):
+        if st.button("Connect Canvas LMS", key=f"connect_canvas_tab3_{context}"):
             if canvas_url and canvas_token:
                 with st.spinner("Connecting to Canvas..."):
                     result = calendar_integration.sync_canvas_lms(canvas_token, canvas_url)
