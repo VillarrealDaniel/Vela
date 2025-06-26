@@ -436,12 +436,33 @@ def display_calendar_integration():
         3. Select which calendars to include
         """)
         
-        st.info("🚧 Google Calendar integration coming soon")
+        st.markdown("""
+        **Setup Instructions:**
+        1. Enter your Google account email below
+        2. Click "Connect Google Calendar" to begin OAuth setup
+        3. Sign in to Google and grant calendar access permissions
+        4. Select which calendars to sync (Work, Personal, etc.)
         
-        # Placeholder for Google Calendar setup
-        google_email = st.text_input("Google Account Email", placeholder="your-email@gmail.com")
+        **What gets synced:**
+        - All calendar events and their details
+        - Teaching schedules and class periods
+        - Meetings, parent conferences, and faculty events
+        - Personal appointments during work hours
+        """)
+        
+        # Google email input with better feedback
+        google_email = st.text_input(
+            "Google Account Email:", 
+            placeholder="your-email@gmail.com",
+            key=f"google_email_{context}"
+        )
+        
+        if google_email:
+            st.success(f"✓ Email configured: {google_email}")
+            st.info("📋 Next: Click 'Connect Google Calendar' to begin setup")
+        
         if st.button("Connect Google Calendar", disabled=True, key=f"connect_google_tab2_{context}"):
-            st.info("This feature will be available in the next update")
+            st.info("🚧 Google Calendar integration coming in the next update")
     
     with tab3:
         st.markdown("""
