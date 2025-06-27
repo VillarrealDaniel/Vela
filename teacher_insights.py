@@ -27,15 +27,15 @@ def analyze_teaching_stress_patterns(stress_history):
         if 'timestamp' in entry_copy:
             timestamp = entry_copy['timestamp']
             # Convert all timestamps to timezone-naive for pandas compatibility
-            if hasattr(timestamp, 'tz') and timestamp.tz is not None:
-                # Convert timezone-aware to UTC, then remove timezone
-                timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
-            elif isinstance(timestamp, str):
+            if isinstance(timestamp, str):
                 # Parse string timestamps as UTC and make timezone-naive
                 timestamp = pd.to_datetime(timestamp, utc=True).tz_localize(None)
             elif hasattr(timestamp, 'tzinfo') and timestamp.tzinfo is not None:
-                # Handle other timezone-aware datetime objects
+                # Handle timezone-aware datetime objects
                 timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
+            elif hasattr(timestamp, 'tz') and timestamp.tz is not None:
+                # Handle pandas Timestamp objects with timezone
+                timestamp = timestamp.tz_convert('UTC').tz_localize(None)
             entry_copy['timestamp'] = timestamp
         processed_history.append(entry_copy)
     
