@@ -407,13 +407,20 @@ def display_dashboard(stress_history, manual_mode=False):
                 st.warning(f"Error displaying stressor insights: {str(e)}. Continue journaling to see stress analysis.")
             
             try:
-                # Display personalized recommendations based on current stress level
-                # Pass the most recent stress level available
+                # Display smart context-aware recommendations
+                from smart_recommendations import display_smart_recommendations
                 current_stress_for_recs = stress_level
                 if current_stress_for_recs is None and stress_history:
                     current_stress_for_recs = stress_history[-1].get('stress_level')
                 
-                display_personalized_recommendations(current_stress_for_recs, journal_entries)
+                # Get user schedule if available
+                user_schedule = None
+                try:
+                    user_schedule = st.session_state.user_preferences.get('manual_schedule', [])
+                except:
+                    pass
+                
+                display_smart_recommendations(current_stress_for_recs, user_schedule)
             except Exception as e:
                 st.warning(f"Error displaying recommendations: {str(e)}. Please try refreshing the page.")
             
