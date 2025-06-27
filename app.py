@@ -453,29 +453,63 @@ def has_wearable_configured():
 # Initialize session state at app start
 init_session_state()
 
-# Main app interface
-st.set_page_config(page_title="Teacher Stress Monitor", page_icon="🔆", layout="wide")
+def main():
+    st.set_page_config(
+        page_title="🔆 Teacher Stress Monitor",
+        page_icon="🔆",
+        layout="wide",
+        initial_sidebar_state="expanded"
+    )
+    
+    # Check authentication first
+    auth_manager = get_auth_manager()
+    if not auth_manager.is_authenticated():
+        auth_manager.display_auth_interface()
+        return
+    
+    init_session_state()
+    
+    # Initialize sync manager and perform background sync
+    sync_manager = get_sync_manager()
+    sync_manager.auto_sync_in_background()
+    
+    # Get current authenticated user
+    current_user = auth_manager.get_current_user()
+    
+    # Main sidebar
+    with st.sidebar:
+        st.header("🔆 Teacher Stress Monitor")
+        
+        # User info
+        if current_user:
+            st.write(f"**{current_user.get('name', 'User')}**")
+            if current_user.get('school'):
+                st.write(f"📍 {current_user['school']}")
+            if current_user.get('grade_level'):
+                st.write(f"📚 {current_user['grade_level']}")
+        
+        # Sync status
+        sync_manager.display_sync_status()
+        
+        st.markdown("---")
+        
+        # Navigation
+        st.subheader("Navigation")
+        
+        # Sign out button
+        if st.button("Sign Out", type="secondary"):
+            auth_manager.sign_out_user()
+            st.rerun()
 
-# User Management Header - but allow bypass for basic functionality
-user_manager = UserManager()
-display_user_setup(user_manager)
-
-# Auto-select a default user if none selected to maintain functionality
-if not st.session_state.current_user:
-    # Set a default user to bypass the login requirement
-    st.session_state.current_user = "Default User"
-
-# Main app content
-if st.session_state.current_user:
-    # Regular user tabs
+    # Main app content - Regular user tabs
     tab1, tab2, tab3, tab4, tab5 = st.tabs(["🏠 Dashboard", "🔆 Self-Regulation", "📖 Journal", "📊 Insights", "⚙️ Settings"])
     
     with tab1:
         st.title("🔆 Teacher Stress Monitor")
         
         # Check for user role and display appropriate dashboard
-        user_role = get_current_user_role()
-        if user_role in ['Coach', 'Admin']:
+        user_role = current_user.get('role', 'teacher')
+        if user_role in ['coach', 'administrator']:
             if st.button("🎯 Access Coach Dashboard", type="primary"):
                 st.session_state.show_coach_dashboard = True
                 st.rerun()
@@ -1097,5 +1131,7 @@ if st.session_state.current_user:
                         st.error("Please connect your OURA Ring first.")
                 except Exception as e:
                     st.error(f"Error retrieving historical data: {str(e)}")
-else:
-    st.info("Please select a user account to continue.")
+
+
+if __name__ == "__main__":
+    main()

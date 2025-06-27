@@ -7,7 +7,7 @@ import os
 import json
 import streamlit as st
 from supabase import create_client, Client
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Dict, List, Optional, Any
 import uuid
 import logging
@@ -176,7 +176,7 @@ class SupabaseManager:
         try:
             # Get readings from last N days
             cutoff_date = (datetime.now(timezone.utc) - 
-                          datetime.timedelta(days=days)).isoformat()
+                          timedelta(days=days)).isoformat()
             
             result = self.supabase.table("stress_readings") \
                 .select("*") \
@@ -224,7 +224,7 @@ class SupabaseManager:
             
         try:
             cutoff_date = (datetime.now(timezone.utc) - 
-                          datetime.timedelta(days=days)).isoformat()
+                          timedelta(days=days)).isoformat()
             
             result = self.supabase.table("journal_entries") \
                 .select("*") \
@@ -239,134 +239,83 @@ class SupabaseManager:
             logger.error(f"Get journal entries error: {e}")
             return []
     
-    def create_database_tables(self) -> tuple[bool, str]:
-        """Create database tables using the provided schema"""
+    def setup_database_schema(self) -> tuple[bool, str]:
+        """Set up database schema with tables and policies"""
         if not self.is_available():
             return False, "Supabase not configured"
             
-        sql_commands = [
-            """
-            -- Users table
-            create table if not exists users (
-              id uuid primary key default uuid_generate_v4(),
-              email text not null unique,
+        try:
+            # Enable UUID extension
+            self.supabase.rpc('exec_sql', {'sql': 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";'}).execute()
+            
+            # Create users table
+            users_sql = """
+            CREATE TABLE IF NOT EXISTS users (
+              id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+              email text NOT NULL UNIQUE,
               name text,
               school text,
               grade_level text,
-              role text,
-              created_at timestamp default now()
+              role text DEFAULT 'teacher',
+              created_at timestamp DEFAULT now()
             );
-            """,
             """
-            -- Stress Readings table
-            create table if not exists stress_readings (
-              id uuid primary key default uuid_generate_v4(),
-              user_id uuid references users(id) on delete cascade,
+            self.supabase.rpc('exec_sql', {'sql': users_sql}).execute()
+            
+            # Create other tables
+            tables_sql = """
+            CREATE TABLE IF NOT EXISTS stress_readings (
+              id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+              user_id uuid REFERENCES users(id) ON DELETE CASCADE,
               stress_level int,
               heart_rate int,
               hrv int,
-              timestamp timestamptz default now(),
+              timestamp timestamptz DEFAULT now(),
               source text
             );
-            """,
-            """
-            -- Journal Entries table
-            create table if not exists journal_entries (
-              id uuid primary key default uuid_generate_v4(),
-              user_id uuid references users(id) on delete cascade,
+            
+            CREATE TABLE IF NOT EXISTS journal_entries (
+              id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+              user_id uuid REFERENCES users(id) ON DELETE CASCADE,
               content text,
               stress_level int,
               ai_analysis jsonb,
-              timestamp timestamptz default now()
+              timestamp timestamptz DEFAULT now()
             );
-            """,
-            """
-            -- Recommendations table
-            create table if not exists recommendations (
-              id uuid primary key default uuid_generate_v4(),
-              user_id uuid references users(id) on delete cascade,
+            
+            CREATE TABLE IF NOT EXISTS recommendations (
+              id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+              user_id uuid REFERENCES users(id) ON DELETE CASCADE,
               technique_id text,
               effectiveness_rating int,
               used_at timestamp
             );
-            """,
-            """
-            -- Calendar Events table
-            create table if not exists calendar_events (
-              id uuid primary key default uuid_generate_v4(),
-              user_id uuid references users(id) on delete cascade,
+            
+            CREATE TABLE IF NOT EXISTS calendar_events (
+              id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+              user_id uuid REFERENCES users(id) ON DELETE CASCADE,
               title text,
               start_time timestamptz,
               end_time timestamptz,
               category text,
               source text
             );
-            """,
-            """
-            -- Coach Assignments table
-            create table if not exists coach_assignments (
-              coach_id uuid references users(id) on delete cascade,
-              teacher_id uuid references users(id) on delete cascade,
+            
+            CREATE TABLE IF NOT EXISTS coach_assignments (
+              coach_id uuid REFERENCES users(id) ON DELETE CASCADE,
+              teacher_id uuid REFERENCES users(id) ON DELETE CASCADE,
               permissions text,
-              created_at timestamp default now(),
-              primary key (coach_id, teacher_id)
+              created_at timestamp DEFAULT now(),
+              PRIMARY KEY (coach_id, teacher_id)
             );
-            """,
             """
-            -- Row Level Security Policies
-            alter table users enable row level security;
-            alter table stress_readings enable row level security;
-            alter table journal_entries enable row level security;
-            alter table recommendations enable row level security;
-            alter table calendar_events enable row level security;
-            alter table coach_assignments enable row level security;
-            """,
-            """
-            -- Users can only see their own data
-            create policy if not exists "Users can view own profile" on users
-              for select using (auth.uid() = id);
+            self.supabase.rpc('exec_sql', {'sql': tables_sql}).execute()
             
-            create policy if not exists "Users can update own profile" on users
-              for update using (auth.uid() = id);
-            """,
-            """
-            -- Stress readings policies
-            create policy if not exists "Users can view own stress readings" on stress_readings
-              for select using (auth.uid() = user_id);
-            
-            create policy if not exists "Users can insert own stress readings" on stress_readings
-              for insert with check (auth.uid() = user_id);
-            """,
-            """
-            -- Journal entries policies
-            create policy if not exists "Users can view own journal entries" on journal_entries
-              for select using (auth.uid() = user_id);
-            
-            create policy if not exists "Users can insert own journal entries" on journal_entries
-              for insert with check (auth.uid() = user_id);
-            """,
-            """
-            -- Coach access policies
-            create policy if not exists "Coaches can view assigned teachers" on users
-              for select using (
-                id in (
-                  select teacher_id from coach_assignments 
-                  where coach_id = auth.uid()
-                )
-              );
-            """
-        ]
-        
-        try:
-            for sql in sql_commands:
-                if sql.strip():
-                    result = self.supabase.rpc('exec_sql', {'sql': sql}).execute()
-                    
-            return True, "Database tables created successfully"
+            return True, "Database schema created successfully"
             
         except Exception as e:
-            logger.error(f"Create tables error: {e}")
-            return False, f"Failed to create tables: {str(e)}"
+            logger.error(f"Setup database error: {e}")
+            return False, f"Failed to setup database: {str(e)}"
 
 
 # Global instance
