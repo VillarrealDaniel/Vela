@@ -239,83 +239,36 @@ class SupabaseManager:
             logger.error(f"Get journal entries error: {e}")
             return []
     
-    def setup_database_schema(self) -> tuple[bool, str]:
-        """Set up database schema with tables and policies"""
+    def verify_tables_exist(self) -> tuple[bool, str]:
+        """Verify that required tables exist in the database"""
         if not self.is_available():
             return False, "Supabase not configured"
             
         try:
-            # Enable UUID extension
-            self.supabase.rpc('exec_sql', {'sql': 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";'}).execute()
+            # Try to query each table to see if it exists
+            required_tables = [
+                "users", "stress_readings", "journal_entries", 
+                "recommendations", "calendar_events", "coach_assignments"
+            ]
             
-            # Create users table
-            users_sql = """
-            CREATE TABLE IF NOT EXISTS users (
-              id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-              email text NOT NULL UNIQUE,
-              name text,
-              school text,
-              grade_level text,
-              role text DEFAULT 'teacher',
-              created_at timestamp DEFAULT now()
-            );
-            """
-            self.supabase.rpc('exec_sql', {'sql': users_sql}).execute()
+            existing_tables = []
+            for table in required_tables:
+                try:
+                    # Simple query to check if table exists
+                    result = self.supabase.table(table).select("*").limit(1).execute()
+                    existing_tables.append(table)
+                except Exception:
+                    pass  # Table doesn't exist or no access
             
-            # Create other tables
-            tables_sql = """
-            CREATE TABLE IF NOT EXISTS stress_readings (
-              id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-              user_id uuid REFERENCES users(id) ON DELETE CASCADE,
-              stress_level int,
-              heart_rate int,
-              hrv int,
-              timestamp timestamptz DEFAULT now(),
-              source text
-            );
-            
-            CREATE TABLE IF NOT EXISTS journal_entries (
-              id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-              user_id uuid REFERENCES users(id) ON DELETE CASCADE,
-              content text,
-              stress_level int,
-              ai_analysis jsonb,
-              timestamp timestamptz DEFAULT now()
-            );
-            
-            CREATE TABLE IF NOT EXISTS recommendations (
-              id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-              user_id uuid REFERENCES users(id) ON DELETE CASCADE,
-              technique_id text,
-              effectiveness_rating int,
-              used_at timestamp
-            );
-            
-            CREATE TABLE IF NOT EXISTS calendar_events (
-              id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
-              user_id uuid REFERENCES users(id) ON DELETE CASCADE,
-              title text,
-              start_time timestamptz,
-              end_time timestamptz,
-              category text,
-              source text
-            );
-            
-            CREATE TABLE IF NOT EXISTS coach_assignments (
-              coach_id uuid REFERENCES users(id) ON DELETE CASCADE,
-              teacher_id uuid REFERENCES users(id) ON DELETE CASCADE,
-              permissions text,
-              created_at timestamp DEFAULT now(),
-              PRIMARY KEY (coach_id, teacher_id)
-            );
-            """
-            self.supabase.rpc('exec_sql', {'sql': tables_sql}).execute()
-            
-            return True, "Database schema created successfully"
+            if len(existing_tables) == len(required_tables):
+                return True, f"All {len(existing_tables)} tables exist and accessible"
+            else:
+                missing = set(required_tables) - set(existing_tables)
+                return False, f"Missing tables: {', '.join(missing)}. Please create them manually in Supabase dashboard."
             
         except Exception as e:
-            logger.error(f"Setup database error: {e}")
-            return False, f"Failed to setup database: {str(e)}"
+            logger.error(f"Verify tables error: {e}")
+            return False, f"Failed to verify tables: {str(e)}"
 
 
 # Global instance

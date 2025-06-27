@@ -508,7 +508,7 @@ def main():
         st.title("🔆 Teacher Stress Monitor")
         
         # Check for user role and display appropriate dashboard
-        user_role = current_user.get('role', 'teacher')
+        user_role = current_user.get('role', 'teacher') if current_user else 'teacher'
         if user_role in ['coach', 'administrator']:
             if st.button("🎯 Access Coach Dashboard", type="primary"):
                 st.session_state.show_coach_dashboard = True
