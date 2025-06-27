@@ -737,16 +737,56 @@ if st.session_state.current_user:
             # Device connection status
             if st.session_state.user_token:
                 st.success("✅ OURA Ring connected")
-                if st.button("Disconnect OURA Ring"):
-                    st.session_state.user_token = None
-                    st.session_state.notification_active = False
+                col1, col2 = st.columns(2)
+                with col1:
+                    if st.button("Disconnect OURA Ring"):
+                        st.session_state.user_token = None
+                        st.session_state.notification_active = False
+                        
+                        # Remove saved token file if it exists
+                        if os.path.exists(".api_token.json"):
+                            os.remove(".api_token.json")
+                        
+                        st.success("OURA Ring disconnected")
+                        st.rerun()
+                
+                with col2:
+                    if st.button("Switch Device"):
+                        st.session_state.show_device_options = True
+                
+                # Show device options if requested
+                if st.session_state.get('show_device_options', False):
+                    st.markdown("---")
+                    st.write("**Switch to a different device or entry method:**")
                     
-                    # Remove saved token file if it exists
-                    if os.path.exists(".api_token.json"):
-                        os.remove(".api_token.json")
+                    device_col1, device_col2, device_col3 = st.columns(3)
                     
-                    st.success("OURA Ring disconnected")
-                    st.rerun()
+                    with device_col1:
+                        st.markdown("### 📱 Apple Health")
+                        st.write("Heart rate, activity, and wellness data from Apple Watch and iPhone.")
+                        if st.button("Switch to Apple Health", key="switch_apple"):
+                            st.info("Apple Health integration coming soon! Disconnect OURA first, then use Manual Entry.")
+                    
+                    with device_col2:
+                        st.markdown("### 📝 Manual Entry")
+                        st.write("No wearable? Enter stress levels manually throughout your day.")
+                        if st.button("Switch to Manual Entry", key="switch_manual"):
+                            st.session_state.user_token = None
+                            st.session_state.manual_mode = True
+                            if os.path.exists(".api_token.json"):
+                                os.remove(".api_token.json")
+                            st.success("Switched to manual entry mode!")
+                            st.rerun()
+                    
+                    with device_col3:
+                        st.markdown("### 📊 Other Devices")
+                        st.write("Fitbit, WHOOP, Garmin, etc.")
+                        if st.button("View Other Options", key="view_other"):
+                            st.info("Additional integrations in development. Use Manual Entry for now.")
+                    
+                    if st.button("Cancel", key="cancel_switch"):
+                        st.session_state.show_device_options = False
+                        st.rerun()
             elif st.session_state.manual_mode:
                 st.info("📝 Manual entry mode enabled")
                 if st.button("Switch to Device Mode"):
