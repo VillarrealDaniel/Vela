@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import random
 import pytz
 
@@ -456,6 +456,29 @@ def display_personalized_insights(stress_history, journal_entries):
     # Return early if no data to display insights
     if not stress_history:
         st.info("Generate stress data to unlock personalized teaching insights")
+        return
+    
+    # Process stress history with timezone-safe conversion
+    try:
+        processed_stress_history = []
+        for entry in stress_history:
+            entry_copy = entry.copy()
+            # Ensure timestamp is timezone-naive for pandas
+            if 'timestamp' in entry_copy:
+                timestamp = entry_copy['timestamp']
+                if hasattr(timestamp, 'tz') and timestamp.tz is not None:
+                    # Convert to UTC and then remove timezone info
+                    timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
+                elif isinstance(timestamp, str):
+                    # Parse string timestamps and ensure timezone-naive
+                    timestamp = pd.to_datetime(timestamp, utc=True).tz_localize(None)
+                entry_copy['timestamp'] = timestamp
+            processed_stress_history.append(entry_copy)
+        
+        # Use processed data for analysis
+        stress_history = processed_stress_history
+    except Exception as e:
+        st.warning(f"Error processing timestamp data: {str(e)}")
         return
     
     # Create two columns for layout
