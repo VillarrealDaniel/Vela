@@ -29,6 +29,9 @@ class AuthManager:
             self.display_user_dashboard(current_user)
             return
         
+        # Recommend local accounts for easier setup
+        st.info("💡 **Quick Start**: Use 'Create Local Account' below for immediate access without email verification")
+        
         # Show authentication options
         auth_tab1, auth_tab2 = st.tabs(["Sign In", "Sign Up"])
         
@@ -48,20 +51,20 @@ class AuthManager:
             
             col1, col2 = st.columns(2)
             with col1:
-                cloud_signin = st.form_submit_button("Sign In (Cloud)", type="primary")
+                local_signin = st.form_submit_button("Sign In (Local)", type="primary")
             with col2:
-                local_signin = st.form_submit_button("Sign In (Local)", type="secondary")
+                cloud_signin = st.form_submit_button("Sign In (Cloud)", type="secondary")
             
             if cloud_signin or local_signin:
                 if email and password:
-                    if cloud_signin:
-                        self.authenticate_user(email, password)
-                    else:
+                    if local_signin:
                         if self.authenticate_local(email, password):
                             st.success("Signed in locally")
                             st.rerun()
                         else:
                             st.error("Invalid local credentials")
+                    else:
+                        self.authenticate_user(email, password)
                 else:
                     st.error("Please enter both email and password")
     
@@ -70,10 +73,16 @@ class AuthManager:
         st.subheader("Create Your Account")
         
         # Show info about local vs cloud accounts
+        st.markdown("""
+        **Account Types:**
+        - **Local Account** (Recommended): Instant access, no email verification needed
+        - **Cloud Account**: Requires email verification but enables sync across devices
+        """)
+        
         if self.supabase.is_available():
-            st.info("Creating a cloud account enables sync across devices. If you have issues, you can create a local account instead.")
+            st.warning("⚠️ Cloud accounts require email verification and may redirect to external pages")
         else:
-            st.info("Cloud sync unavailable. Creating local account only.")
+            st.info("Cloud sync unavailable. Local accounts only.")
         
         with st.form("sign_up_form"):
             col1, col2 = st.columns(2)
@@ -93,9 +102,9 @@ class AuthManager:
             
             col1, col2 = st.columns(2)
             with col1:
-                cloud_signup = st.form_submit_button("Create Cloud Account", type="primary")
+                local_signup = st.form_submit_button("Create Local Account", type="primary")
             with col2:
-                local_signup = st.form_submit_button("Create Local Account", type="secondary")
+                cloud_signup = st.form_submit_button("Create Cloud Account", type="secondary")
             
             if cloud_signup or local_signup:
                 if email and password and name:
@@ -108,14 +117,14 @@ class AuthManager:
                             "grade_level": grade_level,
                             "role": role
                         }
-                        if cloud_signup:
-                            self.register_user(email, password, user_data)
-                        else:
+                        if local_signup:
                             if self.register_local(email, password, user_data):
                                 st.success("Local account created successfully!")
                                 st.rerun()
                             else:
                                 st.error("Failed to create local account")
+                        else:
+                            self.register_user(email, password, user_data)
                 else:
                     st.error("Please fill in all required fields (Name, Email, Password)")
     
