@@ -46,11 +46,22 @@ class AuthManager:
             email = st.text_input("Email", placeholder="your-email@school.edu")
             password = st.text_input("Password", type="password")
             
-            submitted = st.form_submit_button("Sign In", type="primary")
+            col1, col2 = st.columns(2)
+            with col1:
+                cloud_signin = st.form_submit_button("Sign In (Cloud)", type="primary")
+            with col2:
+                local_signin = st.form_submit_button("Sign In (Local)", type="secondary")
             
-            if submitted:
+            if cloud_signin or local_signin:
                 if email and password:
-                    self.authenticate_user(email, password)
+                    if cloud_signin:
+                        self.authenticate_user(email, password)
+                    else:
+                        if self.authenticate_local(email, password):
+                            st.success("Signed in locally")
+                            st.rerun()
+                        else:
+                            st.error("Invalid local credentials")
                 else:
                     st.error("Please enter both email and password")
     
@@ -58,13 +69,19 @@ class AuthManager:
         """Display sign up form"""
         st.subheader("Create Your Account")
         
+        # Show info about local vs cloud accounts
+        if self.supabase.is_available():
+            st.info("Creating a cloud account enables sync across devices. If you have issues, you can create a local account instead.")
+        else:
+            st.info("Cloud sync unavailable. Creating local account only.")
+        
         with st.form("sign_up_form"):
             col1, col2 = st.columns(2)
             
             with col1:
                 name = st.text_input("Full Name", placeholder="Jane Smith")
                 email = st.text_input("Email", placeholder="jane.smith@school.edu")
-                password = st.text_input("Password", type="password")
+                password = st.text_input("Password", type="password", help="Minimum 6 characters")
                 
             with col2:
                 school = st.text_input("School/Organization", placeholder="Springfield Elementary")
@@ -74,17 +91,31 @@ class AuthManager:
                 )
                 role = st.selectbox("Role", ["teacher", "coach", "administrator"])
             
-            submitted = st.form_submit_button("Create Account", type="primary")
+            col1, col2 = st.columns(2)
+            with col1:
+                cloud_signup = st.form_submit_button("Create Cloud Account", type="primary")
+            with col2:
+                local_signup = st.form_submit_button("Create Local Account", type="secondary")
             
-            if submitted:
+            if cloud_signup or local_signup:
                 if email and password and name:
-                    user_data = {
-                        "name": name,
-                        "school": school,
-                        "grade_level": grade_level,
-                        "role": role
-                    }
-                    self.register_user(email, password, user_data)
+                    if len(password) < 6:
+                        st.error("Password must be at least 6 characters long")
+                    else:
+                        user_data = {
+                            "name": name,
+                            "school": school,
+                            "grade_level": grade_level,
+                            "role": role
+                        }
+                        if cloud_signup:
+                            self.register_user(email, password, user_data)
+                        else:
+                            if self.register_local(email, password, user_data):
+                                st.success("Local account created successfully!")
+                                st.rerun()
+                            else:
+                                st.error("Failed to create local account")
                 else:
                     st.error("Please fill in all required fields (Name, Email, Password)")
     
@@ -117,49 +148,37 @@ class AuthManager:
             st.info("💾 Local mode - data stored locally")
     
     def authenticate_user(self, email: str, password: str):
-        """Authenticate user with Supabase or local fallback"""
-        # Try Supabase first
-        if self.supabase.is_available():
-            success, message = self.supabase.sign_in(email, password)
-            if success:
-                st.success(message)
-                st.rerun()
-            else:
-                st.error(message)
-                # Try local fallback
-                if self.authenticate_local(email, password):
-                    st.info("Signed in locally - will sync when cloud is available")
-                    st.rerun()
+        """Authenticate user with Supabase"""
+        if not self.supabase.is_available():
+            st.error("Cloud sign in unavailable. Please try signing in locally.")
+            return
+            
+        success, message = self.supabase.sign_in(email, password)
+        if success:
+            st.success(message)
+            st.rerun()
         else:
-            # Use local authentication
-            if self.authenticate_local(email, password):
-                st.success("Signed in locally")
-                st.rerun()
-            else:
-                st.error("Invalid email or password")
+            st.error(message)
+            if "credentials" in message.lower():
+                st.info("Double-check your email and password, or try signing in locally if you created a local account.")
     
     def register_user(self, email: str, password: str, user_data: Dict[str, Any]):
-        """Register new user with Supabase or local fallback"""
-        # Try Supabase first
-        if self.supabase.is_available():
-            success, message = self.supabase.sign_up(email, password, user_data)
-            if success:
-                st.success(message)
-                st.rerun()
+        """Register new user with Supabase"""
+        if not self.supabase.is_available():
+            st.error("Cloud registration unavailable. Please try creating a local account.")
+            return
+            
+        success, message = self.supabase.sign_up(email, password, user_data)
+        if success:
+            st.success(message)
+            if "check your email" in message.lower():
+                st.info("Please check your email and click the confirmation link, then return to sign in.")
             else:
-                st.error(message)
-                # Offer local registration as fallback
-                if st.button("Register Locally Instead"):
-                    if self.register_local(email, password, user_data):
-                        st.success("Account created locally - will sync when cloud is available")
-                        st.rerun()
+                st.rerun()
         else:
-            # Use local registration
-            if self.register_local(email, password, user_data):
-                st.success("Account created locally")
-                st.rerun()
-            else:
-                st.error("Failed to create local account")
+            st.error(message)
+            if "email" in message.lower() or "confirm" in message.lower():
+                st.info("Try creating a local account if you don't want to use email confirmation.")
     
     def authenticate_local(self, email: str, password: str) -> bool:
         """Authenticate user locally using JSON file"""

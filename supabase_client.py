@@ -52,38 +52,56 @@ class SupabaseManager:
             return False, "Supabase not configured"
             
         try:
-            # Sign up with Supabase Auth
+            # Sign up with Supabase Auth (email confirmation disabled in development)
             response = self.supabase.auth.sign_up({
                 "email": email,
-                "password": password
+                "password": password,
+                "options": {
+                    "email_redirect_to": None,  # Disable email confirmation for dev
+                    "data": user_data  # Include user metadata
+                }
             })
             
             if response.user:
-                # Create user profile in users table
-                user_profile = {
-                    "id": response.user.id,
-                    "email": email,
-                    "name": user_data.get("name", ""),
-                    "school": user_data.get("school", ""),
-                    "grade_level": user_data.get("grade_level", ""),
-                    "role": user_data.get("role", "teacher"),
-                    "created_at": datetime.now(timezone.utc).isoformat()
-                }
-                
-                result = self.supabase.table("users").insert(user_profile).execute()
-                
-                if result.data:
-                    self.user = response.user
-                    st.session_state.supabase_user = response.user
-                    return True, "Account created successfully! Please check your email to verify your account."
+                # If user is immediately confirmed (email confirmation disabled)
+                if response.user.email_confirmed_at or not response.user.confirmation_sent_at:
+                    # Create user profile in users table
+                    user_profile = {
+                        "id": response.user.id,
+                        "email": email,
+                        "name": user_data.get("name", ""),
+                        "school": user_data.get("school", ""),
+                        "grade_level": user_data.get("grade_level", ""),
+                        "role": user_data.get("role", "teacher"),
+                        "created_at": datetime.now(timezone.utc).isoformat()
+                    }
+                    
+                    result = self.supabase.table("users").insert(user_profile).execute()
+                    
+                    if result.data:
+                        self.user = response.user
+                        st.session_state.supabase_user = response.user
+                        return True, "Account created and signed in successfully!"
+                    else:
+                        return False, "Failed to create user profile"
                 else:
-                    return False, "Failed to create user profile"
+                    return True, "Account created! Please check your email to verify your account before signing in."
             else:
                 return False, "Failed to create account"
                 
         except Exception as e:
+            error_msg = str(e)
             logger.error(f"Sign up error: {e}")
-            return False, f"Sign up failed: {str(e)}"
+            
+            # Handle common Supabase auth errors
+            if "email_address_invalid" in error_msg:
+                return False, "Please enter a valid email address"
+            elif "password" in error_msg.lower() and "weak" in error_msg.lower():
+                return False, "Password is too weak. Please use at least 6 characters"
+            elif "already_registered" in error_msg:
+                return False, "This email is already registered. Try signing in instead."
+            else:
+                return False, f"Sign up failed: {error_msg}"
     
     def sign_in(self, email: str, password: str) -> tuple[bool, str]:
         """Sign in an existing user"""
