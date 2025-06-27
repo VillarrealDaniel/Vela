@@ -121,6 +121,7 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 - **June 26, 2025**: Implemented manual schedule entry with bulk day selection for recurring classes
 - **June 26, 2025**: Enhanced calendar integration with cost-free manual schedule solution
+- **June 27, 2025**: Implemented CalDAV integration for cost-free calendar sync with Apple iCloud, Google Calendar, and any CalDAV server
 - **June 27, 2025**: Restored missing wearable device options (Apple Health, Fitbit, WHOOP) in Settings device connection interface
 - **June 26, 2025**: Implemented Smart Recommendations Engine with context-aware, adaptive suggestions based on teaching schedule and stress patterns
 - **June 26, 2025**: Updated app emoji from meditating person to bright button (🔆) for clarity and awareness theme

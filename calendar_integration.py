@@ -466,26 +466,30 @@ def display_calendar_integration():
     
     with tab1:
         st.markdown("""
-        ### Apple Calendar Integration
+        ### Apple iCloud Calendar (CalDAV)
         
-        **Setup Instructions:**
-        1. On your iPhone/iPad: Settings → Privacy & Security → Calendars → Allow access
-        2. In the app: Sign in with your Apple ID when prompted
-        3. Select which calendars to sync (Work, Personal, etc.)
+        **Cost-Free Integration using CalDAV Protocol**
         
-        **What gets synced:**
-        - All calendar events and their details
-        - Class schedules and meeting times
-        - Personal appointments and breaks
+        No API fees or developer accounts required. Connect directly to your iCloud calendar.
         """)
         
-        if st.button("Connect Apple Calendar", key="connect_apple_settings"):
-            result = calendar_integration.sync_apple_calendar()
-            if result["status"] == "success":
-                st.success(f"✅ {result['message']} - {result['events_synced']} events synced")
-                st.rerun()
-            else:
-                st.error(f"❌ {result['message']}")
+        try:
+            from caldav_integration import display_caldav_setup
+            display_caldav_setup()
+        except ImportError:
+            st.error("CalDAV integration not available. Please check dependencies.")
+        except Exception as e:
+            st.warning(f"CalDAV setup temporarily unavailable: {str(e)}")
+            
+            # Fallback to demo mode
+            st.info("Using demo calendar mode for now.")
+            if st.button("Connect Apple Calendar (Demo)", key="connect_apple_demo"):
+                result = calendar_integration.sync_apple_calendar()
+                if result["status"] == "success":
+                    st.success(f"✅ {result['message']} - {result['events_synced']} events synced")
+                    st.rerun()
+                else:
+                    st.error(f"❌ {result['message']}")
     
     with tab2:
         st.markdown("""
