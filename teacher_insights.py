@@ -22,30 +22,57 @@ def analyze_teaching_stress_patterns(stress_history):
     
     # Preprocess timestamps to ensure pandas compatibility
     processed_history = []
-    for entry in stress_history:
+    for i, entry in enumerate(stress_history):
         entry_copy = entry.copy()
         if 'timestamp' in entry_copy:
             timestamp = entry_copy['timestamp']
-            # Convert all timestamps to timezone-naive for pandas compatibility
-            if isinstance(timestamp, str):
-                # Parse string timestamps as UTC and make timezone-naive
-                timestamp = pd.to_datetime(timestamp, utc=True).tz_localize(None)
-            elif hasattr(timestamp, 'tzinfo') and timestamp.tzinfo is not None:
-                # Handle timezone-aware datetime objects
-                timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
-            elif hasattr(timestamp, 'tz') and timestamp.tz is not None:
-                # Handle pandas Timestamp objects with timezone
-                timestamp = timestamp.tz_convert('UTC').tz_localize(None)
-            entry_copy['timestamp'] = timestamp
+            original_type = type(timestamp).__name__
+            
+            try:
+                # Convert all timestamps to timezone-naive for pandas compatibility
+                if isinstance(timestamp, str):
+                    # Parse string timestamps as UTC and make timezone-naive
+                    timestamp = pd.to_datetime(timestamp, utc=True).tz_localize(None)
+                elif hasattr(timestamp, 'tzinfo') and timestamp.tzinfo is not None:
+                    # Handle timezone-aware datetime objects
+                    timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
+                elif hasattr(timestamp, 'tz') and timestamp.tz is not None:
+                    # Handle pandas Timestamp objects with timezone
+                    timestamp = timestamp.tz_convert('UTC').tz_localize(None)
+                elif hasattr(timestamp, 'dt') and hasattr(timestamp.dt, 'tz_localize'):
+                    # Handle Series with timezone info
+                    timestamp = timestamp.dt.tz_localize(None) if timestamp.dt.tz is not None else timestamp
+                else:
+                    # Ensure it's a proper datetime object
+                    timestamp = pd.to_datetime(timestamp)
+                    
+                entry_copy['timestamp'] = timestamp
+            except Exception as e:
+                # If all else fails, use current time without timezone
+                entry_copy['timestamp'] = datetime.now().replace(tzinfo=None)
+                
         processed_history.append(entry_copy)
     
     # Convert to DataFrame for easier analysis
-    df = pd.DataFrame(processed_history)
-    
-    # Ensure timestamp is datetime (should be timezone-naive now)
-    if 'timestamp' in df.columns and len(df) > 0:
-        if df['timestamp'].dtype == 'object':
-            df['timestamp'] = pd.to_datetime(df['timestamp'])
+    try:
+        df = pd.DataFrame(processed_history)
+        
+        # Force timezone-naive conversion for pandas compatibility
+        if 'timestamp' in df.columns and len(df) > 0:
+            if df['timestamp'].dtype == 'object':
+                df['timestamp'] = pd.to_datetime(df['timestamp'])
+            
+            # Final safety check - ensure no timezone info remains
+            if hasattr(df['timestamp'].dtype, 'tz') and df['timestamp'].dtype.tz is not None:
+                df['timestamp'] = df['timestamp'].dt.tz_localize(None)
+    except Exception as e:
+        # Return basic insights if DataFrame conversion fails
+        return {
+            'total_entries': len(stress_history),
+            'avg_stress': sum(entry.get('stress_level', 5.0) for entry in stress_history) / len(stress_history),
+            'max_stress': max(entry.get('stress_level', 5.0) for entry in stress_history),
+            'min_stress': min(entry.get('stress_level', 5.0) for entry in stress_history)
+        }
         
         # For display purposes, convert back to user's local timezone later
         # Store original for display
