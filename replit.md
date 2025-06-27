@@ -100,10 +100,26 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 ## Pending Tasks
 
-### TASK: "Timezone Architecture Overhaul" 
+### TASK: "Supabase Integration Implementation" 
 **Priority**: High  
+**Estimated Time**: 2-3 hours uninterrupted work  
+**Status**: Ready to implement - awaiting Supabase credentials  
+
+**Phase 1 Plan**: Hybrid Mode Implementation
+1. **Authentication & User Management**: Supabase Auth with fallback to local storage
+2. **Database Schema**: Create tables using provided SQL schema
+3. **Row-Level Security**: Implement user isolation and coach permissions
+4. **Sync Layer**: Bidirectional sync between Supabase and local JSON files
+5. **Testing**: Verify cross-device sync and offline functionality
+
+**Required Credentials**: SUPABASE_URL and SUPABASE_ANON_KEY from user's project dashboard
+
+**Database Schema**: Complete SQL schema provided by user for users, stress_readings, journal_entries, recommendations, calendar_events, and coach_assignments tables
+
+### TASK: "Timezone Architecture Overhaul" 
+**Priority**: Medium  
 **Estimated Time**: 3-4 hours uninterrupted work  
-**Status**: Planned - awaiting user availability  
+**Status**: Deferred pending Supabase integration  
 
 **Issue**: Persistent timezone conversion errors in teacher insights due to mixed timezone-aware and timezone-naive timestamps throughout the application.
 
@@ -115,12 +131,13 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 **Current Workaround**: Basic teacher insights without pandas datetime operations
 
-**User Decision**: Approved for systematic fix - to be scheduled when user has 3-4 hours available
+**User Decision**: Approved for systematic fix - to be scheduled after Supabase integration
 
 ## Recent Changes
 
 - **June 26, 2025**: Implemented manual schedule entry with bulk day selection for recurring classes
 - **June 26, 2025**: Enhanced calendar integration with cost-free manual schedule solution
+- **June 27, 2025**: Initiated Supabase integration planning with complete database schema for multi-user support and real-time sync
 - **June 27, 2025**: Implemented CalDAV integration for cost-free calendar sync with Apple iCloud, Google Calendar, and any CalDAV server
 - **June 27, 2025**: Restored missing wearable device options (Apple Health, Fitbit, WHOOP) in Settings device connection interface
 - **June 26, 2025**: Implemented Smart Recommendations Engine with context-aware, adaptive suggestions based on teaching schedule and stress patterns
