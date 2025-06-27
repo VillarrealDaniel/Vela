@@ -98,9 +98,30 @@ This is a comprehensive Streamlit application designed to support educator menta
 - Role-based access control for teacher/coach hierarchies
 - Centralized data management for institutional deployments
 
+## Pending Tasks
+
+### TASK: "Timezone Architecture Overhaul" 
+**Priority**: High  
+**Estimated Time**: 3-4 hours uninterrupted work  
+**Status**: Planned - awaiting user availability  
+
+**Issue**: Persistent timezone conversion errors in teacher insights due to mixed timezone-aware and timezone-naive timestamps throughout the application.
+
+**Solution Plan**:
+1. **Hour 1**: Standardize all timestamp creation points (manual entry, OURA API, generated data)
+2. **Hour 2**: Fix all data processing functions (dashboard.py, teacher_insights.py, analysis modules)  
+3. **Hour 3**: Update display layer to convert UTC back to user's local timezone
+4. **Hour 4**: Comprehensive testing across mobile and desktop platforms
+
+**Current Workaround**: Basic teacher insights without pandas datetime operations
+
+**User Decision**: Approved for systematic fix - to be scheduled when user has 3-4 hours available
+
 ## Recent Changes
 
-- **June 26, 2025**: Fixed timezone standardization across mobile and desktop - all timestamps now stored in UTC with local display conversion
+- **June 26, 2025**: Implemented manual schedule entry with bulk day selection for recurring classes
+- **June 26, 2025**: Enhanced calendar integration with cost-free manual schedule solution
+- **June 26, 2025**: Identified root cause of timezone errors - mixed timezone formats in data pipeline
 - **June 26, 2025**: Enhanced manual schedule entry with bulk day selection - users can select multiple days (Monday-Friday) for recurring classes
 - **June 26, 2025**: Implemented cost-free manual calendar integration solution in Settings > Personal Information
 - **June 26, 2025**: Fixed calendar integration button conflicts - resolved duplicate button key errors in Settings tab
