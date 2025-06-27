@@ -756,44 +756,83 @@ if st.session_state.current_user:
                 st.info("No device connected")
                 
                 # Device connection options
-                col1, col2 = st.columns(2)
+                st.write("**Choose your wearable device or entry method:**")
                 
-                with col1:
-                    if st.button("🔗 Connect OURA Ring", type="primary"):
-                        # OURA Ring setup
-                        user_token = st.text_input("Enter your OURA Ring API token:", type="password")
-                        if st.button("Connect OURA Ring"):
-                            if user_token:
-                                oura_api = OuraAPI(user_token)
-                                try:
-                                    # Test the connection
-                                    if oura_api.test_connection():
-                                        st.session_state.user_token = user_token
-                                        # Save the token for future sessions
-                                        save_api_token(user_token)
-                                        st.success("Successfully connected to OURA Ring! Your token will be remembered for future sessions.")
-                                        
-                                        # Start notification thread
-                                        if not st.session_state.notification_active:
-                                            st.session_state.notification_active = True
-                                            notification_thread = threading.Thread(target=background_check)
-                                            notification_thread.daemon = True
-                                            notification_thread.start()
-                                            st.session_state.notification_thread = notification_thread
-                                        
-                                        st.rerun()
-                                    else:
-                                        st.error("Failed to connect. Please check your token.")
-                                except Exception as e:
-                                    st.error(f"Error connecting to OURA Ring: {str(e)}")
-                            else:
-                                st.warning("Please enter your OURA Ring API token.")
+                device_col1, device_col2, device_col3 = st.columns(3)
                 
-                with col2:
-                    if st.button("📝 Use Manual Entry Mode"):
+                with device_col1:
+                    st.markdown("### 💍 OURA Ring")
+                    st.write("Full biometric tracking with heart rate, HRV, temperature, and sleep data.")
+                    if st.button("Connect OURA Ring", type="primary", key="connect_oura"):
+                        st.session_state.show_oura_setup = True
+                
+                with device_col2:
+                    st.markdown("### 📱 Apple Health")
+                    st.write("Heart rate, activity, and wellness data from Apple Watch and iPhone.")
+                    if st.button("Connect Apple Health", key="connect_apple"):
+                        st.info("Apple Health integration coming soon! Use Manual Entry for now.")
+                
+                with device_col3:
+                    st.markdown("### 📝 Manual Entry")
+                    st.write("No wearable? Enter stress levels manually throughout your day.")
+                    if st.button("Use Manual Entry", key="manual_mode"):
                         st.session_state.manual_mode = True
                         st.success("Manual entry mode enabled!")
                         st.rerun()
+                
+                # Additional wearable options
+                device_col4, device_col5, device_col6 = st.columns(3)
+                
+                with device_col4:
+                    st.markdown("### 📊 Fitbit")
+                    st.write("Heart rate and activity tracking from Fitbit devices.")
+                    if st.button("Connect Fitbit", key="connect_fitbit"):
+                        st.info("Fitbit integration in development. Use Manual Entry for now.")
+                
+                with device_col5:
+                    st.markdown("### 💪 WHOOP")
+                    st.write("Advanced recovery and strain metrics for comprehensive wellness tracking.")
+                    if st.button("Connect WHOOP", key="connect_whoop"):
+                        st.info("WHOOP integration in development. Use Manual Entry for now.")
+                
+                with device_col6:
+                    st.markdown("### ⌚ Other Devices")
+                    st.write("More integrations planned based on user feedback.")
+                    st.write("*Garmin, Polar, Samsung Health*")
+                
+                # OURA Ring setup form (shown when button clicked)
+                if st.session_state.get('show_oura_setup', False):
+                    st.markdown("---")
+                    st.subheader("🔗 OURA Ring Setup")
+                    with st.form("oura_setup_form"):
+                        st.write("Get your API token from: https://cloud.ouraring.com/personal-access-tokens")
+                        user_token = st.text_input("Enter your OURA Ring API token:", type="password")
+                        submit_oura = st.form_submit_button("Connect OURA Ring")
+                        
+                        if submit_oura and user_token:
+                            oura_api = OuraAPI(user_token)
+                            try:
+                                if oura_api.test_connection():
+                                    st.session_state.user_token = user_token
+                                    save_api_token(user_token)
+                                    st.success("Successfully connected to OURA Ring!")
+                                    
+                                    # Start notification thread
+                                    if not st.session_state.notification_active:
+                                        st.session_state.notification_active = True
+                                        notification_thread = threading.Thread(target=background_check)
+                                        notification_thread.daemon = True
+                                        notification_thread.start()
+                                        st.session_state.notification_thread = notification_thread
+                                    
+                                    st.session_state.show_oura_setup = False
+                                    st.rerun()
+                                else:
+                                    st.error("Failed to connect. Please check your token.")
+                            except Exception as e:
+                                st.error(f"Error connecting to OURA Ring: {str(e)}")
+                        elif submit_oura and not user_token:
+                            st.warning("Please enter your OURA Ring API token.")
             
             # Calendar Integration Settings
             st.subheader("📅 Calendar Integration")
