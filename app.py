@@ -1,4 +1,6 @@
 import streamlit as st
+from auth_manager import get_auth_manager
+from sync_manager import get_sync_manager
 import pandas as pd
 from datetime import datetime, timedelta, date, timezone
 import time
