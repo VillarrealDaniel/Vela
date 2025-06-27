@@ -452,7 +452,7 @@ def has_wearable_configured():
 init_session_state()
 
 # Main app interface
-st.set_page_config(page_title="Teacher Stress Monitor", page_icon="🧘‍♂️", layout="wide")
+st.set_page_config(page_title="Teacher Stress Monitor", page_icon="🔆", layout="wide")
 
 # User Management Header - but allow bypass for basic functionality
 user_manager = UserManager()
@@ -466,10 +466,10 @@ if not st.session_state.current_user:
 # Main app content
 if st.session_state.current_user:
     # Regular user tabs
-    tab1, tab2, tab3, tab4, tab5 = st.tabs(["🏠 Dashboard", "🧘‍♂️ Self-Regulation", "📖 Journal", "📊 Insights", "⚙️ Settings"])
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(["🏠 Dashboard", "🔆 Self-Regulation", "📖 Journal", "📊 Insights", "⚙️ Settings"])
     
     with tab1:
-        st.title("🧘‍♂️ Teacher Stress Monitor")
+        st.title("🔆 Teacher Stress Monitor")
         
         # Check for user role and display appropriate dashboard
         user_role = get_current_user_role()
@@ -613,7 +613,7 @@ if st.session_state.current_user:
                     st.info("No stress data available yet. Please generate some data or enter manual readings.")
 
     with tab2:
-        st.title("🧘‍♂️ Self-Regulation Tools")
+        st.title("🔆 Self-Regulation Tools")
         
         # Get current stress level for recommendations
         current_stress = get_latest_stress_level()
