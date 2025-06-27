@@ -29,10 +29,17 @@ def analyze_teaching_stress_patterns(stress_history):
             df['timestamp'] = pd.to_datetime(df['timestamp'])
         
         # Convert timezone-aware timestamps to UTC for pandas processing
-        if hasattr(df['timestamp'].iloc[0], 'tz') and df['timestamp'].iloc[0].tz is not None:
-            df['timestamp'] = df['timestamp'].dt.tz_convert('UTC')
-        elif df['timestamp'].dt.tz is not None:
-            df['timestamp'] = df['timestamp'].dt.tz_convert('UTC')
+        try:
+            if hasattr(df['timestamp'].iloc[0], 'tz') and df['timestamp'].iloc[0].tz is not None:
+                df['timestamp'] = df['timestamp'].dt.tz_convert('UTC')
+            elif df['timestamp'].dt.tz is not None:
+                df['timestamp'] = df['timestamp'].dt.tz_convert('UTC')
+            else:
+                # For timezone-naive timestamps, localize to UTC
+                df['timestamp'] = df['timestamp'].dt.tz_localize('UTC')
+        except Exception:
+            # If timezone conversion fails, ensure we have timezone-naive timestamps
+            df['timestamp'] = pd.to_datetime(df['timestamp'], utc=True).dt.tz_localize(None)
         
         # For display purposes, convert back to user's local timezone later
         # Store original for display
