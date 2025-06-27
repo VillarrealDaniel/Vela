@@ -20,26 +20,32 @@ def analyze_teaching_stress_patterns(stress_history):
     if not stress_history:
         return None
     
-    # Convert to DataFrame for easier analysis
-    df = pd.DataFrame(stress_history)
+    # Preprocess timestamps to ensure pandas compatibility
+    processed_history = []
+    for entry in stress_history:
+        entry_copy = entry.copy()
+        if 'timestamp' in entry_copy:
+            timestamp = entry_copy['timestamp']
+            # Convert all timestamps to timezone-naive for pandas compatibility
+            if hasattr(timestamp, 'tz') and timestamp.tz is not None:
+                # Convert timezone-aware to UTC, then remove timezone
+                timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
+            elif isinstance(timestamp, str):
+                # Parse string timestamps as UTC and make timezone-naive
+                timestamp = pd.to_datetime(timestamp, utc=True).tz_localize(None)
+            elif hasattr(timestamp, 'tzinfo') and timestamp.tzinfo is not None:
+                # Handle other timezone-aware datetime objects
+                timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
+            entry_copy['timestamp'] = timestamp
+        processed_history.append(entry_copy)
     
-    # Ensure timestamp is datetime and handle timezone conversion
+    # Convert to DataFrame for easier analysis
+    df = pd.DataFrame(processed_history)
+    
+    # Ensure timestamp is datetime (should be timezone-naive now)
     if 'timestamp' in df.columns and len(df) > 0:
         if df['timestamp'].dtype == 'object':
             df['timestamp'] = pd.to_datetime(df['timestamp'])
-        
-        # Convert timezone-aware timestamps to UTC for pandas processing
-        try:
-            if hasattr(df['timestamp'].iloc[0], 'tz') and df['timestamp'].iloc[0].tz is not None:
-                df['timestamp'] = df['timestamp'].dt.tz_convert('UTC')
-            elif df['timestamp'].dt.tz is not None:
-                df['timestamp'] = df['timestamp'].dt.tz_convert('UTC')
-            else:
-                # For timezone-naive timestamps, localize to UTC
-                df['timestamp'] = df['timestamp'].dt.tz_localize('UTC')
-        except Exception:
-            # If timezone conversion fails, ensure we have timezone-naive timestamps
-            df['timestamp'] = pd.to_datetime(df['timestamp'], utc=True).dt.tz_localize(None)
         
         # For display purposes, convert back to user's local timezone later
         # Store original for display
