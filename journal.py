@@ -247,7 +247,8 @@ def display_journal(stress_level):
         journal_text = st.text_area("Write your reflection here:", 
                                    value=st.session_state.journal_text, 
                                    height=300, 
-                                   key="journal_text_area")
+                                   key="journal_text_area",
+                                   on_change=lambda: setattr(st.session_state, 'journal_text', st.session_state.journal_text_area))
         
         # Stressors identification
         st.write("### Stressors")

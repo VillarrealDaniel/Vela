@@ -452,7 +452,8 @@ def display_dashboard(stress_history, manual_mode=False):
     # Daily stress patterns (time of day analysis)
     st.subheader("Daily Stress Patterns")
     
-    # Add hour of day column
+    # Add hour of day column (fix pandas warning)
+    df_filtered = df_filtered.copy()
     df_filtered['hour'] = df_filtered['timestamp'].dt.hour
     
     # Group by hour and calculate mean stress level
