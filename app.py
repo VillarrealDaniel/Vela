@@ -463,6 +463,8 @@ def main():
     
     # Check authentication first
     auth_manager = get_auth_manager()
+    
+    # Simple authentication check - if not authenticated, show login
     if not auth_manager.is_authenticated():
         auth_manager.display_auth_interface()
         return

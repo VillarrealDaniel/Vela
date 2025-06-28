@@ -67,6 +67,9 @@ class AuthManager:
                     if local_signin:
                         if self.authenticate_local(email, password):
                             st.success("Signed in successfully!")
+                            # Force clear any cached states
+                            st.cache_data.clear()
+                            st.cache_resource.clear()
                             st.rerun()
                         else:
                             st.error("Invalid email or password. Try 'Forgot Local Password?' to reset.")
@@ -215,10 +218,12 @@ class AuthManager:
             
             for user in users:
                 if user['email'] == email and user['password_hash'] == password_hash:
-                    # Store user in session state
-                    st.session_state.authenticated = True
-                    st.session_state.current_user = user
-                    st.session_state.auth_type = 'local'
+                    # Store user in session state with explicit assignment
+                    st.session_state['authenticated'] = True
+                    st.session_state['current_user'] = user
+                    st.session_state['auth_type'] = 'local'
+                    # Also set legacy format for compatibility
+                    st.session_state['local_user'] = user
                     return True
             return False
             
@@ -274,15 +279,15 @@ class AuthManager:
         if st.session_state.get('authenticated', False) and st.session_state.get('current_user'):
             return st.session_state.current_user
         
+        # Check legacy local user
+        if hasattr(st.session_state, 'local_user') and st.session_state.local_user:
+            return st.session_state.local_user
+        
         # Check Supabase user
         if self.supabase.is_available():
             user = self.supabase.get_current_user()
             if user:
                 return user
-        
-        # Check local user (legacy)
-        if hasattr(st.session_state, 'local_user') and st.session_state.local_user:
-            return st.session_state.local_user
         
         return None
     
