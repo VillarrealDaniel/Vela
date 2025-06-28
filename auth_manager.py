@@ -65,6 +65,7 @@ class AuthManager:
             if cloud_signin or local_signin:
                 if email and password:
                     if local_signin:
+                        st.write(f"DEBUG: Attempting login for {email}")
                         if self.authenticate_local(email, password):
                             st.success("Signed in successfully!")
                             st.rerun()
@@ -199,7 +200,9 @@ class AuthManager:
     def authenticate_local(self, email: str, password: str) -> bool:
         """Authenticate user locally using JSON file"""
         try:
+            LOCAL_USERS_FILE = "local_users.json"
             if not os.path.exists(LOCAL_USERS_FILE):
+                st.error("No local users file found")
                 return False
                 
             with open(LOCAL_USERS_FILE, 'r') as f:
@@ -207,15 +210,19 @@ class AuthManager:
             
             # Hash password for comparison
             password_hash = hashlib.sha256(password.encode()).hexdigest()
+            st.write(f"DEBUG: Looking for hash {password_hash}")
             
             for user in users:
+                st.write(f"DEBUG: Checking user {user['email']} with hash {user['password_hash']}")
                 if user['email'] == email and user['password_hash'] == password_hash:
                     # Store user in session state
                     st.session_state.authenticated = True
                     st.session_state.current_user = user
                     st.session_state.auth_type = 'local'
+                    st.write("DEBUG: Authentication successful!")
                     return True
             
+            st.write("DEBUG: No matching user found")
             return False
             
         except Exception as e:
