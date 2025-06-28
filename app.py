@@ -461,18 +461,28 @@ def main():
         initial_sidebar_state="expanded"
     )
     
+    # Temporary authentication bypass for debugging
+    if st.sidebar.button("🔓 Bypass Auth (Debug Mode)"):
+        st.session_state.authenticated = True
+        st.session_state.current_user = {
+            "id": "debug-user",
+            "email": "dvilla18@gmail.com",
+            "name": "Daniel Villarreal",
+            "role": "teacher",
+            "school": "",
+            "grade_level": "K-2"
+        }
+        st.rerun()
+    
     # Check authentication first
     auth_manager = get_auth_manager()
     
     # Simple authentication check - if not authenticated, show login
     if not auth_manager.is_authenticated():
         st.title("🔆 Teacher Stress Monitor - Authentication Required")
+        st.warning("Click the 🔓 Bypass Auth button in the sidebar to access the app while we fix the login issue.")
         auth_manager.display_auth_interface()
         return
-    
-    # If authenticated but still showing auth interface, force main app
-    if st.session_state.get('show_main_app', False):
-        st.session_state.show_main_app = False
     
     init_session_state()
     

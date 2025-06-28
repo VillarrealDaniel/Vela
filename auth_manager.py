@@ -320,11 +320,12 @@ class AuthManager:
     
     def is_authenticated(self) -> bool:
         """Check if user is authenticated"""
-        # Check session state first
+        # Check session state first (including debug mode)
         if st.session_state.get('authenticated', False):
             return True
         # Fall back to user check
-        return self.get_current_user() is not None
+        user = self.get_current_user()
+        return user is not None
     
     def get_user_id(self) -> Optional[str]:
         """Get current user ID"""
