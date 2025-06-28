@@ -466,8 +466,13 @@ def main():
     
     # Simple authentication check - if not authenticated, show login
     if not auth_manager.is_authenticated():
+        st.title("🔆 Teacher Stress Monitor - Authentication Required")
         auth_manager.display_auth_interface()
         return
+    
+    # If authenticated but still showing auth interface, force main app
+    if st.session_state.get('show_main_app', False):
+        st.session_state.show_main_app = False
     
     init_session_state()
     
