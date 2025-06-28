@@ -65,7 +65,6 @@ class AuthManager:
             if cloud_signin or local_signin:
                 if email and password:
                     if local_signin:
-                        st.write(f"DEBUG: Attempting login for {email}")
                         if self.authenticate_local(email, password):
                             st.success("Signed in successfully!")
                             st.rerun()
@@ -158,6 +157,9 @@ class AuthManager:
                 self.sign_out_user()
                 st.rerun()
         
+        st.markdown("---")
+        st.info("✅ Authentication successful! Navigate to other tabs to access all Teacher Stress Monitor features.")
+        
         # Show sync status
         if self.supabase.is_available():
             st.success("🔄 Cloud sync enabled")
@@ -210,19 +212,14 @@ class AuthManager:
             
             # Hash password for comparison
             password_hash = hashlib.sha256(password.encode()).hexdigest()
-            st.write(f"DEBUG: Looking for hash {password_hash}")
             
             for user in users:
-                st.write(f"DEBUG: Checking user {user['email']} with hash {user['password_hash']}")
                 if user['email'] == email and user['password_hash'] == password_hash:
                     # Store user in session state
                     st.session_state.authenticated = True
                     st.session_state.current_user = user
                     st.session_state.auth_type = 'local'
-                    st.write("DEBUG: Authentication successful!")
                     return True
-            
-            st.write("DEBUG: No matching user found")
             return False
             
         except Exception as e:
@@ -308,6 +305,10 @@ class AuthManager:
     
     def is_authenticated(self) -> bool:
         """Check if user is authenticated"""
+        # Check session state first
+        if st.session_state.get('authenticated', False):
+            return True
+        # Fall back to user check
         return self.get_current_user() is not None
     
     def get_user_id(self) -> Optional[str]:
