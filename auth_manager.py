@@ -54,15 +54,22 @@ class AuthManager:
                 local_signin = st.form_submit_button("Sign In (Local)", type="primary")
             with col2:
                 cloud_signin = st.form_submit_button("Sign In (Cloud)", type="secondary")
+                
+        # Add password reset option for local accounts
+        if st.button("Forgot Local Password?"):
+            st.session_state.show_password_reset = True
             
-            if cloud_signin or local_signin:
+        if st.session_state.get('show_password_reset', False):
+            self.display_password_reset()
+            
+        if cloud_signin or local_signin:
                 if email and password:
                     if local_signin:
                         if self.authenticate_local(email, password):
-                            st.success("Signed in locally")
+                            st.success("Signed in successfully!")
                             st.rerun()
                         else:
-                            st.error("Invalid local credentials")
+                            st.error("Invalid email or password. Try 'Forgot Local Password?' to reset.")
                     else:
                         self.authenticate_user(email, password)
                 else:
@@ -276,6 +283,11 @@ class AuthManager:
             self.supabase.sign_out()
         
         # Clear local session
+        st.session_state.authenticated = False
+        if 'current_user' in st.session_state:
+            del st.session_state.current_user
+        if 'auth_type' in st.session_state:
+            del st.session_state.auth_type
         if 'local_user' in st.session_state:
             del st.session_state.local_user
         if 'supabase_user' in st.session_state:
@@ -289,6 +301,76 @@ class AuthManager:
         """Get current user ID"""
         user = self.get_current_user()
         return user.get('id') if user else None
+    
+    def display_password_reset(self):
+        """Display password reset form for local accounts"""
+        st.subheader("Reset Local Account Password")
+        
+        with st.form("password_reset_form"):
+            email = st.text_input("Enter your email address")
+            new_password = st.text_input("New Password", type="password")
+            confirm_password = st.text_input("Confirm New Password", type="password")
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                reset_submit = st.form_submit_button("Reset Password", type="primary")
+            with col2:
+                cancel_reset = st.form_submit_button("Cancel")
+            
+            if cancel_reset:
+                st.session_state.show_password_reset = False
+                st.rerun()
+                
+            if reset_submit:
+                if not email or not new_password:
+                    st.error("Please fill in all fields")
+                elif len(new_password) < 6:
+                    st.error("Password must be at least 6 characters")
+                elif new_password != confirm_password:
+                    st.error("Passwords don't match")
+                else:
+                    if self.reset_local_password(email, new_password):
+                        st.success("Password reset successfully! You can now sign in with your new password.")
+                        st.session_state.show_password_reset = False
+                        st.rerun()
+                    else:
+                        st.error("Email not found in local accounts")
+    
+    def reset_local_password(self, email: str, new_password: str) -> bool:
+        """Reset password for local account"""
+        import hashlib
+        import json
+        import os
+        
+        users_file = "local_users.json"
+        if not os.path.exists(users_file):
+            return False
+            
+        try:
+            with open(users_file, 'r') as f:
+                users = json.load(f)
+            
+            # Find user by email
+            user_found = False
+            for user in users:
+                if user['email'] == email:
+                    # Update password hash
+                    password_hash = hashlib.sha256(new_password.encode()).hexdigest()
+                    user['password_hash'] = password_hash
+                    user_found = True
+                    break
+            
+            if user_found:
+                # Save updated users
+                with open(users_file, 'w') as f:
+                    json.dump(users, f, indent=2)
+                return True
+            else:
+                return False
+                
+        except Exception as e:
+            print(f"Error resetting password: {e}")
+            return False
 
 
 # Global instance
