@@ -135,8 +135,7 @@ def display_stressor_insights(stress_history, journal_entries):
         with st.spinner("Analyzing your stress patterns..."):
             try:
                 # Use smart analysis system that only processes new entries
-                from smart_analysis import smart_journal_analysis, get_analysis_summary
-                
+                from smart_analysis import smart_journal_analysis
                 insights = smart_journal_analysis(journal_entries)
                 
                 # Show efficiency information
@@ -144,7 +143,7 @@ def display_stressor_insights(stress_history, journal_entries):
                     st.info(insights["efficiency_note"])
                 
             except Exception as e:
-                st.warning("Using fallback keyword analysis")
+                st.warning("Using keyword-based analysis")
                 insights = get_keyword_fallback_analysis(journal_entries)
             
             # Store results in session state

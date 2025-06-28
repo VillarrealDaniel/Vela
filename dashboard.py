@@ -287,7 +287,7 @@ def display_dashboard(stress_history, manual_mode=False):
     # Analyze stress patterns using the filtered data for the selected time period
     # Convert df_filtered back to the format expected by analyze_stress_patterns
     if not df_filtered.empty:
-        filtered_stress_history = df_filtered.to_dict('records')
+        filtered_stress_history = df_filtered.to_dict(orient='records')
         pattern_analysis = analyze_stress_patterns(filtered_stress_history)
     else:
         # Fallback to full data if filtered data is empty
@@ -307,7 +307,8 @@ def display_dashboard(stress_history, manual_mode=False):
     
     # Debug: Print what we received for the selected time period
     print(f"Dashboard received {len(pattern_analysis['high_stress_periods'])} high stress periods for {time_period} view")
-    print(f"Analyzing data from {len(filtered_stress_history) if not df_filtered.empty else len(stress_history)} records")
+    filtered_history_len = len(filtered_stress_history) if 'filtered_stress_history' in locals() and not df_filtered.empty else len(stress_history)
+    print(f"Analyzing data from {filtered_history_len} records")
     
     if pattern_analysis['high_stress_periods']:
         # Create a dataframe for high stress periods
@@ -454,7 +455,12 @@ def display_dashboard(stress_history, manual_mode=False):
     
     # Add hour of day column (fix pandas warning)
     df_filtered = df_filtered.copy()
-    df_filtered['hour'] = df_filtered['timestamp'].dt.hour
+    if hasattr(df_filtered['timestamp'], 'dt'):
+        df_filtered['hour'] = df_filtered['timestamp'].dt.hour
+    else:
+        # Convert to datetime if not already
+        df_filtered['timestamp'] = pd.to_datetime(df_filtered['timestamp'])
+        df_filtered['hour'] = df_filtered['timestamp'].dt.hour
     
     # Group by hour and calculate mean stress level
     hourly_stress = df_filtered.groupby('hour')['stress_level'].mean().reset_index()

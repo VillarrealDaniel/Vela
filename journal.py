@@ -247,8 +247,11 @@ def display_journal(stress_level):
         journal_text = st.text_area("Write your reflection here:", 
                                    value=st.session_state.journal_text, 
                                    height=300, 
-                                   key="journal_text_area",
-                                   on_change=lambda: setattr(st.session_state, 'journal_text', st.session_state.journal_text_area))
+                                   key="journal_text_area")
+        
+        # Update session state journal text when text area changes
+        if journal_text != st.session_state.journal_text:
+            st.session_state.journal_text = journal_text
         
         # Stressors identification
         st.write("### Stressors")
@@ -515,11 +518,12 @@ def display_journal(stress_level):
             
             # Display entries
             for i, entry in df_entries.iterrows():
-                with st.expander(f"Entry: {entry['timestamp'].strftime('%Y-%m-%d %H:%M')}"):
+                timestamp_str = pd.to_datetime(entry['timestamp']).strftime('%Y-%m-%d %H:%M')
+                with st.expander(f"Entry: {timestamp_str}"):
                     st.write(f"**Stress Level:** {entry['stress_level']}/10")
                     
                     # Display selected prompts if available
-                    if 'selected_prompts' in entry and entry['selected_prompts']:
+                    if 'selected_prompts' in entry and len(entry.get('selected_prompts', [])) > 0:
                         st.write("**Selected Prompts:**")
                         for prompt in entry['selected_prompts']:
                             st.markdown(f"<div style='background-color:#f0f2f6;padding:8px;border-radius:5px;margin-bottom:5px'>• {prompt}</div>", unsafe_allow_html=True)
@@ -527,10 +531,10 @@ def display_journal(stress_level):
                     st.write(f"**Journal Entry:**")
                     st.write(entry['journal_text'])
                     
-                    if 'stressors' in entry and entry['stressors']:
+                    if 'stressors' in entry and len(str(entry.get('stressors', '')).strip()) > 0:
                         st.write(f"**Stressors:** {entry['stressors']}")
                     
-                    if 'strategies_used' in entry and entry['strategies_used']:
+                    if 'strategies_used' in entry and len(entry.get('strategies_used', [])) > 0:
                         st.write(f"**Strategies Used:** {', '.join(entry['strategies_used'])}")
                     
                     if 'strategies_effectiveness' in entry:
