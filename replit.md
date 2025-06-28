@@ -135,6 +135,8 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 ## Recent Changes
 
+- **June 27, 2025**: Fixed authentication flow and removed deployment notifications - app runs cleanly with local account system
+- **June 27, 2025**: Reset user password to "password" for dvilla18@gmail.com account - authentication working properly
 - **June 26, 2025**: Implemented manual schedule entry with bulk day selection for recurring classes
 - **June 26, 2025**: Enhanced calendar integration with cost-free manual schedule solution
 - **June 27, 2025**: Initiated Supabase integration planning with complete database schema for multi-user support and real-time sync
