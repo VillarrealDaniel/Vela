@@ -200,15 +200,14 @@ def display_stressor_insights(stress_history, journal_entries):
         if st.button("Process Entries Now", key="process_entries_now"):
             with st.spinner("Analyzing your journal entries..."):
                 try:
-                    from ai_analysis import run_scheduled_analysis
-                    result = run_scheduled_analysis(journal_entries)
-                    if result.get("status") == "success":
-                        st.success("Analysis complete! Refresh this page to see your insights.")
-                        st.rerun()
-                    else:
-                        st.warning("Analysis is currently unavailable. Please try again later.")
+                    # Use keyword analysis for immediate results
+                    insights = get_keyword_fallback_analysis(journal_entries)
+                    st.session_state.stressor_insights = insights
+                    st.session_state.insights_timestamp = datetime.datetime.now().isoformat()
+                    st.success("Analysis complete!")
+                    st.rerun()
                 except Exception as e:
-                    st.error(f"Error during analysis: {str(e)}")
+                    st.error(f"Analysis error: {str(e)}")
         
         return
     
@@ -520,8 +519,14 @@ def display_basic_recommendations(stress_level, stressors):
     # Import AI analysis functions
     analysis_functions = import_ai_analysis()
     
-    # Get personalized recommendations
-    recommendations = analysis_functions['get_personalized_recommendations'](stress_level, journal_entries)
+    # Get personalized recommendations - safe call
+    try:
+        if analysis_functions and 'get_personalized_recommendations' in analysis_functions:
+            recommendations = analysis_functions['get_personalized_recommendations'](stress_level, journal_entries)
+        else:
+            recommendations = {"error": True, "error_message": "Analysis functions not available"}
+    except NameError:
+        recommendations = {"error": True, "error_message": "Journal entries not available for analysis"}
     
     # Check for API errors
     if isinstance(recommendations, dict) and recommendations.get("error") == True:

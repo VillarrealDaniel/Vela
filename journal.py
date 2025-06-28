@@ -518,24 +518,33 @@ def display_journal(stress_level):
             
             # Display entries
             for i, entry in df_entries.iterrows():
-                timestamp_str = pd.to_datetime(entry['timestamp']).strftime('%Y-%m-%d %H:%M')
+                try:
+                    timestamp_str = pd.to_datetime(entry['timestamp']).strftime('%Y-%m-%d %H:%M')
+                except:
+                    timestamp_str = str(entry['timestamp'])[:16]  # Fallback format
+                    
                 with st.expander(f"Entry: {timestamp_str}"):
                     st.write(f"**Stress Level:** {entry['stress_level']}/10")
                     
-                    # Display selected prompts if available
-                    if 'selected_prompts' in entry and len(entry.get('selected_prompts', [])) > 0:
+                    # Display selected prompts if available - safe check
+                    prompts = entry.get('selected_prompts', [])
+                    if prompts and isinstance(prompts, list) and len(prompts) > 0:
                         st.write("**Selected Prompts:**")
-                        for prompt in entry['selected_prompts']:
+                        for prompt in prompts:
                             st.markdown(f"<div style='background-color:#f0f2f6;padding:8px;border-radius:5px;margin-bottom:5px'>• {prompt}</div>", unsafe_allow_html=True)
                     
                     st.write(f"**Journal Entry:**")
                     st.write(entry['journal_text'])
                     
-                    if 'stressors' in entry and len(str(entry.get('stressors', '')).strip()) > 0:
-                        st.write(f"**Stressors:** {entry['stressors']}")
+                    # Safe stressor check
+                    stressors = str(entry.get('stressors', '')).strip()
+                    if stressors:
+                        st.write(f"**Stressors:** {stressors}")
                     
-                    if 'strategies_used' in entry and len(entry.get('strategies_used', [])) > 0:
-                        st.write(f"**Strategies Used:** {', '.join(entry['strategies_used'])}")
+                    # Safe strategies check
+                    strategies = entry.get('strategies_used', [])
+                    if strategies and isinstance(strategies, list) and len(strategies) > 0:
+                        st.write(f"**Strategies Used:** {', '.join(strategies)}")
                     
                     if 'strategies_effectiveness' in entry:
                         st.write(f"**Effectiveness:** {entry['strategies_effectiveness']}/10")
