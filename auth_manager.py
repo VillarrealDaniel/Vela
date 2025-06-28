@@ -62,7 +62,7 @@ class AuthManager:
         if st.session_state.get('show_password_reset', False):
             self.display_password_reset()
             
-        if cloud_signin or local_signin:
+            if cloud_signin or local_signin:
                 if email and password:
                     if local_signin:
                         if self.authenticate_local(email, password):
@@ -211,7 +211,9 @@ class AuthManager:
             for user in users:
                 if user['email'] == email and user['password_hash'] == password_hash:
                     # Store user in session state
-                    st.session_state.local_user = user
+                    st.session_state.authenticated = True
+                    st.session_state.current_user = user
+                    st.session_state.auth_type = 'local'
                     return True
             
             return False
@@ -264,13 +266,17 @@ class AuthManager:
     
     def get_current_user(self) -> Optional[Dict[str, Any]]:
         """Get current authenticated user from Supabase or local storage"""
-        # Check Supabase user first
+        # Check authenticated session first
+        if st.session_state.get('authenticated', False) and st.session_state.get('current_user'):
+            return st.session_state.current_user
+        
+        # Check Supabase user
         if self.supabase.is_available():
             user = self.supabase.get_current_user()
             if user:
                 return user
         
-        # Check local user
+        # Check local user (legacy)
         if hasattr(st.session_state, 'local_user') and st.session_state.local_user:
             return st.session_state.local_user
         
