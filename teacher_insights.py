@@ -20,63 +20,48 @@ def analyze_teaching_stress_patterns(stress_history):
     if not stress_history:
         return None
     
-    # Preprocess timestamps to ensure pandas compatibility
+    # Standardize all timestamps to timezone-naive format
     processed_history = []
-    for i, entry in enumerate(stress_history):
+    for entry in stress_history:
         entry_copy = entry.copy()
         if 'timestamp' in entry_copy:
             timestamp = entry_copy['timestamp']
-            original_type = type(timestamp).__name__
             
-            try:
-                # Convert all timestamps to timezone-naive for pandas compatibility
-                if isinstance(timestamp, str):
-                    # Parse string timestamps as UTC and make timezone-naive
-                    timestamp = pd.to_datetime(timestamp, utc=True).tz_localize(None)
-                elif hasattr(timestamp, 'tzinfo') and timestamp.tzinfo is not None:
-                    # Handle timezone-aware datetime objects
-                    timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
-                elif hasattr(timestamp, 'tz') and timestamp.tz is not None:
-                    # Handle pandas Timestamp objects with timezone
-                    timestamp = timestamp.tz_convert('UTC').tz_localize(None)
-                elif hasattr(timestamp, 'dt') and hasattr(timestamp.dt, 'tz_localize'):
-                    # Handle Series with timezone info
-                    timestamp = timestamp.dt.tz_localize(None) if timestamp.dt.tz is not None else timestamp
-                else:
-                    # Ensure it's a proper datetime object
-                    timestamp = pd.to_datetime(timestamp)
-                    
-                entry_copy['timestamp'] = timestamp
-            except Exception as e:
-                # If all else fails, use current time without timezone
-                entry_copy['timestamp'] = datetime.now().replace(tzinfo=None)
+            # Convert to timezone-naive datetime
+            if isinstance(timestamp, str):
+                # Parse ISO format strings, strip timezone info
+                timestamp = pd.to_datetime(timestamp).tz_localize(None) if pd.to_datetime(timestamp).tz else pd.to_datetime(timestamp)
+            elif hasattr(timestamp, 'tzinfo') and timestamp.tzinfo is not None:
+                # Convert timezone-aware to naive (UTC)
+                timestamp = timestamp.replace(tzinfo=None)
+            elif hasattr(timestamp, 'tz') and timestamp.tz is not None:
+                # Pandas timestamp with timezone
+                timestamp = timestamp.tz_localize(None)
+            else:
+                # Ensure pandas datetime
+                timestamp = pd.to_datetime(timestamp)
+                
+            entry_copy['timestamp'] = timestamp
                 
         processed_history.append(entry_copy)
     
-    # Convert to DataFrame for easier analysis
-    try:
-        df = pd.DataFrame(processed_history)
-        
-        # Force timezone-naive conversion for pandas compatibility
-        if 'timestamp' in df.columns and len(df) > 0:
-            if df['timestamp'].dtype == 'object':
-                df['timestamp'] = pd.to_datetime(df['timestamp'])
-            
-            # Final safety check - ensure no timezone info remains
-            if hasattr(df['timestamp'].dtype, 'tz') and df['timestamp'].dtype.tz is not None:
-                df['timestamp'] = df['timestamp'].dt.tz_localize(None)
-    except Exception as e:
-        # Return basic insights if DataFrame conversion fails
+    # Convert to DataFrame 
+    df = pd.DataFrame(processed_history)
+    
+    if df.empty or 'timestamp' not in df.columns:
         return {
             'total_entries': len(stress_history),
-            'avg_stress': sum(entry.get('stress_level', 5.0) for entry in stress_history) / len(stress_history),
-            'max_stress': max(entry.get('stress_level', 5.0) for entry in stress_history),
-            'min_stress': min(entry.get('stress_level', 5.0) for entry in stress_history)
+            'avg_stress': sum(entry.get('stress_level', 5.0) for entry in stress_history) / len(stress_history) if stress_history else 0,
+            'max_stress': max(entry.get('stress_level', 5.0) for entry in stress_history) if stress_history else 0,
+            'min_stress': min(entry.get('stress_level', 5.0) for entry in stress_history) if stress_history else 0
         }
-        
-        # For display purposes, convert back to user's local timezone later
-        # Store original for display
-        df['display_timestamp'] = df['timestamp']
+    
+    # Ensure timestamps are datetime type (timezone-naive)
+    df['timestamp'] = pd.to_datetime(df['timestamp'])
+    
+    # For display purposes, convert back to user's local timezone later
+    # Store original for display
+    df['display_timestamp'] = df['timestamp']
     
     # Add day of week information
     df['day_of_week'] = df['timestamp'].dt.day_name()
@@ -318,13 +303,26 @@ def identify_teaching_patterns(stress_history, journal_entries):
     if not stress_history:
         return []
         
-    # Convert to DataFrame
+    # Convert to DataFrame with timezone-naive timestamps
     df = pd.DataFrame(stress_history)
     
-    # Ensure timestamp is datetime
-    if 'timestamp' in df.columns and len(df) > 0:
-        if df['timestamp'].dtype == 'object':
-            df['timestamp'] = pd.to_datetime(df['timestamp'])
+    if df.empty or 'timestamp' not in df.columns:
+        return []
+        
+    # Standardize timestamps (same as other functions)
+    for i, entry in enumerate(stress_history):
+        if 'timestamp' in entry:
+            timestamp = entry['timestamp']
+            if isinstance(timestamp, str):
+                timestamp = pd.to_datetime(timestamp).tz_localize(None) if pd.to_datetime(timestamp).tz else pd.to_datetime(timestamp)
+            elif hasattr(timestamp, 'tzinfo') and timestamp.tzinfo is not None:
+                timestamp = timestamp.replace(tzinfo=None)
+            elif hasattr(timestamp, 'tz') and timestamp.tz is not None:
+                timestamp = timestamp.tz_localize(None)
+            df.at[i, 'timestamp'] = pd.to_datetime(timestamp)
+    
+    # Ensure timestamp column is datetime
+    df['timestamp'] = pd.to_datetime(df['timestamp'])
     
     # Add day of week and hour information
     df['day_of_week'] = df['timestamp'].dt.day_name()

@@ -68,10 +68,10 @@ def generate_yearly_teacher_data(current_date, latest_data):
         for day in days_per_month:
             # For each day, generate data at 4 different times
             for hour in [8, 12, 15, 19]:  # Morning, noon, afternoon, evening
-                # Create timestamp for this data point
+                # Create timestamp for this data point (timezone-naive for consistency)
                 data_timestamp = datetime(
                     target_year, target_month, day, hour, 
-                    random.randint(0, 59), tzinfo=current_date.tzinfo
+                    random.randint(0, 59)
                 )
                 
                 # Skip if this is in the future
@@ -413,13 +413,13 @@ def refresh_data():
                     baseline=baseline, 
                     historical_data=historical_data
                 )
-                st.session_state.last_refresh = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-7)))
+                st.session_state.last_refresh = datetime.now().replace(tzinfo=None)
                 
                 # Update session state with latest data
                 st.session_state.latest_data = latest_data
                 
-                # Add to history
-                timestamp = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=-7)))
+                # Add to history - timezone-naive timestamp
+                timestamp = datetime.now().replace(tzinfo=None)
                 # Add current reading to stress history
                 st.session_state.stress_history.append({
                     'timestamp': timestamp,

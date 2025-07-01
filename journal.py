@@ -518,10 +518,8 @@ def display_journal(stress_level):
             
             # Display entries
             for i, entry in df_entries.iterrows():
-                try:
-                    timestamp_str = pd.to_datetime(entry['timestamp']).strftime('%Y-%m-%d %H:%M')
-                except:
-                    timestamp_str = str(entry['timestamp'])[:16]  # Fallback format
+                # Safe timestamp formatting
+                timestamp_str = pd.to_datetime(entry['timestamp']).strftime('%Y-%m-%d %H:%M')
                     
                 with st.expander(f"Entry: {timestamp_str}"):
                     st.write(f"**Stress Level:** {entry['stress_level']}/10")
