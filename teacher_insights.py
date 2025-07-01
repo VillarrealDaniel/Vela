@@ -497,7 +497,14 @@ def display_personalized_insights(stress_history, journal_entries):
             # Ensure timestamp is timezone-naive for pandas
             if 'timestamp' in entry_copy:
                 timestamp = entry_copy['timestamp']
-                if hasattr(timestamp, 'tz') and timestamp.tz is not None:
+                if isinstance(timestamp, str):
+                    # Parse ISO format strings, strip timezone info
+                    parsed_ts = pd.to_datetime(timestamp)
+                    timestamp = parsed_ts.tz_localize(None) if parsed_ts.tz else parsed_ts
+                elif hasattr(timestamp, 'tzinfo') and timestamp.tzinfo is not None:
+                    # Convert timezone-aware datetime to naive
+                    timestamp = timestamp.replace(tzinfo=None)
+                elif hasattr(timestamp, 'tz') and timestamp.tz is not None:
                     # Convert to UTC and then remove timezone info
                     timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
                 elif isinstance(timestamp, str):
