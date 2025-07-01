@@ -313,12 +313,13 @@ def identify_teaching_patterns(stress_history, journal_entries):
     for i, entry in enumerate(stress_history):
         if 'timestamp' in entry:
             timestamp = entry['timestamp']
+            # Simple conversion to timezone-naive
             if isinstance(timestamp, str):
-                timestamp = pd.to_datetime(timestamp).tz_localize(None) if pd.to_datetime(timestamp).tz else pd.to_datetime(timestamp)
+                timestamp = pd.to_datetime(timestamp, utc=True).tz_localize(None)
             elif hasattr(timestamp, 'tzinfo') and timestamp.tzinfo is not None:
                 timestamp = timestamp.replace(tzinfo=None)
-            elif hasattr(timestamp, 'tz') and timestamp.tz is not None:
-                timestamp = timestamp.tz_localize(None)
+            else:
+                timestamp = pd.to_datetime(timestamp)
             df.at[i, 'timestamp'] = pd.to_datetime(timestamp)
     
     # Ensure timestamp column is datetime
@@ -497,19 +498,16 @@ def display_personalized_insights(stress_history, journal_entries):
             # Ensure timestamp is timezone-naive for pandas
             if 'timestamp' in entry_copy:
                 timestamp = entry_copy['timestamp']
+                # Simple and reliable timestamp conversion
                 if isinstance(timestamp, str):
-                    # Parse ISO format strings, strip timezone info
-                    parsed_ts = pd.to_datetime(timestamp)
-                    timestamp = parsed_ts.tz_localize(None) if parsed_ts.tz else parsed_ts
-                elif hasattr(timestamp, 'tzinfo') and timestamp.tzinfo is not None:
-                    # Convert timezone-aware datetime to naive
-                    timestamp = timestamp.replace(tzinfo=None)
-                elif hasattr(timestamp, 'tz') and timestamp.tz is not None:
-                    # Convert to UTC and then remove timezone info
-                    timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
-                elif isinstance(timestamp, str):
-                    # Parse string timestamps and ensure timezone-naive
+                    # Parse string and make timezone-naive
                     timestamp = pd.to_datetime(timestamp, utc=True).tz_localize(None)
+                elif hasattr(timestamp, 'tzinfo') and timestamp.tzinfo is not None:
+                    # Remove timezone info from timezone-aware datetime
+                    timestamp = timestamp.replace(tzinfo=None)
+                else:
+                    # Ensure it's a pandas datetime
+                    timestamp = pd.to_datetime(timestamp)
                 entry_copy['timestamp'] = timestamp
             processed_stress_history.append(entry_copy)
         
