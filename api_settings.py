@@ -135,7 +135,13 @@ def manage_openai_key():
                     response = client.models.list()
                     st.success("OpenAI API connection successful!")
                 except Exception as e:
-                    st.error(f"OpenAI connection test failed: {str(e)}")
+                    error_msg = str(e)
+                    if "insufficient_quota" in error_msg:
+                        st.warning("OpenAI API quota exceeded. Key is valid but usage limit reached.")
+                    elif "invalid_api_key" in error_msg.lower():
+                        st.error("Invalid OpenAI API key. Please check your key.")
+                    else:
+                        st.error(f"OpenAI connection test failed: {error_msg}")
         
         with col2:
             if st.button("Update Key", key="update_openai"):

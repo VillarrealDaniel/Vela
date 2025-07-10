@@ -154,11 +154,14 @@ def display_stressor_insights(stress_history, journal_entries):
         return
     
     # Check for API errors and provide fallback analysis
-    if isinstance(insights, dict) and (insights.get("error") == True or "OpenAI API error" in str(insights)):
-        st.warning("AI analysis temporarily unavailable due to quota limits. Showing keyword-based analysis instead.")
+    if isinstance(insights, dict) and (insights.get("error") == True or "OpenAI API error" in str(insights) or "insufficient_quota" in str(insights)):
+        error_msg = insights.get("error_message", "AI analysis temporarily unavailable")
+        st.warning(f"💡 {error_msg}")
         
-        # Provide basic keyword analysis as fallback
+        # Show keyword-based analysis instead
+        st.info("Using keyword-based analysis as backup:")
         insights = get_keyword_fallback_analysis(journal_entries)
+        insights["fallback_mode"] = True
         st.session_state.stressor_insights = insights
     
     # Display last analyzed time if available
