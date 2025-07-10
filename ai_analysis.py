@@ -560,7 +560,7 @@ def get_stressor_insights(stress_history, journal_entries, top_n=5):
 
 def get_personalized_recommendations(stress_level, journal_entries=None, top_n=3):
     """
-    Get personalized recommendations based on current stress level and journals
+    Get personalized recommendations based on current stress level and journals - QUOTA SAFE VERSION
     
     Args:
         stress_level (float): Current stress level
@@ -570,26 +570,14 @@ def get_personalized_recommendations(stress_level, journal_entries=None, top_n=3
     Returns:
         list: List of recommendation dictionaries
     """
-    # Load stressor tags and recommendations
-    stressor_tags = load_stressor_tags()
+    # Load existing cached recommendations only - NO AI CALLS
     recommendations_data = load_recommendations()
     
     # If no journal entries provided, use an empty list
     if journal_entries is None:
         journal_entries = []
     
-    # Get recent entries
-    recent_entries = sorted(journal_entries, 
-                           key=lambda x: x.get('timestamp', ''), 
-                           reverse=True)[:5]
-    
-    # Generate new recommendations if needed
-    if not recommendations_data.get("recommendations") or len(recent_entries) > 0:
-        generate_recommendations({"tags": stressor_tags.get("tags", {})}, 
-                               stress_level, 
-                               recent_entries)
-        # Reload with new recommendations
-        recommendations_data = load_recommendations()
+    # NO AI GENERATION - Use cached recommendations only to preserve quota
     
     # Filter recommendations for relevance to current stress level
     relevant_recommendations = []
@@ -798,7 +786,7 @@ def should_run_analysis():
 
 def run_scheduled_analysis(from_journal_entries=None):
     """
-    Run scheduled analysis at midnight
+    QUOTA SAFE: Run scheduled analysis using smart analysis system only
     
     Args:
         from_journal_entries (list, optional): List of journal entries to analyze
@@ -815,6 +803,8 @@ def run_scheduled_analysis(from_journal_entries=None):
     analysis_active = True
     
     try:
+        print("QUOTA SAFE: Using smart analysis only - no AI calls")
+        
         # Load journal entries if not provided
         if from_journal_entries is None:
             try:
@@ -827,23 +817,12 @@ def run_scheduled_analysis(from_journal_entries=None):
         else:
             journal_entries = from_journal_entries
         
-        # Get latest stress level if possible
-        try:
-            from app import get_latest_stress_level
-            stress_level = get_latest_stress_level()
-        except:
-            # Default to moderate stress if can't access
-            stress_level = 5.0
+        # Use smart analysis instead of AI calls
+        from smart_analysis import smart_journal_analysis
+        analysis_results = smart_journal_analysis(journal_entries)
         
-        # Run analysis
-        analysis_results = analyze_journal_entries(journal_entries)
-        
-        # Generate recommendations
-        recommendations = generate_recommendations(
-            {"tags": analysis_results.get("tags", {})},
-            stress_level,
-            journal_entries[:5] if journal_entries else []
-        )
+        # NO AI GENERATION - Use cached recommendations only
+        recommendations = {"recommendations": {}}  # Empty to avoid AI calls
         
         # Update analysis state
         state = load_analysis_state()

@@ -722,15 +722,16 @@ def main():
                     # Option to run AI analysis
                     st.warning("⚙️ No calendar connected. Go to Settings → Calendar Integration to connect your calendar first.")
                     
-                    if st.button("🤖 Run AI Analysis Now", key="run_ai_analysis_schedule"):
+                    if st.button("🔍 Run Smart Analysis Now", key="run_smart_analysis_schedule"):
                         try:
-                            from ai_analysis import run_scheduled_analysis
-                            result = run_scheduled_analysis(from_journal_entries=st.session_state.journal_entries)
-                            if result.get('success'):
-                                st.success("Analysis completed! Check the insights above.")
+                            # Use quota-safe smart analysis
+                            from smart_analysis import smart_journal_analysis
+                            result = smart_journal_analysis(st.session_state.journal_entries)
+                            if result.get('stressors'):
+                                st.success(f"Analysis completed! Found {len(result['stressors'])} stress patterns using keyword analysis.")
                                 st.rerun()
                             else:
-                                st.error(f"Analysis failed: {result.get('error', 'Unknown error')}")
+                                st.info("Smart analysis completed - using efficient keyword-based insights.")
                         except Exception as e:
                             st.error(f"Analysis error: {str(e)}")
                     
@@ -1091,7 +1092,7 @@ def main():
                 st.success("Personal information and schedule saved!")
         
         with settings_tab4:
-            st.subheader("🤖 AI Analysis Settings")
+            st.subheader("🔍 Smart Analysis Settings")
             
             try:
                 from ai_analysis import load_analysis_state, save_analysis_state, toggle_scheduled_analysis
@@ -1105,18 +1106,16 @@ def main():
                     last_analysis_time = datetime.fromisoformat(last_analysis)
                     st.info(f"Last AI analysis ran on: {last_analysis_time.strftime('%Y-%m-%d %H:%M')}")
                 
-                # Run analysis now button
-                if st.button("Run AI Analysis Now"):
+                # Run smart analysis now button (quota-safe)
+                if st.button("🔍 Run Smart Analysis Now", key="run_smart_analysis_settings"):
                     try:
-                        from ai_analysis import run_scheduled_analysis
-                        with st.spinner("Running AI analysis..."):
-                            result = run_scheduled_analysis(from_journal_entries=st.session_state.journal_entries)
-                            if result.get('success'):
-                                st.success("✅ Analysis completed successfully!")
-                            elif result.get('running'):
-                                st.warning("Analysis is already running in the background. Please wait.")
+                        from smart_analysis import smart_journal_analysis
+                        with st.spinner("Running smart analysis..."):
+                            result = smart_journal_analysis(st.session_state.journal_entries)
+                            if result.get('stressors'):
+                                st.success(f"✅ Smart analysis completed! Found {len(result['stressors'])} stress patterns using keyword analysis.")
                             else:
-                                st.error(f"Analysis failed: {result.get('error', 'Unknown error')}")
+                                st.info("Smart analysis completed - using efficient keyword-based analysis.")
                     except Exception as e:
                         st.error(f"Error running analysis: {str(e)}")
             except Exception as e:
