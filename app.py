@@ -722,18 +722,31 @@ def main():
                     # Option to run AI analysis
                     st.warning("⚙️ No calendar connected. Go to Settings → Calendar Integration to connect your calendar first.")
                     
-                    if st.button("🔍 Run Smart Analysis Now", key="run_smart_analysis_schedule"):
+                    if st.button("🔍 View Stress Analysis Summary", key="view_analysis_summary"):
                         try:
-                            # Use quota-safe smart analysis
-                            from smart_analysis import smart_journal_analysis
-                            result = smart_journal_analysis(st.session_state.journal_entries)
-                            if result.get('stressors'):
-                                st.success(f"Analysis completed! Found {len(result['stressors'])} stress patterns using keyword analysis.")
-                                st.rerun()
+                            # Load cached analysis results
+                            from smart_analysis import load_smart_analysis_cache
+                            cache = load_smart_analysis_cache()
+                            cached_stressors = cache.get("stressor_results", {})
+                            
+                            if cached_stressors:
+                                st.success(f"Analysis Summary: {len(cached_stressors)} stress patterns identified")
+                                
+                                # Display summary of patterns
+                                st.write("**Your Main Stress Patterns:**")
+                                sorted_stressors = sorted(cached_stressors.items(), 
+                                                        key=lambda x: x[1].get("weighted_score", 0), reverse=True)
+                                
+                                for name, data in sorted_stressors[:4]:  # Show top 4
+                                    frequency = data.get('frequency', 1)
+                                    impact = data.get('impact_score', 0)
+                                    st.write(f"• **{name}** - {frequency} occurrences (Impact: {impact:.1f}/10)")
+                                
+                                st.info("💡 See detailed insights and coaching questions in the 'Insights' tab")
                             else:
-                                st.info("Smart analysis completed - using efficient keyword-based insights.")
+                                st.info("No stress patterns cached yet. Create journal entries and run analysis in the Insights tab.")
                         except Exception as e:
-                            st.error(f"Analysis error: {str(e)}")
+                            st.error(f"Error loading analysis: {str(e)}")
                     
 
                         
@@ -1113,7 +1126,16 @@ def main():
                         with st.spinner("Running smart analysis..."):
                             result = smart_journal_analysis(st.session_state.journal_entries)
                             if result.get('stressors'):
-                                st.success(f"✅ Smart analysis completed! Found {len(result['stressors'])} stress patterns using keyword analysis.")
+                                st.success(f"✅ Smart analysis completed! Found {len(result['stressors'])} stress patterns.")
+                                
+                                # Display the patterns found
+                                st.write("**Stress Patterns Identified:**")
+                                for stressor in result['stressors'][:6]:  # Show top 6
+                                    impact = stressor.get('impact_score', stressor.get('weighted_score', 0))
+                                    frequency = stressor.get('frequency', 1)
+                                    st.write(f"• **{stressor['name']}** - Mentioned {frequency} times (Impact: {impact:.1f}/10)")
+                                
+                                st.info("💡 View detailed analysis and coaching insights in the 'Insights' tab")
                             else:
                                 st.info("Smart analysis completed - using efficient keyword-based analysis.")
                     except Exception as e:
