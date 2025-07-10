@@ -247,6 +247,37 @@ def display_migration_tools():
     elif migration_info["status"] == "no_keys_to_migrate":
         st.success("No migration needed - no local keys found.")
     
+    # AI Analysis Test (Quota-Safe Version)
+    st.write("**Smart Analysis Testing**")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        if st.button("Test Smart Analysis", key="test_smart_analysis"):
+            with st.spinner("Testing smart analysis..."):
+                # Test with sample journal entry using smart analysis (no API calls)
+                sample_entry = {
+                    "journal_text": "Had a difficult day with classroom management. Students were particularly disruptive during my afternoon lesson.",
+                    "timestamp": "2024-01-15T14:30:00",
+                    "stress_level": 6
+                }
+                
+                from smart_analysis import smart_journal_analysis
+                result = smart_journal_analysis([sample_entry])
+                
+                if result and result.get("stressors"):
+                    st.success(f"Smart analysis successful! Found {len(result['stressors'])} stressors using keyword analysis")
+                    st.json({"sample_result": {"stressors_found": len(result.get("stressors", [])), "analysis_type": result.get("analysis_type", "keyword")}})
+                else:
+                    st.info("Smart analysis complete - using efficient keyword-based analysis")
+    
+    with col2:
+        st.write("**Smart Analysis Benefits:**")
+        st.write("- No API quota usage")
+        st.write("- Instant results") 
+        st.write("- Teaching-focused keyword analysis")
+        st.write("- Cached results for efficiency")
+    
     # Developer setup instructions
     st.subheader("Developer Setup Instructions")
     

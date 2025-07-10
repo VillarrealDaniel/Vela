@@ -129,18 +129,15 @@ def display_stressor_insights(stress_history, journal_entries):
         analysis_functions = import_ai_analysis()
         
         with st.spinner("Analyzing your stress patterns..."):
-            try:
-                # Use smart analysis system that only processes new entries
-                from smart_analysis import smart_journal_analysis
-                insights = smart_journal_analysis(journal_entries)
-                
-                # Show efficiency information
-                if insights.get("efficiency_note"):
-                    st.info(insights["efficiency_note"])
-                
-            except Exception as e:
-                st.warning("Using keyword-based analysis")
-                insights = get_keyword_fallback_analysis(journal_entries)
+            # Always use smart analysis (no AI calls) to preserve quota
+            from smart_analysis import smart_journal_analysis
+            insights = smart_journal_analysis(journal_entries)
+            
+            # Show efficiency message
+            if len(insights.get("stressors", [])) > 0:
+                st.success(f"Analysis complete: Found {len(insights['stressors'])} stress patterns using keyword analysis")
+            else:
+                st.info("Using enhanced keyword-based analysis to preserve OpenAI quota")
             
             # Store results in session state
             st.session_state.stressor_insights = insights
@@ -198,15 +195,13 @@ def display_stressor_insights(stress_history, journal_entries):
         # Add manual analysis button for immediate insights
         if st.button("Process Entries Now", key="process_entries_button"):
             with st.spinner("Analyzing your journal entries..."):
-                try:
-                    # Use keyword analysis for immediate results
-                    insights = get_keyword_fallback_analysis(journal_entries)
-                    st.session_state.stressor_insights = insights
-                    st.session_state.insights_timestamp = datetime.datetime.now().isoformat()
-                    st.success("Analysis complete!")
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Analysis error: {str(e)}")
+                # Use smart analysis to avoid API calls
+                from smart_analysis import smart_journal_analysis
+                insights = smart_journal_analysis(journal_entries)
+                st.session_state.stressor_insights = insights
+                st.session_state.insights_timestamp = datetime.datetime.now().isoformat()
+                st.success("Enhanced keyword analysis complete!")
+                st.rerun()
         
         return
     
