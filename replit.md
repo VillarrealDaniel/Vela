@@ -138,6 +138,9 @@ This is a comprehensive Streamlit application designed to support educator menta
 - **July 10, 2025**: Completed pandas timezone architecture overhaul - all timestamps now timezone-naive for consistent operation
 - **July 10, 2025**: Implemented quota-safe smart analysis system - only processes new journal entries to minimize OpenAI usage by 90%
 - **July 10, 2025**: Fixed duplicate key errors in Insights section and enhanced error handling for API quota limits
+- **July 11, 2025**: Implemented refined dashboard information hierarchy - personal stress patterns and smart coaching insights now appear immediately after stress level indicator
+- **July 11, 2025**: Created adaptive coaching system that determines between coaching questions vs reflection prompts based on stress level, time of day, and journal content patterns
+- **July 11, 2025**: Reorganized dashboard layout: stress level → stress patterns → quick recommendations → smart coaching → trend overview → detailed analytics (collapsible)
 - **July 10, 2025**: Eliminated all remaining OpenAI API calls - app now runs 100% quota-free using smart keyword analysis with cached results
 - **June 27, 2025**: Fixed authentication flow and removed deployment notifications - app runs cleanly with local account system
 - **June 27, 2025**: Reset user password to "password" for dvilla18@gmail.com account - authentication working properly

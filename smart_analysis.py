@@ -248,3 +248,131 @@ def get_analysis_summary():
         "last_analysis": cache.get("last_analysis"),
         "stressor_categories": len(cache.get("stressor_results", {}))
     }
+
+def generate_smart_coaching_question(stress_level, journal_entries=None):
+    """
+    Generate AI-determined coaching question or reflection prompt based on stress levels and journal content
+    
+    Args:
+        stress_level (float): Current stress level (1-10)
+        journal_entries (list): List of recent journal entries
+        
+    Returns:
+        dict: Coaching insight with type and content
+    """
+    try:
+        from datetime import datetime, timedelta
+        
+        # Load cached stressor analysis
+        cache = load_smart_analysis_cache()
+        cached_stressors = cache.get("stressor_results", {})
+        
+        # Get current time context
+        current_hour = datetime.now().hour
+        is_morning = 6 <= current_hour < 12
+        is_afternoon = 12 <= current_hour < 17
+        is_evening = 17 <= current_hour <= 23
+        
+        # Analyze recent journal patterns if available
+        recent_themes = []
+        if journal_entries and len(journal_entries) > 0:
+            # Get entries from last 3 days
+            cutoff_date = datetime.now() - timedelta(days=3)
+            recent_entries = [
+                entry for entry in journal_entries[-10:] 
+                if entry.get('timestamp') and 
+                (isinstance(entry['timestamp'], str) and datetime.fromisoformat(entry['timestamp'].replace('Z', '+00:00')) > cutoff_date) or
+                (hasattr(entry['timestamp'], 'date') and entry['timestamp'] > cutoff_date)
+            ]
+            
+            # Extract themes from recent entries
+            for entry in recent_entries:
+                text = entry.get('journal_text', '').lower()
+                if 'student' in text or 'behavior' in text:
+                    recent_themes.append('student_behavior')
+                if 'deadline' in text or 'pressure' in text:
+                    recent_themes.append('workload')
+                if 'meeting' in text or 'admin' in text:
+                    recent_themes.append('administration')
+        
+        # Determine top stressor from cache
+        top_stressor = None
+        if cached_stressors:
+            sorted_stressors = sorted(cached_stressors.items(), 
+                                    key=lambda x: x[1].get("weighted_score", 0), reverse=True)
+            if sorted_stressors:
+                top_stressor = sorted_stressors[0][0]
+        
+        # Generate coaching question or reflection based on multiple factors
+        if stress_level >= 8:
+            # High stress - immediate coaching questions
+            if top_stressor == "Student Behavior":
+                return {
+                    "type": "coaching_question",
+                    "content": "When student behavior becomes challenging, what is one boundary you can set right now to protect your emotional energy?"
+                }
+            elif top_stressor == "Workload":
+                return {
+                    "type": "coaching_question", 
+                    "content": "Looking at your current workload, what is one task you could delegate, postpone, or approach differently to reduce pressure?"
+                }
+            else:
+                return {
+                    "type": "coaching_question",
+                    "content": "In this moment of high stress, what is one small action you could take to support yourself?"
+                }
+                
+        elif stress_level >= 6:
+            # Moderate stress - context-aware questions
+            if is_morning:
+                return {
+                    "type": "coaching_question",
+                    "content": "As you start your day with moderate stress, what intention could you set to navigate challenges with more ease?"
+                }
+            elif is_afternoon and 'student_behavior' in recent_themes:
+                return {
+                    "type": "coaching_question",
+                    "content": "Reflecting on your classroom interactions today, what went well that you can build on tomorrow?"
+                }
+            elif is_evening:
+                return {
+                    "type": "reflection_prompt",
+                    "content": "As you wind down from today, what is one thing you're proud of accomplishing despite the stress?"
+                }
+            else:
+                return {
+                    "type": "coaching_question",
+                    "content": "What patterns do you notice in your stress levels, and what might they be trying to tell you?"
+                }
+                
+        else:
+            # Lower stress - reflection and growth
+            if is_morning:
+                return {
+                    "type": "reflection_prompt",
+                    "content": "Starting with a calm energy today, how might you use this clarity to tackle something you've been putting off?"
+                }
+            elif top_stressor and cached_stressors[top_stressor].get('frequency', 0) > 3:
+                return {
+                    "type": "reflection_prompt",
+                    "content": f"You've mentioned {top_stressor.lower()} several times recently. What strategies have helped you manage this in the past?"
+                }
+            else:
+                return {
+                    "type": "reflection_prompt",
+                    "content": "In this moment of relative calm, what are you most grateful for in your teaching practice this week?"
+                }
+                
+    except Exception as e:
+        print(f"Error generating coaching question: {e}")
+        # Fallback based on stress level only
+        if stress_level >= 7:
+            return {
+                "type": "coaching_question",
+                "content": "What is one small action you could take right now to support yourself through this stressful moment?"
+            }
+        else:
+            return {
+                "type": "reflection_prompt", 
+                "content": "What strategies are working well for you in managing stress this week?"
+            }

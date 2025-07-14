@@ -602,68 +602,215 @@ def main():
                                     st.session_state.stress_level = 7.0
                                 st.info("Demo stress data is being displayed. Connect a wearable device for real biometric data.")
                                 st.rerun()
+            
+            # 2. Personal Stress Patterns Summary (right after current stress level)
+            st.markdown("---")
+            st.subheader("🎯 Your Main Stress Triggers This Week")
+            
+            try:
+                from smart_analysis import load_smart_analysis_cache
+                cache = load_smart_analysis_cache()
+                cached_stressors = cache.get("stressor_results", {})
                 
-                # Manual entry option - displayed as an expander for OURA users, but as a standard section for manual mode users
-                manual_entry_container = None
-                
-                if st.session_state.manual_mode:
-                    st.subheader("📝 Manual Stress Entry")
-                    st.write("Enter your current stress level manually:")
-                    manual_entry_container = st
-                else:
-                    with st.expander("📝 Manual Stress Entry", expanded=not has_wearable_configured()):
-                        st.write("Don't have a wearable device? Enter your stress level manually:")
-                        manual_entry_container = st
-                
-                # Manual stress entry form
-                if manual_entry_container:
-                    manual_stress = manual_entry_container.slider("Current stress level (1-10):", 1, 10, 5)
-                    manual_date = manual_entry_container.date_input("Date:", datetime.now().date())
-                    manual_time = manual_entry_container.time_input("Time:", datetime.now().time())
+                if cached_stressors and len(cached_stressors) > 0:
+                    # Display top 4 stress patterns
+                    sorted_stressors = sorted(cached_stressors.items(), 
+                                            key=lambda x: x[1].get("weighted_score", 0), reverse=True)
                     
-                    # Submit button
-                    if manual_entry_container.button("Save Manual Entry"):
-                        # Create timestamp and convert to UTC for storage
-                        local_timestamp = datetime.combine(manual_date, manual_time)
-                        # Assume user's local timezone (you could enhance this with user preference)
-                        # For now, convert assuming Pacific timezone, but store as UTC
-                        try:
-                            # Try to get user's timezone from browser or session
-                            user_tz = timezone(timedelta(hours=-8))  # Pacific Standard Time default
-                            timestamp = local_timestamp.replace(tzinfo=user_tz).astimezone(timezone.utc)
-                        except:
-                            # Fallback to treating as UTC if timezone conversion fails
-                            timestamp = local_timestamp.replace(tzinfo=timezone.utc)
-                        
-                        # Estimate heart rate and HRV based on stress level
-                        estimated_hr = 65 + (manual_stress * 3)  # Higher stress = higher HR
-                        estimated_hrv = 80 - (manual_stress * 5)  # Higher stress = lower HRV
-                        
-                        # Add manual entry to stress history
-                        st.session_state.stress_history.append({
-                            'timestamp': timestamp,
-                            'stress_level': manual_stress,
-                            'heart_rate': estimated_hr,
-                            'hrv': estimated_hrv,
-                            'respiratory_rate': 16,  # Normal resting rate
-                            'sleep_score': 85 - (manual_stress * 2),  # Higher stress impacts sleep
-                            'body_temperature': 98.6,
-                            'source': 'manual'
-                        })
-                        
-                        # Update current stress level
-                        st.session_state.stress_level = float(manual_stress)
-                        st.session_state.last_refresh = datetime.now(timezone.utc)
-                        
-                        manual_entry_container.success(f"Manual stress entry saved: {manual_stress}/10")
-                        time.sleep(1)
-                        st.rerun()
-                
-                # Display stress history visualization
-                if st.session_state.stress_history:
-                    display_dashboard(st.session_state.stress_history, manual_mode=st.session_state.manual_mode)
+                    pattern_cols = st.columns(min(4, len(sorted_stressors)))
+                    for i, (name, data) in enumerate(sorted_stressors[:4]):
+                        with pattern_cols[i]:
+                            frequency = data.get('frequency', 1)
+                            impact = data.get('impact_score', 0)
+                            
+                            # Color-code by impact level
+                            if impact >= 8:
+                                pattern_color = "#e74c3c"  # High impact - red
+                            elif impact >= 5:
+                                pattern_color = "#f9c74f"  # Medium impact - yellow
+                            else:
+                                pattern_color = "#27ae60"  # Lower impact - green
+                            
+                            st.markdown(
+                                f"""
+                                <div style="background-color: {pattern_color}; padding: 8px; border-radius: 6px; text-align: center; margin-bottom: 8px;">
+                                    <h5 style="margin:0; color: white; font-size: 14px;">{name}</h5>
+                                    <p style="margin:0; color: white; font-size: 11px;">{frequency} times</p>
+                                    <p style="margin:0; color: white; font-size: 10px;">Impact: {impact:.1f}/10</p>
+                                </div>
+                                """, 
+                                unsafe_allow_html=True
+                            )
+                    
+                    # Brief pattern insight
+                    top_stressor = sorted_stressors[0] if sorted_stressors else None
+                    if top_stressor:
+                        top_name, top_data = top_stressor
+                        top_frequency = top_data.get('frequency', 1)
+                        st.info(f"💡 **Pattern Insight**: {top_name} appears most frequently ({top_frequency} times) in your recent journal entries.")
                 else:
-                    st.info("No stress data available yet. Please generate some data or enter manual readings.")
+                    st.info("📝 Create journal entries to see your personal stress patterns here.")
+                    
+            except Exception as e:
+                st.warning("Stress pattern analysis will appear here once you create journal entries.")
+            
+            # 3. Quick Recommendations
+            st.markdown("---")
+            st.subheader("💡 Suggested Techniques for You")
+            
+            try:
+                current_stress = get_latest_stress_level()
+                from self_regulation import get_regulation_strategies
+                strategies = get_regulation_strategies(current_stress)
+                
+                # Show quick recommendations based on stress level
+                if current_stress >= 7:
+                    recommended_category = "Quick Techniques"
+                    rec_text = "High stress detected - try these immediate techniques:"
+                elif current_stress >= 5:
+                    recommended_category = "Breathing Exercises"
+                    rec_text = "Moderate stress - breathing exercises can help:"
+                else:
+                    recommended_category = "Mindfulness"
+                    rec_text = "Good stress level - maintain with mindfulness:"
+                
+                st.write(rec_text)
+                if recommended_category in strategies:
+                    for i, technique in enumerate(strategies[recommended_category][:2]):  # Show top 2
+                        st.write(f"• {technique}")
+                
+                st.markdown("[🔆 View All Self-Regulation Tools →](#)", help="Click the Self-Regulation tab for guided techniques")
+                
+            except Exception as e:
+                st.info("Personalized recommendations will appear here based on your stress level.")
+            
+            # 4. Smart Coaching Insight  
+            st.markdown("---")
+            
+            try:
+                from smart_analysis import generate_smart_coaching_question
+                current_stress = get_latest_stress_level()
+                coaching_insight = generate_smart_coaching_question(
+                    current_stress, 
+                    st.session_state.get('journal_entries', [])
+                )
+                
+                if coaching_insight.get('type') == 'coaching_question':
+                    st.subheader("🤔 Coaching Question for You")
+                    st.markdown(f"**{coaching_insight['content']}**")
+                    st.caption("Reflect on this question to gain insights into your stress patterns.")
+                else:
+                    st.subheader("📝 Reflection for Today")
+                    st.markdown(f"**{coaching_insight['content']}**")
+                    st.caption("Take a moment to reflect on your current experience.")
+                    
+            except Exception as e:
+                # Fallback coaching questions based on stress level
+                current_stress = get_latest_stress_level()
+                if current_stress >= 7:
+                    st.subheader("🤔 Coaching Question for You")
+                    st.markdown("**What is one small action you could take right now to support yourself through this stressful moment?**")
+                elif current_stress >= 5:
+                    st.subheader("📝 Reflection for Today")
+                    st.markdown("**What patterns do you notice in your stress levels throughout the day?**")
+                else:
+                    st.subheader("📝 Reflection for Today")
+                    st.markdown("**What strategies are working well for you in managing stress this week?**")
+                
+                st.caption("AI-powered coaching insights will appear here as you use the journal.")
+            
+            # 5. Stress Trend Overview
+            st.markdown("---")
+            st.subheader("📈 Your Stress This Week")
+                
+            # Mini trend chart or comparison
+            if st.session_state.stress_history:
+                try:
+                    # Get last 7 days of data for mini trend
+                    recent_data = st.session_state.stress_history[-7:] if len(st.session_state.stress_history) >= 7 else st.session_state.stress_history
+                    if recent_data:
+                        stress_levels = [entry.get('stress_level', 5) for entry in recent_data]
+                        avg_this_week = sum(stress_levels) / len(stress_levels)
+                        
+                        # Simple trend indicator
+                        if len(stress_levels) >= 2:
+                            trend = "📈 Rising" if stress_levels[-1] > stress_levels[0] else "📉 Falling" if stress_levels[-1] < stress_levels[0] else "➡️ Stable"
+                        else:
+                            trend = "➡️ Stable"
+                        
+                        col1, col2 = st.columns(2)
+                        with col1:
+                            st.metric("Average This Week", f"{avg_this_week:.1f}/10")
+                        with col2:
+                            st.metric("Trend", trend)
+                except Exception as e:
+                    st.info("Stress trend analysis will appear here as you collect more data.")
+            else:
+                st.info("Start collecting stress data to see your weekly trends here.")
+            
+            # 6. Detailed Analytics (collapsible section)
+            st.markdown("---")
+            with st.expander("📊 Historical Data & Charts", expanded=False):
+                st.subheader("Detailed Analytics")
+                display_dashboard(st.session_state.stress_history, manual_mode=st.session_state.manual_mode)
+            
+            # Manual entry section moved to bottom
+            st.markdown("---")
+            manual_entry_container = None
+            
+            if st.session_state.manual_mode:
+                st.subheader("📝 Manual Stress Entry")
+                st.write("Enter your current stress level manually:")
+                manual_entry_container = st
+            else:
+                with st.expander("📝 Manual Stress Entry", expanded=not has_wearable_configured()):
+                    st.write("Don't have a wearable device? Enter your stress level manually:")
+                    manual_entry_container = st
+            
+            # Manual stress entry form
+            if manual_entry_container:
+                manual_stress = manual_entry_container.slider("Current stress level (1-10):", 1, 10, 5)
+                manual_date = manual_entry_container.date_input("Date:", datetime.now().date())
+                manual_time = manual_entry_container.time_input("Time:", datetime.now().time())
+                
+                # Submit button
+                if manual_entry_container.button("Save Manual Entry"):
+                    # Create timestamp and convert to UTC for storage
+                    local_timestamp = datetime.combine(manual_date, manual_time)
+                    # Assume user's local timezone (you could enhance this with user preference)
+                    # For now, convert assuming Pacific timezone, but store as UTC
+                    try:
+                        # Try to get user's timezone from browser or session
+                        user_tz = timezone(timedelta(hours=-8))  # Pacific Standard Time default
+                        timestamp = local_timestamp.replace(tzinfo=user_tz).astimezone(timezone.utc)
+                    except:
+                        # Fallback to treating as UTC if timezone conversion fails
+                        timestamp = local_timestamp.replace(tzinfo=timezone.utc)
+                    
+                    # Estimate heart rate and HRV based on stress level
+                    estimated_hr = 65 + (manual_stress * 3)  # Higher stress = higher HR
+                    estimated_hrv = 80 - (manual_stress * 5)  # Higher stress = lower HRV
+                    
+                    # Add manual entry to stress history
+                    st.session_state.stress_history.append({
+                        'timestamp': timestamp,
+                        'stress_level': manual_stress,
+                        'heart_rate': estimated_hr,
+                        'hrv': estimated_hrv,
+                        'respiratory_rate': 16,  # Normal resting rate
+                        'sleep_score': 85 - (manual_stress * 2),  # Higher stress impacts sleep
+                        'body_temperature': 98.6,
+                        'source': 'manual'
+                    })
+                    
+                    # Update current stress level
+                    st.session_state.stress_level = float(manual_stress)
+                    st.session_state.last_refresh = datetime.now(timezone.utc)
+                    
+                    manual_entry_container.success(f"Manual stress entry saved: {manual_stress}/10")
+                    time.sleep(1)
+                    st.rerun()
+
 
     with tab2:
         st.title("🔆 Self-Regulation Tools")
