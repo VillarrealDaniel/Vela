@@ -518,8 +518,8 @@ def main():
             auth_manager.sign_out_user()
             st.rerun()
 
-    # Main app content - Regular user tabs
-    tab1, tab2, tab3, tab4, tab5 = st.tabs(["🏠 Dashboard", "🔆 Self-Regulation", "📖 Journal", "📊 Insights", "⚙️ Settings"])
+    # Main app content - Regular user tabs (with UI Mockups for preview)
+    tab1, tab2, tab3, tab4, tab5, tab_mockup = st.tabs(["🏠 Dashboard", "🔆 Self-Regulation", "📖 Journal", "📊 Insights", "⚙️ Settings", "🎨 UI Preview"])
     
     with tab1:
         st.title("🔆 Teacher Stress Monitor")
@@ -1317,6 +1317,10 @@ def main():
                 except Exception as e:
                     st.error(f"Error retrieving historical data: {str(e)}")
 
+    with tab_mockup:
+        # Import and display UI mockups
+        from ui_mockups_preview import show_current_vs_new_design
+        show_current_vs_new_design()
 
 if __name__ == "__main__":
     main()
