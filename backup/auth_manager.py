@@ -1,0 +1,411 @@
+"""
+Authentication Manager for Teacher Stress Monitor
+Handles user authentication, registration, and session management
+with hybrid fallback to local storage when Supabase is unavailable
+"""
+
+import streamlit as st
+import json
+import os
+from datetime import datetime
+from typing import Dict, Optional, Any
+from supabase_client import get_supabase_manager
+import uuid
+import hashlib
+
+LOCAL_USERS_FILE = "local_users.json"
+
+class AuthManager:
+    def __init__(self):
+        self.supabase = get_supabase_manager()
+        
+    def display_auth_interface(self):
+        """Display authentication interface with sign up/in options"""
+        st.title("🔆 Teacher Stress Monitor")
+        
+        # Check if user is already authenticated
+        current_user = self.get_current_user()
+        if current_user:
+            st.success(f"Already logged in as {current_user.get('name', 'User')}")
+            st.info("You can now navigate to other tabs (Dashboard, Self-Regulation, Journal, etc.) to access all features.")
+            
+            if st.button("Continue to App", type="primary"):
+                # Clear auth interface and force app reload
+                st.session_state.show_main_app = True
+                st.rerun()
+            
+            if st.button("Sign Out", type="secondary"):
+                self.sign_out_user()
+                st.rerun()
+            return
+        
+        # Recommend local accounts for easier setup
+        st.info("💡 **Quick Start**: Use 'Create Local Account' below for immediate access without email verification")
+        
+        # Show authentication options
+        auth_tab1, auth_tab2 = st.tabs(["Sign In", "Sign Up"])
+        
+        with auth_tab1:
+            self.display_sign_in()
+            
+        with auth_tab2:
+            self.display_sign_up()
+    
+    def display_sign_in(self):
+        """Display sign in form"""
+        st.subheader("Sign In to Your Account")
+        
+        with st.form("sign_in_form"):
+            email = st.text_input("Email", placeholder="your-email@school.edu")
+            password = st.text_input("Password", type="password")
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                local_signin = st.form_submit_button("Sign In (Local)", type="primary")
+            with col2:
+                cloud_signin = st.form_submit_button("Sign In (Cloud)", type="secondary")
+                
+        # Add password reset option for local accounts
+        if st.button("Forgot Local Password?"):
+            st.session_state.show_password_reset = True
+            
+        if st.session_state.get('show_password_reset', False):
+            self.display_password_reset()
+            
+            if cloud_signin or local_signin:
+                if email and password:
+                    if local_signin:
+                        if self.authenticate_local(email, password):
+                            st.success("Signed in successfully!")
+                            # Force clear any cached states
+                            st.cache_data.clear()
+                            st.cache_resource.clear()
+                            st.rerun()
+                        else:
+                            st.error("Invalid email or password. Try 'Forgot Local Password?' to reset.")
+                    else:
+                        self.authenticate_user(email, password)
+                else:
+                    st.error("Please enter both email and password")
+    
+    def display_sign_up(self):
+        """Display sign up form"""
+        st.subheader("Create Your Account")
+        
+        # Show info about local vs cloud accounts
+        st.markdown("""
+        **Account Types:**
+        - **Local Account** (Recommended): Instant access, no email verification needed
+        - **Cloud Account**: Requires email verification but enables sync across devices
+        """)
+        
+        if self.supabase.is_available():
+            st.warning("⚠️ Cloud accounts require email verification and may redirect to external pages")
+        else:
+            st.info("Cloud sync unavailable. Local accounts only.")
+        
+        with st.form("sign_up_form"):
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                name = st.text_input("Full Name", placeholder="Jane Smith")
+                email = st.text_input("Email", placeholder="jane.smith@school.edu")
+                password = st.text_input("Password", type="password", help="Minimum 6 characters")
+                
+            with col2:
+                school = st.text_input("School/Organization", placeholder="Springfield Elementary")
+                grade_level = st.selectbox(
+                    "Grade Level/Subject",
+                    ["K-2", "3-5", "6-8", "9-12", "Special Education", "Administration", "Other"]
+                )
+                role = st.selectbox("Role", ["teacher", "coach", "administrator"])
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                local_signup = st.form_submit_button("Create Local Account", type="primary")
+            with col2:
+                cloud_signup = st.form_submit_button("Create Cloud Account", type="secondary")
+            
+            if cloud_signup or local_signup:
+                if email and password and name:
+                    if len(password) < 6:
+                        st.error("Password must be at least 6 characters long")
+                    else:
+                        user_data = {
+                            "name": name,
+                            "school": school,
+                            "grade_level": grade_level,
+                            "role": role
+                        }
+                        if local_signup:
+                            if self.register_local(email, password, user_data):
+                                st.success("Local account created successfully!")
+                                st.rerun()
+                            else:
+                                st.error("Failed to create local account")
+                        else:
+                            self.register_user(email, password, user_data)
+                else:
+                    st.error("Please fill in all required fields (Name, Email, Password)")
+    
+    def display_user_dashboard(self, user: Dict[str, Any]):
+        """Display user dashboard when authenticated"""
+        col1, col2, col3 = st.columns([2, 1, 1])
+        
+        with col1:
+            st.write(f"Welcome back, **{user.get('name', 'User')}**!")
+            if user.get('school'):
+                st.write(f"📍 {user['school']}")
+                
+        with col2:
+            if user.get('role') == 'coach':
+                st.write("👥 Coach Dashboard")
+            elif user.get('role') == 'administrator':
+                st.write("🏫 Administrator")
+            else:
+                st.write("👨‍🏫 Teacher")
+                
+        with col3:
+            if st.button("Sign Out", type="secondary"):
+                self.sign_out_user()
+                st.rerun()
+        
+        st.markdown("---")
+        st.info("✅ Authentication successful! Navigate to other tabs to access all Teacher Stress Monitor features.")
+        
+        # Show sync status
+        if self.supabase.is_available():
+            st.success("🔄 Cloud sync enabled")
+        else:
+            st.info("💾 Local mode - data stored locally")
+    
+    def authenticate_user(self, email: str, password: str):
+        """Authenticate user with Supabase"""
+        if not self.supabase.is_available():
+            st.error("Cloud sign in unavailable. Please try signing in locally.")
+            return
+            
+        success, message = self.supabase.sign_in(email, password)
+        if success:
+            st.success(message)
+            st.rerun()
+        else:
+            st.error(message)
+            if "credentials" in message.lower():
+                st.info("Double-check your email and password, or try signing in locally if you created a local account.")
+    
+    def register_user(self, email: str, password: str, user_data: Dict[str, Any]):
+        """Register new user with Supabase"""
+        if not self.supabase.is_available():
+            st.error("Cloud registration unavailable. Please try creating a local account.")
+            return
+            
+        success, message = self.supabase.sign_up(email, password, user_data)
+        if success:
+            st.success(message)
+            if "check your email" in message.lower():
+                st.info("Please check your email and click the confirmation link, then return to sign in.")
+            else:
+                st.rerun()
+        else:
+            st.error(message)
+            if "email" in message.lower() or "confirm" in message.lower():
+                st.info("Try creating a local account if you don't want to use email confirmation.")
+    
+    def authenticate_local(self, email: str, password: str) -> bool:
+        """Authenticate user locally using JSON file"""
+        try:
+            LOCAL_USERS_FILE = "local_users.json"
+            if not os.path.exists(LOCAL_USERS_FILE):
+                st.error("No local users file found")
+                return False
+                
+            with open(LOCAL_USERS_FILE, 'r') as f:
+                users = json.load(f)
+            
+            # Hash password for comparison
+            password_hash = hashlib.sha256(password.encode()).hexdigest()
+            
+            for user in users:
+                if user['email'] == email and user['password_hash'] == password_hash:
+                    # Store user in session state with explicit assignment
+                    st.session_state['authenticated'] = True
+                    st.session_state['current_user'] = user
+                    st.session_state['auth_type'] = 'local'
+                    # Also set legacy format for compatibility
+                    st.session_state['local_user'] = user
+                    return True
+            return False
+            
+        except Exception as e:
+            st.error(f"Local authentication error: {e}")
+            return False
+    
+    def register_local(self, email: str, password: str, user_data: Dict[str, Any]) -> bool:
+        """Register user locally using JSON file"""
+        try:
+            # Load existing users
+            users = []
+            if os.path.exists(LOCAL_USERS_FILE):
+                with open(LOCAL_USERS_FILE, 'r') as f:
+                    users = json.load(f)
+            
+            # Check if email already exists
+            for user in users:
+                if user['email'] == email:
+                    st.error("Email already registered")
+                    return False
+            
+            # Create new user
+            password_hash = hashlib.sha256(password.encode()).hexdigest()
+            new_user = {
+                "id": str(uuid.uuid4()),
+                "email": email,
+                "password_hash": password_hash,
+                "name": user_data.get("name"),
+                "school": user_data.get("school"),
+                "grade_level": user_data.get("grade_level"),
+                "role": user_data.get("role", "teacher"),
+                "created_at": datetime.now().isoformat()
+            }
+            
+            users.append(new_user)
+            
+            # Save to file
+            with open(LOCAL_USERS_FILE, 'w') as f:
+                json.dump(users, f, indent=2)
+            
+            # Store user in session state
+            st.session_state.local_user = new_user
+            return True
+            
+        except Exception as e:
+            st.error(f"Local registration error: {e}")
+            return False
+    
+    def get_current_user(self) -> Optional[Dict[str, Any]]:
+        """Get current authenticated user from Supabase or local storage"""
+        # Check authenticated session first
+        if st.session_state.get('authenticated', False) and st.session_state.get('current_user'):
+            return st.session_state.current_user
+        
+        # Check legacy local user
+        if hasattr(st.session_state, 'local_user') and st.session_state.local_user:
+            return st.session_state.local_user
+        
+        # Check Supabase user
+        if self.supabase.is_available():
+            user = self.supabase.get_current_user()
+            if user:
+                return user
+        
+        return None
+    
+    def sign_out_user(self):
+        """Sign out current user"""
+        # Sign out from Supabase
+        if self.supabase.is_available():
+            self.supabase.sign_out()
+        
+        # Clear local session
+        st.session_state.authenticated = False
+        if 'current_user' in st.session_state:
+            del st.session_state.current_user
+        if 'auth_type' in st.session_state:
+            del st.session_state.auth_type
+        if 'local_user' in st.session_state:
+            del st.session_state.local_user
+        if 'supabase_user' in st.session_state:
+            del st.session_state.supabase_user
+    
+    def is_authenticated(self) -> bool:
+        """Check if user is authenticated"""
+        # Check session state first (including debug mode)
+        if st.session_state.get('authenticated', False):
+            return True
+        # Fall back to user check
+        user = self.get_current_user()
+        return user is not None
+    
+    def get_user_id(self) -> Optional[str]:
+        """Get current user ID"""
+        user = self.get_current_user()
+        return user.get('id') if user else None
+    
+    def display_password_reset(self):
+        """Display password reset form for local accounts"""
+        st.subheader("Reset Local Account Password")
+        
+        with st.form("password_reset_form"):
+            email = st.text_input("Enter your email address")
+            new_password = st.text_input("New Password", type="password")
+            confirm_password = st.text_input("Confirm New Password", type="password")
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                reset_submit = st.form_submit_button("Reset Password", type="primary")
+            with col2:
+                cancel_reset = st.form_submit_button("Cancel")
+            
+            if cancel_reset:
+                st.session_state.show_password_reset = False
+                st.rerun()
+                
+            if reset_submit:
+                if not email or not new_password:
+                    st.error("Please fill in all fields")
+                elif len(new_password) < 6:
+                    st.error("Password must be at least 6 characters")
+                elif new_password != confirm_password:
+                    st.error("Passwords don't match")
+                else:
+                    if self.reset_local_password(email, new_password):
+                        st.success("Password reset successfully! You can now sign in with your new password.")
+                        st.session_state.show_password_reset = False
+                        st.rerun()
+                    else:
+                        st.error("Email not found in local accounts")
+    
+    def reset_local_password(self, email: str, new_password: str) -> bool:
+        """Reset password for local account"""
+        import hashlib
+        import json
+        import os
+        
+        users_file = "local_users.json"
+        if not os.path.exists(users_file):
+            return False
+            
+        try:
+            with open(users_file, 'r') as f:
+                users = json.load(f)
+            
+            # Find user by email
+            user_found = False
+            for user in users:
+                if user['email'] == email:
+                    # Update password hash
+                    password_hash = hashlib.sha256(new_password.encode()).hexdigest()
+                    user['password_hash'] = password_hash
+                    user_found = True
+                    break
+            
+            if user_found:
+                # Save updated users
+                with open(users_file, 'w') as f:
+                    json.dump(users, f, indent=2)
+                return True
+            else:
+                return False
+                
+        except Exception as e:
+            print(f"Error resetting password: {e}")
+            return False
+
+
+# Global instance
+auth_manager = AuthManager()
+
+def get_auth_manager() -> AuthManager:
+    """Get the global auth manager instance"""
+    return auth_manager
