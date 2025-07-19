@@ -108,14 +108,30 @@ def show_proposed_design_mockup():
     </style>
     """, unsafe_allow_html=True)
     
-    # Hero wellness card with circular progress (Apple Watch style)
-    st.markdown("""
-    <div class="wellness-card">
-        <div class="stress-ring">6/10</div>
-        <h3>Moderate Stress</h3>
-        <p>Your stress is elevated but manageable</p>
-    </div>
-    """, unsafe_allow_html=True)
+    # Show multiple color options for stress card
+    st.subheader("Stress Card Color Options")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("**Option 1: Health-focused (OURA style)**")
+        st.markdown("""
+        <div style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%); padding: 20px; border-radius: 16px; color: white; text-align: center; margin: 10px 0;">
+            <div style="width: 120px; height: 120px; border: 8px solid rgba(255,255,255,0.3); border-top: 8px solid white; border-radius: 50%; margin: 0 auto 15px auto; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold;">6/10</div>
+            <h3>Moderate Stress</h3>
+            <p>Your stress is elevated but manageable</p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        st.markdown("**Option 2: Google Education (calm blue)**")
+        st.markdown("""
+        <div style="background: linear-gradient(135deg, #4285f4 0%, #1a73e8 100%); padding: 20px; border-radius: 16px; color: white; text-align: center; margin: 10px 0;">
+            <div style="width: 120px; height: 120px; border: 8px solid rgba(255,255,255,0.3); border-top: 8px solid white; border-radius: 50%; margin: 0 auto 15px auto; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold;">6/10</div>
+            <h3>Moderate Stress</h3>
+            <p>Your stress is elevated but manageable</p>
+        </div>
+        """, unsafe_allow_html=True), unsafe_allow_html=True)
     
     # OURA-style metrics in clean cards
     col1, col2, col3 = st.columns(3)
@@ -147,19 +163,25 @@ def show_proposed_design_mockup():
         </div>
         """, unsafe_allow_html=True)
     
-    # Personal insights (OURA-style cards)
+    # Personal insights (OURA-style cards) - showing 5 stressors like current app
     st.markdown("""
     <div class="insight-card">
         <h4>🎯 Your Main Stress Triggers</h4>
-        <div style="display: flex; gap: 10px; margin: 15px 0;">
-            <span style="background:#ff6b6b; color:white; padding:8px 12px; border-radius:20px; font-size:12px;">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0;">
+            <span style="background:#ff6b6b; color:white; padding:6px 10px; border-radius:16px; font-size:11px;">
                 Student Behavior (12 times)
             </span>
-            <span style="background:#feca57; color:white; padding:8px 12px; border-radius:20px; font-size:12px;">
+            <span style="background:#feca57; color:white; padding:6px 10px; border-radius:16px; font-size:11px;">
                 Workload (8 times)
             </span>
-            <span style="background:#48dbfb; color:white; padding:8px 12px; border-radius:20px; font-size:12px;">
-                Admin Tasks (5 times)
+            <span style="background:#48dbfb; color:white; padding:6px 10px; border-radius:16px; font-size:11px;">
+                Administration (5 times)
+            </span>
+            <span style="background:#a55eea; color:white; padding:6px 10px; border-radius:16px; font-size:11px;">
+                Time Management (4 times)
+            </span>
+            <span style="background:#26de81; color:white; padding:6px 10px; border-radius:16px; font-size:11px;">
+                Parents (3 times)
             </span>
         </div>
         <p><strong>Insight:</strong> Student behavior challenges spike your stress most significantly</p>

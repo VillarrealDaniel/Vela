@@ -1318,9 +1318,16 @@ def main():
                     st.error(f"Error retrieving historical data: {str(e)}")
 
     with tab_mockup:
-        # Import and display UI mockups
-        from ui_mockups_preview import show_current_vs_new_design
-        show_current_vs_new_design()
+        # Show enhanced mockups with user feedback incorporated
+        mockup_option = st.selectbox("Choose mockup to view:", 
+                                   ["Enhanced Options (5 stressors)", "Original Comparison"])
+        
+        if mockup_option == "Enhanced Options (5 stressors)":
+            from ui_mockups_enhanced import show_enhanced_mockups
+            show_enhanced_mockups()
+        else:
+            from ui_mockups_preview import show_current_vs_new_design
+            show_current_vs_new_design()
 
 if __name__ == "__main__":
     main()
