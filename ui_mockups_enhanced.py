@@ -125,8 +125,8 @@ def show_health_red_theme():
     """, unsafe_allow_html=True)
 
 def show_education_blue_theme():
-    """Google Education-inspired calm blue theme"""
-    st.subheader("Education Blue Theme (Google-inspired)")
+    """Google Education-inspired calm blue theme with dynamic stress ring"""
+    st.subheader("Education Blue Theme (Google-inspired) - With Dynamic Stress Ring")
     
     # Add theme-specific CSS
     st.markdown("""
@@ -158,14 +158,43 @@ def show_education_blue_theme():
     </style>
     """, unsafe_allow_html=True)
     
-    # Main stress card - calmer blue
+    # Main stress card with dynamic stress-level colored ring
     st.markdown("""
     <div class="edu-blue-card">
-        <div style="width: 120px; height: 120px; border: 8px solid rgba(255,255,255,0.3); border-top: 8px solid white; border-radius: 50%; margin: 0 auto 15px auto; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold;">6/10</div>
+        <div style="width: 120px; height: 120px; border: 8px solid rgba(255,255,255,0.2); border-top: 8px solid #feca57; border-radius: 50%; margin: 0 auto 15px auto; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold;">6/10</div>
         <h3>Moderate Stress</h3>
         <p>You're managing well - stay focused on what you can control</p>
     </div>
     """, unsafe_allow_html=True)
+    
+    # Show different stress level colors
+    st.markdown("**Ring Color Changes Based on Stress Level:**")
+    
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        st.markdown("""
+        <div style="text-align: center; margin: 10px 0;">
+            <div style="width: 80px; height: 80px; border: 6px solid rgba(255,255,255,0.2); border-top: 6px solid #27ae60; border-radius: 50%; margin: 0 auto 10px auto; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; color: #27ae60; background: white;">3/10</div>
+            <p style="margin: 0; font-size: 12px;"><strong>Low Stress</strong><br>Green Ring</p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        st.markdown("""
+        <div style="text-align: center; margin: 10px 0;">
+            <div style="width: 80px; height: 80px; border: 6px solid rgba(255,255,255,0.2); border-top: 6px solid #feca57; border-radius: 50%; margin: 0 auto 10px auto; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; color: #feca57; background: white;">6/10</div>
+            <p style="margin: 0; font-size: 12px;"><strong>Moderate Stress</strong><br>Yellow Ring</p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        st.markdown("""
+        <div style="text-align: center; margin: 10px 0;">
+            <div style="width: 80px; height: 80px; border: 6px solid rgba(255,255,255,0.2); border-top: 6px solid #e74c3c; border-radius: 50%; margin: 0 auto 10px auto; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; color: #e74c3c; background: white;">9/10</div>
+            <p style="margin: 0; font-size: 12px;"><strong>High Stress</strong><br>Red Ring</p>
+        </div>
+        """, unsafe_allow_html=True), unsafe_allow_html=True)
     
     # Educational-friendly metrics
     col1, col2, col3 = st.columns(3)
