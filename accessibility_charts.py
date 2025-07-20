@@ -179,7 +179,6 @@ def create_accessible_time_heatmap(schedule_data=None):
         colorscale=colorscale,
         colorbar=dict(
             title="Stress Level",
-            titleside="right",
             tickmode="linear",
             tick0=0,
             dtick=2,
