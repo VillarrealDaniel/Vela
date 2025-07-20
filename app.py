@@ -541,51 +541,24 @@ def main():
             col1, col2 = st.columns([1, 4])
             
             with col1:
-                # Dynamic stress ring (Apple Watch + OURA style)
+                # Real-time stress level display
                 if st.session_state.stress_level is not None:
-                    # Determine ring color and status based on stress level
                     if st.session_state.stress_level <= 3:
-                        ring_color = "#27ae60"  # Green for low stress
-                        status_text = "Low Stress"
-                        message = "You're in a great space - maintain this calm energy"
+                        stress_color = "#27ae60"  # Low stress - green
                     elif st.session_state.stress_level <= 6:
-                        ring_color = "#feca57"  # Yellow for moderate stress
-                        status_text = "Moderate Stress"
-                        message = "You're managing well - stay focused on what you can control"
+                        stress_color = "#f9c74f"  # Medium stress - yellow
                     else:
-                        ring_color = "#e74c3c"  # Red for high stress
-                        status_text = "High Stress"
-                        message = "Take a moment to breathe - you've got this"
+                        stress_color = "#e74c3c"  # High stress - red
                     
-                    # Blue education theme card with dynamic stress ring
-                    st.markdown(f"""
-                    <div style="
-                        background: linear-gradient(135deg, #4285f4 0%, #1a73e8 100%);
-                        padding: 20px;
-                        border-radius: 16px;
-                        color: white;
-                        text-align: center;
-                        margin: 10px 0;
-                        box-shadow: 0 8px 25px rgba(66, 133, 244, 0.3);
-                        max-width: 280px;
-                    ">
-                        <div style="
-                            width: 100px; 
-                            height: 100px; 
-                            border: 6px solid rgba(255,255,255,0.2); 
-                            border-top: 6px solid {ring_color}; 
-                            border-radius: 50%; 
-                            margin: 0 auto 15px auto; 
-                            display: flex; 
-                            align-items: center; 
-                            justify-content: center; 
-                            font-size: 20px; 
-                            font-weight: bold;
-                        ">{st.session_state.stress_level}/10</div>
-                        <h4 style="margin: 0 0 8px 0;">{status_text}</h4>
-                        <p style="margin: 0; font-size: 12px; opacity: 0.9;">{message}</p>
-                    </div>
-                    """, unsafe_allow_html=True)
+                    st.markdown(
+                        f"""
+                        <div style="background-color: {stress_color}; padding: 6px; border-radius: 4px; text-align: center; margin-bottom: 8px; max-width: 120px;">
+                            <h4 style="margin:0; color: white; font-size: 18px;">{st.session_state.stress_level}/10</h4>
+                            <p style="margin:0; color: white; font-size: 10px;">Stress Level</p>
+                        </div>
+                        """, 
+                        unsafe_allow_html=True
+                    )
                     
                     if st.session_state.stress_level > 7:
                         st.warning("Your stress level is high. Consider taking a break.")
@@ -1347,11 +1320,14 @@ def main():
     with tab_mockup:
         # Show enhanced mockups with user feedback incorporated
         mockup_option = st.selectbox("Choose mockup to view:", 
-                                   ["Enhanced Options (5 stressors)", "Original Comparison"])
+                                   ["Final Implementation Ready", "Enhanced Options (5 stressors)", "Original Comparison"])
         
         if mockup_option == "Enhanced Options (5 stressors)":
             from ui_mockups_enhanced import show_enhanced_mockups
             show_enhanced_mockups()
+        elif mockup_option == "Final Implementation Ready":
+            from ui_final_adjustments import show_final_design_adjustments
+            show_final_design_adjustments()
         else:
             from ui_mockups_preview import show_current_vs_new_design
             show_current_vs_new_design()
