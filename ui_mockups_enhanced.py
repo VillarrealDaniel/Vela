@@ -194,7 +194,27 @@ def show_education_blue_theme():
             <div style="width: 80px; height: 80px; border: 6px solid rgba(255,255,255,0.2); border-top: 6px solid #e74c3c; border-radius: 50%; margin: 0 auto 10px auto; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; color: #e74c3c; background: white;">9/10</div>
             <p style="margin: 0; font-size: 12px;"><strong>High Stress</strong><br>Red Ring</p>
         </div>
-        """, unsafe_allow_html=True), unsafe_allow_html=True)
+        """, unsafe_allow_html=True)
+    
+    # Show accessible progress rings
+    st.markdown("---")
+    st.subheader("♿ Accessible Progress Rings")
+    st.markdown("Rings include visual patterns for users with color vision differences:")
+    
+    from accessibility_charts import create_accessible_progress_ring
+    
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.markdown("**Low Stress (with /// pattern)**")
+        create_accessible_progress_ring(3, include_pattern=True)
+    
+    with col2:
+        st.markdown("**Moderate Stress (with XXX pattern)**")
+        create_accessible_progress_ring(6, include_pattern=True)
+    
+    with col3:
+        st.markdown("**High Stress (with !!! pattern)**")
+        create_accessible_progress_ring(9, include_pattern=True), unsafe_allow_html=True)
     
     # Educational-friendly metrics
     col1, col2, col3 = st.columns(3)
@@ -348,6 +368,18 @@ def show_wellness_green_theme():
         <p><strong>Growth Insight:</strong> Your student relationship challenges are actually opportunities to develop stronger classroom management skills. Each difficult moment is building your teaching expertise.</p>
     </div>
     """, unsafe_allow_html=True)
+    
+    # Add accessibility demonstration
+    st.markdown("---")
+    st.subheader("♿ Accessibility Features")
+    from accessibility_charts import show_accessibility_examples
+    show_accessibility_examples()
+    
+    # Add accessibility demonstration
+    st.markdown("---")
+    st.subheader("♿ Accessibility Features")
+    from accessibility_charts import show_accessibility_examples
+    show_accessibility_examples()
 
 if __name__ == "__main__":
     show_enhanced_mockups()
