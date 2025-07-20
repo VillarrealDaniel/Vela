@@ -214,7 +214,7 @@ def show_education_blue_theme():
     
     with col3:
         st.markdown("**High Stress (with !!! pattern)**")
-        create_accessible_progress_ring(9, include_pattern=True), unsafe_allow_html=True)
+        create_accessible_progress_ring(9, include_pattern=True)
     
     # Educational-friendly metrics
     col1, col2, col3 = st.columns(3)
