@@ -212,17 +212,17 @@ def show_accessibility_examples():
     # Stress trend with accessibility features
     st.markdown("**Stress Trend Chart** - Line chart with clear markers and zone annotations")
     fig1 = create_accessible_stress_chart([])
-    st.plotly_chart(fig1, use_container_width=True, key="accessible_trend_chart")
+    st.plotly_chart(fig1, use_container_width=True, key="accessibility_trend_chart")
     
     # Bar chart with patterns
     st.markdown("**Stress Triggers** - Bar chart with diagonal patterns for color-blind accessibility")
     fig2 = create_accessible_bar_chart([])
-    st.plotly_chart(fig2, use_container_width=True, key="accessible_bar_chart")
+    st.plotly_chart(fig2, use_container_width=True, key="accessibility_bar_chart")
     
     # Time heatmap
     st.markdown("**Weekly Pattern Heatmap** - High contrast colors with clear boundaries")
     fig3 = create_accessible_time_heatmap()
-    st.plotly_chart(fig3, use_container_width=True, key="accessible_heatmap")
+    st.plotly_chart(fig3, use_container_width=True, key="accessibility_heatmap")
     
     # Accessibility features list
     st.markdown("### ♿ Accessibility Features")

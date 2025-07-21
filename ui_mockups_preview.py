@@ -131,7 +131,7 @@ def show_proposed_design_mockup():
             <h3>Moderate Stress</h3>
             <p>Your stress is elevated but manageable</p>
         </div>
-        """, unsafe_allow_html=True), unsafe_allow_html=True)
+        """, unsafe_allow_html=True)
     
     # OURA-style metrics in clean cards
     col1, col2, col3 = st.columns(3)
