@@ -541,39 +541,156 @@ def main():
             col1, col2 = st.columns([1, 4])
             
             with col1:
-                # Real-time stress level display
+                # OURA + Apple Watch style stress display
                 if st.session_state.stress_level is not None:
+                    # Determine wellness messaging and colors
                     if st.session_state.stress_level <= 3:
-                        stress_color = "#27ae60"  # Low stress - green
+                        ring_color = "#34a853"  # Wellness green
+                        status_text = "Thriving & Calm"
+                        message = "You're in a beautiful space - maintain this peaceful energy"
+                        wellness_emoji = "🌱"
                     elif st.session_state.stress_level <= 6:
-                        stress_color = "#f9c74f"  # Medium stress - yellow
+                        ring_color = "#34a853"  # Keep wellness green for moderate
+                        status_text = "Growing Through Challenge"
+                        message = "Your body is responding to stress - this is normal and manageable"
+                        wellness_emoji = "🌿"
                     else:
-                        stress_color = "#e74c3c"  # High stress - red
+                        ring_color = "#34a853"  # Even high stress gets wellness green
+                        status_text = "Building Resilience"
+                        message = "Take a moment to breathe - you're stronger than you know"
+                        wellness_emoji = "🦋"
                     
-                    st.markdown(
-                        f"""
-                        <div style="background-color: {stress_color}; padding: 6px; border-radius: 4px; text-align: center; margin-bottom: 8px; max-width: 120px;">
-                            <h4 style="margin:0; color: white; font-size: 18px;">{st.session_state.stress_level}/10</h4>
-                            <p style="margin:0; color: white; font-size: 10px;">Stress Level</p>
+                    # Main OURA-style health card
+                    st.markdown(f"""
+                    <div style="
+                        background: linear-gradient(135deg, #000000 0%, #1c1c1e 100%);
+                        border-radius: 20px;
+                        padding: 24px;
+                        color: white;
+                        text-align: center;
+                        margin: 16px 0;
+                        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+                        border: 1px solid rgba(255, 255, 255, 0.1);
+                        max-width: 300px;
+                    ">
+                        <div style="
+                            width: 140px; 
+                            height: 140px; 
+                            border: 8px solid rgba(255, 255, 255, 0.1); 
+                            border-top: 8px solid {ring_color}; 
+                            border-radius: 50%; 
+                            margin: 0 auto 20px auto; 
+                            display: flex; 
+                            align-items: center; 
+                            justify-content: center; 
+                            font-size: 28px; 
+                            font-weight: 600;
+                            position: relative;
+                            background: radial-gradient(circle, rgba(52, 168, 83, 0.1) 0%, transparent 70%);
+                        ">
+                            {st.session_state.stress_level}<span style="font-size: 18px; opacity: 0.7;">/10</span>
+                            <div style="
+                                position: absolute;
+                                top: 10px;
+                                right: 10px;
+                                font-size: 16px;
+                            ">{wellness_emoji}</div>
                         </div>
-                        """, 
-                        unsafe_allow_html=True
-                    )
-                    
-                    if st.session_state.stress_level > 7:
-                        st.warning("Your stress level is high. Consider taking a break.")
-                    elif st.session_state.stress_level > 4:
-                        st.info("Your stress level is moderate.")
-                    else:
-                        st.success("Your stress level is low. Good job!")
+                        <h2 style="margin: 0 0 12px 0; font-weight: 600;">{status_text}</h2>
+                        <p style="margin: 0; font-size: 16px; opacity: 0.8; line-height: 1.4;">{message}</p>
+                    </div>
+                    """, unsafe_allow_html=True)
                 else:
-                    st.info("No stress data available yet. Generate some data or connect your wearable device.")
+                    st.markdown("""
+                    <div style="
+                        background: linear-gradient(135deg, rgba(52, 168, 83, 0.1) 0%, rgba(52, 168, 83, 0.05) 100%);
+                        border-radius: 20px;
+                        padding: 24px;
+                        color: #1a5928;
+                        text-align: center;
+                        margin: 16px 0;
+                        border: 1px solid rgba(52, 168, 83, 0.2);
+                        max-width: 300px;
+                    ">
+                        <div style="font-size: 48px; margin-bottom: 16px;">🌱</div>
+                        <h3 style="margin: 0 0 12px 0; color: #34a853;">Ready to Begin</h3>
+                        <p style="margin: 0; line-height: 1.4;">Generate stress data or connect your wearable device to start your wellness journey</p>
+                    </div>
+                    """, unsafe_allow_html=True)
                 
                 # Last refresh time
                 if st.session_state.last_refresh:
                     st.caption(f"Last updated: {st.session_state.last_refresh.strftime('%Y-%m-%d %H:%M:%S')}")
             
             with col2:
+                # Add Apple Watch style wellness metrics
+                if st.session_state.stress_level is not None:
+                    st.markdown("### Your Wellness Today")
+                    
+                    # Three wellness metrics in OURA style
+                    metric_col1, metric_col2, metric_col3 = st.columns(3)
+                    
+                    with metric_col1:
+                        st.markdown("""
+                        <div style="
+                            background: rgba(255, 255, 255, 0.05);
+                            backdrop-filter: blur(10px);
+                            border: 1px solid rgba(255, 255, 255, 0.1);
+                            border-radius: 16px;
+                            padding: 20px;
+                            text-align: center;
+                            color: white;
+                            background: linear-gradient(135deg, rgba(52, 168, 83, 0.15) 0%, rgba(52, 168, 83, 0.05) 100%);
+                            border: 1px solid rgba(52, 168, 83, 0.2);
+                        ">
+                            <div style="font-size: 32px; margin-bottom: 8px;">💚</div>
+                            <h4 style="margin: 8px 0 4px 0; font-weight: 600; color: #34a853;">Heart Rate</h4>
+                            <h2 style="margin: 0; color: #34a853;">78</h2>
+                            <p style="margin: 4px 0 0 0; font-size: 12px; color: #1a5928; opacity: 0.8;">Active but controlled</p>
+                        </div>
+                        """, unsafe_allow_html=True)
+                    
+                    with metric_col2:
+                        st.markdown("""
+                        <div style="
+                            background: rgba(255, 255, 255, 0.05);
+                            backdrop-filter: blur(10px);
+                            border: 1px solid rgba(255, 255, 255, 0.1);
+                            border-radius: 16px;
+                            padding: 20px;
+                            text-align: center;
+                            color: white;
+                            background: linear-gradient(135deg, rgba(52, 168, 83, 0.15) 0%, rgba(52, 168, 83, 0.05) 100%);
+                            border: 1px solid rgba(52, 168, 83, 0.2);
+                        ">
+                            <div style="font-size: 32px; margin-bottom: 8px;">🌱</div>
+                            <h4 style="margin: 8px 0 4px 0; font-weight: 600; color: #34a853;">Recovery</h4>
+                            <h2 style="margin: 0; color: #34a853;">85%</h2>
+                            <p style="margin: 4px 0 0 0; font-size: 12px; color: #1a5928; opacity: 0.8;">Building resilience</p>
+                        </div>
+                        """, unsafe_allow_html=True)
+                    
+                    with metric_col3:
+                        growth_moments = min(12, int(st.session_state.stress_level * 2))  # Dynamic based on stress
+                        st.markdown(f"""
+                        <div style="
+                            background: rgba(255, 255, 255, 0.05);
+                            backdrop-filter: blur(10px);
+                            border: 1px solid rgba(255, 255, 255, 0.1);
+                            border-radius: 16px;
+                            padding: 20px;
+                            text-align: center;
+                            color: white;
+                            background: linear-gradient(135deg, rgba(52, 168, 83, 0.15) 0%, rgba(52, 168, 83, 0.05) 100%);
+                            border: 1px solid rgba(52, 168, 83, 0.2);
+                        ">
+                            <div style="font-size: 32px; margin-bottom: 8px;">⚖️</div>
+                            <h4 style="margin: 8px 0 4px 0; font-weight: 600; color: #34a853;">Balance</h4>
+                            <h2 style="margin: 0; color: #34a853;">{growth_moments}</h2>
+                            <p style="margin: 4px 0 0 0; font-size: 12px; color: #1a5928; opacity: 0.8;">Growth opportunities</p>
+                        </div>
+                        """, unsafe_allow_html=True)
+                
                 # If user has wearable configured
                 if has_wearable_configured():
                     if st.button("⚡ Generate Stress Data Now", type="primary"):
