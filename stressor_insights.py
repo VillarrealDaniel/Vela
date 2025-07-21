@@ -223,47 +223,157 @@ def display_stressor_insights(stress_history, journal_entries):
     
     # Display stressor insights if we have data
     if not df_insights.empty:
-        # Display top stressors in a bar chart
-        impact_fig = px.bar(
-            df_insights,
-            y="name",
-            x="impact_score",
-            color="category",
-            color_discrete_map={
-                "Teaching": "#1C7293",
-                "Student": "#F19C79", 
-                "Administrative": "#A97C73",
-                "Personal": "#8A817C",
-                "General": "#B4E3D4"
-            },
-            labels={"name": "Stressor", "impact_score": "Impact Score", "category": "Category"},
-            title="Top Stressors by Impact",
-            orientation='h'
-        )
+        # Display top stressors in wellness-themed cards first
+        st.markdown("""
+        <div style="
+            background: linear-gradient(135deg, rgba(52, 168, 83, 0.1) 0%, rgba(52, 168, 83, 0.05) 100%);
+            border-radius: 16px;
+            padding: 20px;
+            margin: 15px 0;
+            border: 1px solid rgba(52, 168, 83, 0.2);
+        ">
+            <h4 style="margin: 0 0 15px 0; color: #34a853; font-weight: 600;">🎯 Your Growth Opportunities</h4>
+            <p style="color: #1a5928; margin: 0 0 15px 0; font-size: 14px;">
+                These patterns show areas where you're building resilience and expertise
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
         
-        impact_fig.update_layout(
-            height=300,
-            margin=dict(l=20, r=20, t=30, b=20),
-            xaxis_title="Impact Score"
-        )
+        # Create wellness-themed cards for top 5 stressors
+        top_stressors = df_insights.nlargest(5, 'impact_score')
         
-        st.plotly_chart(impact_fig, use_container_width=True)
+        for i, (_, stressor) in enumerate(top_stressors.iterrows()):
+            # Wellness-focused reframing
+            stressor_name_lower = str(stressor['name']).lower()
+            if "student" in stressor_name_lower or "behavior" in stressor_name_lower:
+                growth_message = "Building classroom management expertise"
+                icon = "🎭"
+            elif "workload" in stressor_name_lower or "time" in stressor_name_lower:
+                growth_message = "Developing time mastery skills"
+                icon = "⏰"
+            elif "admin" in stressor_name_lower or "meeting" in stressor_name_lower:
+                growth_message = "Strengthening professional communication"
+                icon = "🏢"
+            elif "parent" in stressor_name_lower:
+                growth_message = "Enhancing collaboration abilities"
+                icon = "👨‍👩‍👧‍👦"
+            else:
+                growth_message = "Growing through this challenge"
+                icon = "🌱"
+            
+            # Calculate progress bar percentage
+            progress_width = min(100, (float(stressor['impact_score']) / 10) * 100)
+            
+            st.markdown(f"""
+            <div style="
+                background: linear-gradient(135deg, rgba(52, 168, 83, 0.08) 0%, rgba(52, 168, 83, 0.02) 100%);
+                border-radius: 12px;
+                padding: 16px;
+                margin: 10px 0;
+                border: 1px solid rgba(52, 168, 83, 0.15);
+                position: relative;
+            ">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 18px;">{icon}</span>
+                        <strong style="color: #1a5928;">{stressor['name']}</strong>
+                    </div>
+                    <div style="
+                        background: rgba(52, 168, 83, 0.2);
+                        color: #1a5928;
+                        padding: 4px 12px;
+                        border-radius: 16px;
+                        font-size: 12px;
+                        font-weight: 600;
+                    ">{stressor['frequency']} times</div>
+                </div>
+                <p style="color: #1a5928; margin: 0 0 10px 0; font-size: 13px; opacity: 0.8;">{growth_message}</p>
+                <div style="width: 100%; height: 6px; background: rgba(52, 168, 83, 0.2); border-radius: 3px;">
+                    <div style="width: {progress_width}%; height: 100%; background: #34a853; border-radius: 3px;"></div>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
         
-        # Display insights with integrated coaching questions
+        # Optional: Keep the chart but style it with wellness theme
+        if st.checkbox("Show detailed impact chart", key="show_impact_chart"):
+            impact_fig = px.bar(
+                df_insights,
+                y="name",
+                x="impact_score",
+                color="category",
+                color_discrete_map={
+                    "Teaching": "#34a853",
+                    "Student": "#2d8f3f", 
+                    "Administrative": "#267a32",
+                    "Personal": "#1f6629",
+                    "General": "#52c263"
+                },
+                labels={"name": "Growth Area", "impact_score": "Growth Impact", "category": "Category"},
+                title="Growth Areas by Development Potential",
+                orientation='h'
+            )
+            
+            impact_fig.update_layout(
+                height=300,
+                margin=dict(l=20, r=20, t=30, b=20),
+                xaxis_title="Development Impact Score",
+                plot_bgcolor='rgba(52, 168, 83, 0.05)',
+                paper_bgcolor='rgba(0,0,0,0)'
+            )
+            
+            st.plotly_chart(impact_fig, use_container_width=True)
+        
+        # Display insights in wellness-themed cards
         if insights.get("insights"):
-            st.subheader("Analysis Insights")
+            st.markdown("""
+            <div style="
+                background: linear-gradient(135deg, rgba(52, 168, 83, 0.1) 0%, rgba(52, 168, 83, 0.05) 100%);
+                border-radius: 16px;
+                padding: 20px;
+                margin: 20px 0;
+                border: 1px solid rgba(52, 168, 83, 0.2);
+            ">
+                <h4 style="margin: 0 0 15px 0; color: #34a853; font-weight: 600;">💡 Growth Insights</h4>
+            """, unsafe_allow_html=True)
+            
             for insight in insights["insights"]:
-                st.write(f"• {insight}")
+                # Reframe insights with growth language
+                growth_insight = str(insight).replace("stress", "growth opportunity").replace("problem", "challenge").replace("issue", "development area")
+                st.markdown(f"""
+                <p style="color: #1a5928; margin: 8px 0; font-size: 14px; line-height: 1.5;">
+                    🌱 {growth_insight}
+                </p>
+                """, unsafe_allow_html=True)
+            
+            st.markdown("</div>", unsafe_allow_html=True)
         
-        # Display patterns if available
+        # Display patterns in wellness format
         if insights.get("patterns"):
-            st.subheader("Detected Patterns")
+            st.markdown("""
+            <div style="
+                background: linear-gradient(135deg, rgba(52, 168, 83, 0.08) 0%, rgba(52, 168, 83, 0.03) 100%);
+                border-radius: 16px;
+                padding: 20px;
+                margin: 20px 0;
+                border: 1px solid rgba(52, 168, 83, 0.15);
+            ">
+                <h4 style="margin: 0 0 15px 0; color: #34a853; font-weight: 600;">🔍 Learning Patterns</h4>
+            """, unsafe_allow_html=True)
+            
             for pattern in insights["patterns"]:
-                st.write(f"• {pattern}")
+                # Reframe patterns positively
+                growth_pattern = str(pattern).replace("stress increases", "growth opportunities arise").replace("difficult", "challenging").replace("problems", "learning moments")
+                st.markdown(f"""
+                <p style="color: #1a5928; margin: 8px 0; font-size: 14px; line-height: 1.5;">
+                    📊 {growth_pattern}
+                </p>
+                """, unsafe_allow_html=True)
+            
+            st.markdown("</div>", unsafe_allow_html=True)
         
         # Generate and display highest leverage coaching questions
         if not df_insights.empty:
-            coaching_questions = generate_contextual_coaching_questions(df_insights, journal_entries)
+            coaching_questions = generate_contextual_coaching_questions(df_insights, journal_entries or [])
             if coaching_questions:
                 st.markdown("---")
                 st.subheader("Reflective Questions")
