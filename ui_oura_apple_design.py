@@ -42,15 +42,15 @@ def show_oura_apple_design():
         backdrop-filter: blur(10px);
     }
     .growth-tag {
-        background: rgba(255, 255, 255, 0.1);
-        color: white;
+        background: rgba(52, 168, 83, 0.2);
+        color: #1a5928;
         padding: 8px 16px;
         border-radius: 20px;
         font-size: 12px;
-        font-weight: 500;
+        font-weight: 600;
         margin: 4px;
         display: inline-block;
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(52, 168, 83, 0.4);
     }
     </style>
     """, unsafe_allow_html=True)
@@ -167,47 +167,75 @@ def show_oura_apple_design():
     st.markdown("---")
     st.markdown("### 📊 Your Wellness Summary")
     
+    # Create columns for better visual layout
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        st.markdown("""
+        <div style="
+            background: linear-gradient(135deg, rgba(52, 168, 83, 0.15) 0%, rgba(52, 168, 83, 0.05) 100%);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(52, 168, 83, 0.2);
+        ">
+            <div style="color: #34a853; font-size: 32px; font-weight: 700; margin-bottom: 8px;">6/10</div>
+            <div style="color: #1a5928; font-weight: 600; margin-bottom: 8px;">Stress Level</div>
+            <div style="width: 100%; height: 6px; background: rgba(52, 168, 83, 0.2); border-radius: 3px; margin: 12px 0;">
+                <div style="width: 60%; height: 100%; background: #34a853; border-radius: 3px;"></div>
+            </div>
+            <div style="color: #1a5928; font-size: 12px; opacity: 0.8;">Manageable range</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        st.markdown("""
+        <div style="
+            background: linear-gradient(135deg, rgba(52, 168, 83, 0.15) 0%, rgba(52, 168, 83, 0.05) 100%);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(52, 168, 83, 0.2);
+        ">
+            <div style="color: #34a853; font-size: 32px; font-weight: 700; margin-bottom: 8px;">85%</div>
+            <div style="color: #1a5928; font-weight: 600; margin-bottom: 8px;">Recovery Score</div>
+            <div style="width: 100%; height: 6px; background: rgba(52, 168, 83, 0.2); border-radius: 3px; margin: 12px 0;">
+                <div style="width: 85%; height: 100%; background: #34a853; border-radius: 3px;"></div>
+            </div>
+            <div style="color: #1a5928; font-size: 12px; opacity: 0.8;">Strong resilience</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        st.markdown("""
+        <div style="
+            background: linear-gradient(135deg, rgba(52, 168, 83, 0.15) 0%, rgba(52, 168, 83, 0.05) 100%);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(52, 168, 83, 0.2);
+        ">
+            <div style="color: #34a853; font-size: 32px; font-weight: 700; margin-bottom: 8px;">12</div>
+            <div style="color: #1a5928; font-weight: 600; margin-bottom: 8px;">Growth Moments</div>
+            <div style="width: 100%; height: 6px; background: rgba(52, 168, 83, 0.2); border-radius: 3px; margin: 12px 0;">
+                <div style="width: 80%; height: 100%; background: #34a853; border-radius: 3px;"></div>
+            </div>
+            <div style="color: #1a5928; font-size: 12px; opacity: 0.8;">Building expertise</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    # Key insight below the metrics
     st.markdown("""
     <div style="
-        background: linear-gradient(135deg, rgba(0, 0, 0, 0.8) 0%, rgba(28, 28, 30, 0.8) 100%);
-        border-radius: 20px;
-        padding: 24px;
+        background: linear-gradient(135deg, rgba(52, 168, 83, 0.1) 0%, rgba(52, 168, 83, 0.05) 100%);
+        border-radius: 16px;
+        padding: 20px;
         margin: 20px 0;
-        color: white;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        text-align: center;
+        border: 1px solid rgba(52, 168, 83, 0.2);
     ">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h3 style="margin: 0; font-weight: 600;">Today's Progress</h3>
-            <span style="background: rgba(52, 168, 83, 0.2); color: #34a853; padding: 6px 12px; border-radius: 12px; font-size: 12px; font-weight: 500;">GROWING</span>
-        </div>
-        
-        <div style="display: flex; gap: 24px; margin: 20px 0;">
-            <div style="flex: 1;">
-                <div style="color: #34a853; font-size: 24px; font-weight: 600;">6/10</div>
-                <div style="opacity: 0.7; font-size: 12px;">Stress Level</div>
-                <div style="width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin: 8px 0;">
-                    <div style="width: 60%; height: 100%; background: #34a853; border-radius: 2px;"></div>
-                </div>
-            </div>
-            
-            <div style="flex: 1;">
-                <div style="color: #34a853; font-size: 24px; font-weight: 600;">85%</div>
-                <div style="opacity: 0.7; font-size: 12px;">Recovery Score</div>
-                <div style="width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin: 8px 0;">
-                    <div style="width: 85%; height: 100%; background: #34a853; border-radius: 2px;"></div>
-                </div>
-            </div>
-            
-            <div style="flex: 1;">
-                <div style="color: #34a853; font-size: 24px; font-weight: 600;">12</div>
-                <div style="opacity: 0.7; font-size: 12px;">Growth Moments</div>
-                <div style="width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin: 8px 0;">
-                    <div style="width: 80%; height: 100%; background: #34a853; border-radius: 2px;"></div>
-                </div>
-            </div>
-        </div>
-        
-        <p style="margin: 20px 0 0 0; opacity: 0.8; font-size: 14px; line-height: 1.5;">
+        <span style="background: rgba(52, 168, 83, 0.2); color: #1a5928; padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 600;">TODAY'S PROGRESS</span>
+        <p style="margin: 16px 0 0 0; color: #1a5928; font-size: 16px; line-height: 1.5; font-weight: 500;">
             <strong>Key insight:</strong> You're in a growth phase. Your body and mind are adapting to teaching challenges, building resilience and expertise. Trust the process.
         </p>
     </div>
