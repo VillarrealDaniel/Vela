@@ -1320,9 +1320,14 @@ def main():
     with tab_mockup:
         # Show enhanced mockups with user feedback incorporated
         mockup_option = st.selectbox("Choose mockup to view:", 
-                                   ["Final Implementation Ready", "Enhanced Options (5 stressors)", "Original Comparison"])
+                                   ["OURA + Apple Watch Design", "Final Implementation Ready", "Enhanced Options (5 stressors)", "Original Comparison"])
         
-        if mockup_option == "Enhanced Options (5 stressors)":
+        if mockup_option == "OURA + Apple Watch Design":
+            from ui_oura_apple_design import show_oura_apple_design, show_comparison_with_current
+            show_oura_apple_design()
+            st.markdown("---")
+            show_comparison_with_current()
+        elif mockup_option == "Enhanced Options (5 stressors)":
             from ui_mockups_enhanced import show_enhanced_mockups
             show_enhanced_mockups()
         elif mockup_option == "Final Implementation Ready":

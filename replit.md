@@ -184,8 +184,10 @@ Calendar integration priority: Google Calendar first (easier web API), then Appl
 Project approach: Focus on smart solutions before building - analyze technical feasibility and user experience first.
 
 ### UI/UX Design Preferences
-Design direction: Apple Watch + OURA Ring + Google Education style interface
-Color theme: Blue education theme preferred (Google-inspired calm professionalism)
+Design direction: OURA Ring + Apple Watch Health Suite aesthetics with wellness content
+Messaging preference: Encouraging, validating, growth-focused language that helps with de-stressing
+Visual elements: Rounded edges, shadows, dark health-device styling with authentic feel
+Color theme: Wellness green with dark backgrounds (OURA black + Apple Watch health colors)
 Stress visualization: Dynamic circular progress rings with stress-level responsive colors
 Stressor display: Show 5 stress triggers (matching current app functionality)
 Accessibility: Pattern-based graphs and diagonal patterns for visual accessibility compliance
