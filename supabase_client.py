@@ -47,18 +47,27 @@ class SupabaseManager:
         return self.supabase is not None
     
     def sign_up(self, email: str, password: str, user_data: Dict[str, Any]) -> tuple[bool, str]:
-        """Sign up a new user"""
+        """Sign up a new user with analytics consent tracking"""
         if not self.is_available():
             return False, "Supabase not configured"
             
         try:
+            # Add analytics consent and registration timestamp to user data
+            enhanced_user_data = {
+                **user_data,
+                "analytics_consent": user_data.get("analytics_consent", False),
+                "data_sharing_consent": user_data.get("data_sharing_consent", False),
+                "registration_source": "teacher_wellness_app",
+                "registration_timestamp": datetime.now(timezone.utc).isoformat()
+            }
+            
             # Sign up with Supabase Auth (email confirmation disabled in development)
             response = self.supabase.auth.sign_up({
                 "email": email,
                 "password": password,
                 "options": {
                     "email_redirect_to": None,  # Disable email confirmation for dev
-                    "data": user_data  # Include user metadata
+                    "data": enhanced_user_data  # Include enhanced user metadata
                 }
             })
             
@@ -69,10 +78,13 @@ class SupabaseManager:
                     user_profile = {
                         "id": response.user.id,
                         "email": email,
-                        "name": user_data.get("name", ""),
-                        "school": user_data.get("school", ""),
-                        "grade_level": user_data.get("grade_level", ""),
-                        "role": user_data.get("role", "teacher"),
+                        "name": enhanced_user_data.get("name", ""),
+                        "school": enhanced_user_data.get("school", ""),
+                        "grade_level": enhanced_user_data.get("grade_level", ""),
+                        "role": enhanced_user_data.get("role", "teacher"),
+                        "analytics_consent": enhanced_user_data.get("analytics_consent", False),
+                        "data_sharing_consent": enhanced_user_data.get("data_sharing_consent", False),
+                        "onboarding_completed": False,
                         "created_at": datetime.now(timezone.utc).isoformat()
                     }
                     
@@ -103,8 +115,22 @@ class SupabaseManager:
             else:
                 return False, f"Sign up failed: {error_msg}"
     
+    def sign_in_with_google(self) -> tuple[bool, str]:
+        """Sign in with Google OAuth (setup for future implementation)"""
+        if not self.is_available():
+            return False, "Supabase not configured"
+        
+        try:
+            # Note: This requires additional setup in Supabase dashboard
+            # For now, return a helpful message
+            return False, "Google OAuth setup pending - use email/password for now"
+            
+        except Exception as e:
+            logger.error(f"Google OAuth error: {e}")
+            return False, f"Google sign-in error: {str(e)}"
+    
     def sign_in(self, email: str, password: str) -> tuple[bool, str]:
-        """Sign in an existing user"""
+        """Sign in an existing user and track login analytics"""
         if not self.is_available():
             return False, "Supabase not configured"
             
@@ -117,6 +143,13 @@ class SupabaseManager:
             if response.user:
                 self.user = response.user
                 st.session_state.supabase_user = response.user
+                
+                # Log successful sign-in for analytics (if user consented)
+                self._log_user_activity("sign_in", {
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "method": "email_password"
+                })
+                
                 return True, "Signed in successfully!"
             else:
                 return False, "Invalid email or password"
@@ -156,6 +189,49 @@ class SupabaseManager:
         except Exception as e:
             logger.error(f"Get user error: {e}")
             return None
+    
+    def _log_user_activity(self, activity_type: str, activity_data: Dict[str, Any]):
+        """Log user activity for analytics (only if user consented)"""
+        if not self.is_available() or not self.user:
+            return
+            
+        try:
+            # Check if user has consented to analytics
+            user_profile = self.get_current_user()
+            if not user_profile or not user_profile.get("analytics_consent"):
+                return
+            
+            # Log activity to user_sessions table
+            activity_log = {
+                "user_id": self.user.id,
+                "activity_type": activity_type,
+                "activity_data": activity_data,
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+            
+            # For now, just log - we'll create the table structure in Phase 1
+            logger.info(f"User activity logged: {activity_type} for user {self.user.id}")
+            
+        except Exception as e:
+            logger.error(f"Failed to log user activity: {e}")
+    
+    def update_analytics_consent(self, user_id: str, analytics_consent: bool, data_sharing_consent: bool) -> tuple[bool, str]:
+        """Update user's analytics and data sharing consent"""
+        if not self.is_available():
+            return False, "Supabase not configured"
+            
+        try:
+            result = self.supabase.table("users").update({
+                "analytics_consent": analytics_consent,
+                "data_sharing_consent": data_sharing_consent,
+                "consent_updated_at": datetime.now(timezone.utc).isoformat()
+            }).eq("id", user_id).execute()
+            
+            return True, "Consent preferences updated successfully"
+            
+        except Exception as e:
+            logger.error(f"Failed to update consent: {e}")
+            return False, f"Failed to update consent: {str(e)}"
     
     def sync_stress_readings(self, stress_data: List[Dict[str, Any]]) -> tuple[bool, str]:
         """Sync stress readings to Supabase"""

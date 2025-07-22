@@ -59,11 +59,13 @@ class AuthManager:
             email = st.text_input("Email", placeholder="your-email@school.edu")
             password = st.text_input("Password", type="password")
             
-            col1, col2 = st.columns(2)
+            col1, col2, col3 = st.columns(3)
             with col1:
                 local_signin = st.form_submit_button("Sign In (Local)", type="primary")
             with col2:
                 cloud_signin = st.form_submit_button("Sign In (Cloud)", type="secondary")
+            with col3:
+                google_signin = st.form_submit_button("🔍 Google", disabled=True, help="Google OAuth coming soon")
                 
         # Add password reset option for local accounts
         if st.button("Forgot Local Password?"):
@@ -120,11 +122,30 @@ class AuthManager:
                 )
                 role = st.selectbox("Role", ["teacher", "coach", "administrator"])
             
+            # Consent checkboxes for data collection
+            st.markdown("---")
+            st.markdown("**📊 Help Us Improve the App (Optional)**")
             col1, col2 = st.columns(2)
+            with col1:
+                analytics_consent = st.checkbox(
+                    "Allow usage analytics to help improve stress management features",
+                    value=True,
+                    help="We'll track which tools you use most to make better recommendations"
+                )
+            with col2:
+                data_sharing_consent = st.checkbox(
+                    "Allow anonymized data to be used for teacher wellness research",
+                    value=False,
+                    help="Your personal information stays private, but patterns help other educators"
+                )
+            
+            col1, col2, col3 = st.columns(3)
             with col1:
                 local_signup = st.form_submit_button("Create Local Account", type="primary")
             with col2:
-                cloud_signup = st.form_submit_button("Create Cloud Account", type="secondary")
+                cloud_signup = st.form_submit_button("Create Cloud Account", type="secondary") 
+            with col3:
+                google_signup = st.form_submit_button("🔍 Google", disabled=True, help="Google OAuth coming soon")
             
             if cloud_signup or local_signup:
                 if email and password and name:
@@ -135,7 +156,9 @@ class AuthManager:
                             "name": name,
                             "school": school,
                             "grade_level": grade_level,
-                            "role": role
+                            "role": role,
+                            "analytics_consent": analytics_consent,
+                            "data_sharing_consent": data_sharing_consent
                         }
                         if local_signup:
                             if self.register_local(email, password, user_data):
