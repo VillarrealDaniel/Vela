@@ -491,6 +491,11 @@ def main():
         auth_manager.display_auth_interface()
         return
     
+    # Check if user just signed in and needs to see the main app
+    if hasattr(st.session_state, 'show_main_app') and st.session_state.show_main_app:
+        # User successfully authenticated, proceed to main app
+        del st.session_state.show_main_app
+    
     init_session_state()
     
     # Initialize sync manager and perform background sync

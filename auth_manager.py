@@ -35,17 +35,11 @@ class AuthManager:
         # Check if user is already authenticated
         current_user = self.get_current_user()
         if current_user:
-            st.success(f"Already logged in as {current_user.get('name', 'User')}")
-            st.info("You can now navigate to other tabs (Dashboard, Self-Regulation, Journal, etc.) to access all features.")
-            
-            if st.button("Continue to App", type="primary"):
-                # Clear auth interface and force app reload
-                st.session_state.show_main_app = True
-                st.rerun()
-            
-            if st.button("Sign Out", type="secondary"):
-                self.sign_out_user()
-                st.rerun()
+            # User is authenticated - automatically proceed to main app
+            st.session_state.show_main_app = True
+            st.success(f"Welcome back, {current_user.get('name', 'User')}!")
+            st.info("Redirecting to your dashboard...")
+            st.rerun()
             return
         
         # Recommend local accounts for easier setup
