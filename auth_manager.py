@@ -7,11 +7,15 @@ with hybrid fallback to local storage when Supabase is unavailable
 import streamlit as st
 import json
 import os
+import logging
 from datetime import datetime
 from typing import Dict, Optional, Any
 from supabase_client import get_supabase_manager
+from url_config import url_config
 import uuid
 import hashlib
+
+logger = logging.getLogger(__name__)
 
 LOCAL_USERS_FILE = "local_users.json"
 
@@ -24,7 +28,8 @@ class AuthManager:
         st.title("🔆 Teacher Stress Monitor")
         
         # Handle email confirmation callback
-        if 'access_token' in st.query_params or 'code' in st.query_params:
+        query_params = st.query_params
+        if any(param in query_params for param in ['access_token', 'refresh_token', 'code', 'token_type']):
             self.handle_email_confirmation()
         
         # Check if user is already authenticated
@@ -362,19 +367,75 @@ class AuthManager:
     def handle_email_confirmation(self):
         """Handle email confirmation callback from Supabase"""
         try:
-            # Get the session from URL parameters
-            if self.supabase.is_available():
-                # Supabase will automatically handle the session from URL
+            if not self.supabase.is_available():
+                st.error("Cloud authentication unavailable")
+                return
+                
+            query_params = dict(st.query_params)
+            
+            # Handle different auth callback formats
+            if 'access_token' in query_params and 'refresh_token' in query_params:
+                # Direct token callback
+                try:
+                    session_data = {
+                        'access_token': query_params['access_token'],
+                        'refresh_token': query_params['refresh_token'],
+                        'token_type': query_params.get('token_type', 'bearer')
+                    }
+                    
+                    # Set the session in Supabase
+                    session = self.supabase.supabase.auth.set_session(
+                        access_token=session_data['access_token'],
+                        refresh_token=session_data['refresh_token']
+                    )
+                    
+                    if session and session.user:
+                        st.session_state.supabase_user = session.user
+                        self.user = session.user
+                        st.success("Email confirmed! You are now signed in.")
+                        # Clear URL parameters and refresh
+                        st.query_params.clear()
+                        st.rerun()
+                    else:
+                        st.error("Failed to establish session after email confirmation")
+                        
+                except Exception as token_error:
+                    logger.error(f"Token handling error: {token_error}")
+                    st.error("Session setup failed. Please try signing in manually.")
+            
+            elif 'code' in query_params:
+                # Authorization code flow
+                try:
+                    session = self.supabase.supabase.auth.exchange_code_for_session(
+                        query_params['code']
+                    )
+                    
+                    if session and session.user:
+                        st.session_state.supabase_user = session.user
+                        self.user = session.user
+                        st.success("Email confirmed! You are now signed in.")
+                        st.query_params.clear()
+                        st.rerun()
+                    else:
+                        st.error("Failed to exchange code for session")
+                        
+                except Exception as code_error:
+                    logger.error(f"Code exchange error: {code_error}")
+                    st.error("Authentication failed. Please try signing in manually.")
+            
+            else:
+                # Try to get existing session
                 session = self.supabase.supabase.auth.get_session()
                 if session and session.user:
                     st.session_state.supabase_user = session.user
-                    st.success("Email confirmed! You are now signed in.")
+                    self.user = session.user
+                    st.success("Authentication successful!")
                     st.rerun()
-                else:
-                    st.error("Email confirmation failed. Please try signing in again.")
+                    
         except Exception as e:
-            st.error(f"Email confirmation error: {str(e)}")
-            st.info("Please try signing in with your email and password instead.")
+            logger.error(f"Email confirmation error: {e}")
+            st.error("Authentication callback failed. Please try signing in with your email and password.")
+            st.info(f"Current URL: {url_config.get_app_url()}")
     
     def display_password_reset(self):
         """Display password reset form for local accounts"""

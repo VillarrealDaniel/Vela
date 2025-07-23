@@ -11,6 +11,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Dict, List, Optional, Any
 import uuid
 import logging
+from url_config import url_config
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -61,23 +62,13 @@ class SupabaseManager:
                 "registration_timestamp": datetime.now(timezone.utc).isoformat()
             }
             
-            # Get the proper redirect URL for Replit deployment
-            base_url = os.environ.get('REPLIT_DEV_DOMAIN', 'localhost:5000')
-            if not base_url.startswith('http'):
-                if 'repl.co' in base_url:
-                    redirect_url = f"https://{base_url}"
-                else:
-                    redirect_url = f"http://{base_url}"
-            else:
-                redirect_url = base_url
-            
-            # Sign up with Supabase Auth with proper email confirmation redirect
+            # Sign up with Supabase Auth with automatic URL detection
             response = self.supabase.auth.sign_up({
                 "email": email,
                 "password": password,
                 "options": {
-                    "email_redirect_to": redirect_url,  # Proper redirect for email confirmation
-                    "data": enhanced_user_data  # Include enhanced user metadata
+                    "email_redirect_to": url_config.get_auth_redirect_url(),
+                    "data": enhanced_user_data
                 }
             })
             
