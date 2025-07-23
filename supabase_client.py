@@ -67,7 +67,8 @@ class SupabaseManager:
                 "password": password,
                 "options": {
                     "email_redirect_to": None,  # Disable email confirmation for dev
-                    "data": enhanced_user_data  # Include enhanced user metadata
+                    "data": enhanced_user_data,  # Include enhanced user metadata
+                    "email_confirm": False  # Disable email confirmation entirely
                 }
             })
             
