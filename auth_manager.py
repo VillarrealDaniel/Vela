@@ -23,6 +23,10 @@ class AuthManager:
         """Display authentication interface with sign up/in options"""
         st.title("🔆 Teacher Stress Monitor")
         
+        # Handle email confirmation callback
+        if 'access_token' in st.query_params or 'code' in st.query_params:
+            self.handle_email_confirmation()
+        
         # Check if user is already authenticated
         current_user = self.get_current_user()
         if current_user:
@@ -354,6 +358,23 @@ class AuthManager:
         """Get current user ID"""
         user = self.get_current_user()
         return user.get('id') if user else None
+    
+    def handle_email_confirmation(self):
+        """Handle email confirmation callback from Supabase"""
+        try:
+            # Get the session from URL parameters
+            if self.supabase.is_available():
+                # Supabase will automatically handle the session from URL
+                session = self.supabase.supabase.auth.get_session()
+                if session and session.user:
+                    st.session_state.supabase_user = session.user
+                    st.success("Email confirmed! You are now signed in.")
+                    st.rerun()
+                else:
+                    st.error("Email confirmation failed. Please try signing in again.")
+        except Exception as e:
+            st.error(f"Email confirmation error: {str(e)}")
+            st.info("Please try signing in with your email and password instead.")
     
     def display_password_reset(self):
         """Display password reset form for local accounts"""
