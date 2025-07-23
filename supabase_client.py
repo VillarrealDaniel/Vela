@@ -73,8 +73,14 @@ class SupabaseManager:
             })
             
             if response.user:
-                # Always require email confirmation - user profile created after confirmation
-                return True, "Account created! Please check your email to verify your account before signing in."
+                # Check if user is already confirmed or if confirmation is disabled
+                if response.user.email_confirmed_at or not response.user.confirmation_sent_at:
+                    # User is confirmed or confirmation is disabled - create profile immediately
+                    self._create_user_profile(response.user, enhanced_user_data)
+                    return True, "Account created successfully! You can now sign in."
+                else:
+                    # Email confirmation required but not yet confirmed
+                    return True, "Account created! Please check your email to verify your account before signing in."
             else:
                 return False, "Failed to create account"
                 
@@ -192,6 +198,27 @@ class SupabaseManager:
         except Exception as e:
             logger.error(f"Get user error: {e}")
             return None
+    
+    def _create_user_profile(self, user, user_data: Dict[str, Any]):
+        """Create user profile in the users table"""
+        try:
+            profile_data = {
+                "id": user.id,
+                "email": user.email,
+                "name": user_data.get("name", ""),
+                "role": user_data.get("role", "teacher"),
+                "analytics_consent": user_data.get("analytics_consent", False),
+                "data_sharing_consent": user_data.get("data_sharing_consent", False),
+                "registration_source": user_data.get("registration_source", "teacher_wellness_app"),
+                "registration_timestamp": user_data.get("registration_timestamp"),
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            
+            self.supabase.table("users").insert(profile_data).execute()
+            logger.info(f"User profile created for {user.email}")
+            
+        except Exception as e:
+            logger.error(f"Failed to create user profile: {e}")
     
     def _log_user_activity(self, activity_type: str, activity_data: Dict[str, Any]):
         """Log user activity for analytics (only if user consented)"""
