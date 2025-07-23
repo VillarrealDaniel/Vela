@@ -42,6 +42,11 @@ class AuthManager:
             st.rerun()
             return
         
+        # Check if user is authenticated but missing profile
+        if self.supabase.is_available() and self.supabase.user and not current_user:
+            self.display_complete_profile()
+            return
+        
         # Recommend local accounts for easier setup
         st.info("💡 **Quick Start**: Use 'Create Local Account' below for immediate access without email verification")
         
@@ -97,6 +102,63 @@ class AuthManager:
             
         if st.session_state.get('show_password_reset', False):
             self.display_password_reset()
+    
+    def display_complete_profile(self):
+        """Display profile completion form for authenticated users without profiles"""
+        st.title("🔆 Complete Your Profile")
+        st.info("You're signed in! Please complete your profile to access all features.")
+        
+        with st.form("complete_profile_form"):
+            col1, col2 = st.columns(2)
+            
+            with col1:
+                name = st.text_input("Full Name", placeholder="Daniel Martinez")
+                school = st.text_input("School/Organization", placeholder="Springfield Elementary")
+                
+            with col2:
+                grade_level = st.selectbox(
+                    "Grade Level/Subject",
+                    ["K-2", "3-5", "6-8", "9-12", "Special Education", "Administration", "Other"]
+                )
+                role = st.selectbox("Role", ["teacher", "coach", "administrator"])
+            
+            # Consent checkboxes
+            st.markdown("---")
+            st.markdown("**📊 Help Us Improve the App (Optional)**")
+            col1, col2 = st.columns(2)
+            with col1:
+                analytics_consent = st.checkbox(
+                    "Allow usage analytics to help improve stress management features",
+                    value=True
+                )
+            with col2:
+                data_sharing_consent = st.checkbox(
+                    "Allow anonymized data to be used for teacher wellness research",
+                    value=False
+                )
+            
+            submitted = st.form_submit_button("Complete Profile", type="primary")
+            
+            if submitted:
+                if name and school:
+                    user_data = {
+                        "name": name,
+                        "school": school,
+                        "grade_level": grade_level,
+                        "role": role,
+                        "analytics_consent": analytics_consent,
+                        "data_sharing_consent": data_sharing_consent
+                    }
+                    
+                    # Create the profile for the authenticated user
+                    try:
+                        self.supabase._create_user_profile(self.supabase.user, user_data)
+                        st.success("Profile completed successfully!")
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Failed to create profile: {e}")
+                else:
+                    st.error("Please fill in your name and school.")
     
     def display_sign_up(self):
         """Display sign up form"""
