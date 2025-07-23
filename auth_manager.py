@@ -156,7 +156,28 @@ class AuthManager:
                         st.success("Profile completed successfully!")
                         st.rerun()
                     except Exception as e:
-                        st.error(f"Failed to create profile: {e}")
+                        st.error("Cloud profile creation failed. Creating local account instead...")
+                        
+                        # Fall back to local account with the same data
+                        user_data_with_email = {
+                            **user_data,
+                            "email": self.supabase.user.email
+                        }
+                        
+                        # Sign out from cloud and create local account
+                        self.supabase.sign_out()
+                        
+                        if self.create_local_user(self.supabase.user.email, "temp_password", user_data_with_email):
+                            # Set up local session
+                            st.session_state.authenticated = True
+                            st.session_state.auth_type = "local"
+                            st.session_state.current_user = user_data_with_email
+                            
+                            st.success("Local account created successfully! You can now access the app.")
+                            st.info("You can change your password in Settings if needed.")
+                            st.rerun()
+                        else:
+                            st.error("Failed to create both cloud and local accounts. Please try signing up again.")
                 else:
                     st.error("Please fill in your name and school.")
     
