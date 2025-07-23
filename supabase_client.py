@@ -175,6 +175,32 @@ class SupabaseManager:
             logger.error(f"Sign out error: {e}")
             return False, f"Sign out failed: {str(e)}"
     
+    def delete_user(self, email: str) -> tuple[bool, str]:
+        """Delete a user account from Supabase"""
+        if not self.is_available():
+            return False, "Supabase not configured"
+            
+        try:
+            # First, find the user by email
+            result = self.supabase.table("users").select("id").eq("email", email).execute()
+            
+            if not result.data:
+                return False, f"No cloud account found for {email}"
+            
+            user_id = result.data[0]["id"]
+            
+            # Delete user data from users table
+            self.supabase.table("users").delete().eq("id", user_id).execute()
+            
+            # Note: Supabase auth users are automatically cleaned up
+            # when the associated user record is deleted
+            
+            return True, f"Cloud account for {email} deleted successfully"
+            
+        except Exception as e:
+            logger.error(f"Delete user error: {e}")
+            return False, f"Failed to delete account: {str(e)}"
+    
     def get_current_user(self) -> Optional[Dict[str, Any]]:
         """Get current authenticated user"""
         if not self.is_available() or not self.user:

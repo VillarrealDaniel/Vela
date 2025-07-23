@@ -74,7 +74,7 @@ class AuthManager:
             with col2:
                 cloud_signin = st.form_submit_button("Sign In (Cloud)", type="secondary")
             with col3:
-                google_signin = st.form_submit_button("🔍 Google", disabled=True, help="Google OAuth coming soon")
+                reset_account = st.form_submit_button("Reset Cloud Account", help="Delete and recreate your cloud account")
                 
         # Add password reset option for local accounts
         if st.button("Forgot Local Password?"):
@@ -83,7 +83,7 @@ class AuthManager:
         if st.session_state.get('show_password_reset', False):
             self.display_password_reset()
             
-            if cloud_signin or local_signin:
+            if cloud_signin or local_signin or reset_account:
                 if email and password:
                     if local_signin:
                         if self.authenticate_local(email, password):
@@ -94,8 +94,12 @@ class AuthManager:
                             st.rerun()
                         else:
                             st.error("Invalid email or password. Try 'Forgot Local Password?' to reset.")
-                    else:
+                    elif cloud_signin:
                         self.authenticate_user(email, password)
+                elif reset_account and email:
+                    self.reset_cloud_account(email)
+                elif not email:
+                    st.error("Please enter your email address")
                 else:
                     st.error("Please enter both email and password")
     
@@ -243,6 +247,28 @@ class AuthManager:
             st.error(message)
             if "email" in message.lower() or "confirm" in message.lower():
                 st.info("Try creating a local account if you don't want to use email confirmation.")
+    
+    def reset_cloud_account(self, email: str):
+        """Reset cloud account by deleting it from Supabase"""
+        st.warning("⚠️ This will permanently delete your cloud account and all associated data!")
+        
+        if st.button("⚠️ Confirm: Delete My Cloud Account", type="secondary"):
+            try:
+                if self.supabase.is_available():
+                    # Try to delete the user from Supabase
+                    success, message = self.supabase.delete_user(email)
+                    if success:
+                        st.success(f"✅ Cloud account for {email} has been deleted.")
+                        st.info("You can now create a new cloud account with the same email address.")
+                        st.rerun()
+                    else:
+                        st.error(f"Failed to delete cloud account: {message}")
+                        st.info("You may need to delete the account manually from your Supabase dashboard.")
+                else:
+                    st.error("Cloud service unavailable. Cannot reset cloud account.")
+            except Exception as e:
+                st.error(f"Error resetting cloud account: {e}")
+                st.info("Try creating a local account instead, or contact support.")
     
     def authenticate_local(self, email: str, password: str) -> bool:
         """Authenticate user locally using JSON file"""
