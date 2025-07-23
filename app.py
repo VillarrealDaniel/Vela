@@ -1,6 +1,7 @@
 import streamlit as st
 from auth_manager import get_auth_manager
 from sync_manager import get_sync_manager
+from analytics_manager import get_analytics_manager
 import pandas as pd
 from datetime import datetime, timedelta, date, timezone
 import time
@@ -490,6 +491,13 @@ def main():
     sync_manager = get_sync_manager()
     sync_manager.auto_sync_in_background()
     
+    # Initialize analytics and log session start
+    analytics = get_analytics_manager()
+    if "analytics_session_started" not in st.session_state:
+        current_stress = get_latest_stress_level()
+        analytics.log_session_start(stress_level=current_stress)
+        st.session_state.analytics_session_started = True
+    
     # Get current authenticated user
     current_user = auth_manager.get_current_user()
     
@@ -523,11 +531,13 @@ def main():
     
     with tab1:
         st.title("🔆 Teacher Stress Monitor")
+        analytics.log_feature_usage("dashboard")
         
         # Check for user role and display appropriate dashboard
         user_role = current_user.get('role', 'teacher') if current_user else 'teacher'
         if user_role in ['coach', 'administrator']:
             if st.button("🎯 Access Coach Dashboard", type="primary"):
+                analytics.log_feature_usage("coach_dashboard")
                 st.session_state.show_coach_dashboard = True
                 st.rerun()
         
@@ -922,6 +932,9 @@ def main():
                     
                     # Update current stress level
                     st.session_state.stress_level = float(manual_stress)
+                    
+                    # Log manual stress entry for analytics
+                    analytics.log_feature_usage("manual_stress_entry")
                     st.session_state.last_refresh = datetime.now(timezone.utc)
                     
                     manual_entry_container.success(f"Manual stress entry saved: {manual_stress}/10")
@@ -931,6 +944,7 @@ def main():
 
     with tab2:
         st.title("🔆 Self-Regulation Tools")
+        analytics.log_feature_usage("self_regulation")
         
         # Get current stress level for recommendations
         current_stress = get_latest_stress_level()
@@ -950,15 +964,25 @@ def main():
             selected_strategy = st.selectbox("Choose a specific technique:", category_strategies)
             
             if selected_strategy:
+                # Log technique selection for analytics
+                analytics.log_technique_usage(
+                    technique_name=selected_strategy,
+                    category=selected_category,
+                    stress_before=current_stress,
+                    context="app_usage"
+                )
+                
                 # Import and display the regulation tool with proper arguments
                 from self_regulation import display_regulation_tool
                 display_regulation_tool(selected_category, selected_strategy)
 
     with tab3:
+        analytics.log_feature_usage("journal")
         current_stress = get_latest_stress_level()
         display_journal(current_stress)
 
     with tab4:
+        analytics.log_feature_usage("insights")
         # Insights tab with two focused sections
         insight_tab1, insight_tab2 = st.tabs(["🎯 Personalized Teacher Insights", "📅 Schedule Analysis"])
         
@@ -1025,6 +1049,7 @@ def main():
 
     with tab5:
         st.title("⚙️ Settings")
+        analytics.log_feature_usage("settings")
         
         # Settings tabs for different categories
         settings_tab1, settings_tab2, settings_tab3, settings_tab4 = st.tabs(["🔔 Notifications", "🔑 API Keys", "👤 Personal Info", "🤖 AI Analysis"])

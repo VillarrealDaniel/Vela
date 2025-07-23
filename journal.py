@@ -41,6 +41,53 @@ def save_journal_entry(entry):
     # Save back to file
     with open(JOURNAL_PATH, 'w') as f:
         json.dump(entries, f, indent=4)
+    
+    # Log journal insights for analytics if we have them
+    try:
+        from analytics_manager import get_analytics_manager
+        analytics = get_analytics_manager()
+        if analytics and entry.get('stress_level'):
+            # Extract basic insight data from the entry
+            entry_date = datetime.datetime.fromisoformat(entry['timestamp']).date()
+            stress_level = entry.get('stress_level', 5)
+            
+            # Simple keyword analysis for mood indicators and growth areas
+            journal_text = entry.get('journal_text', '').lower()
+            
+            mood_indicators = []
+            if any(word in journal_text for word in ['happy', 'good', 'positive', 'satisfied']):
+                mood_indicators.append('positive')
+            if any(word in journal_text for word in ['stressed', 'anxious', 'overwhelmed', 'tired']):
+                mood_indicators.append('challenging')
+            if any(word in journal_text for word in ['calm', 'peaceful', 'relaxed']):
+                mood_indicators.append('calm')
+                
+            growth_areas = []
+            if any(word in journal_text for word in ['learned', 'improved', 'better', 'progress']):
+                growth_areas.append('learning')
+            if any(word in journal_text for word in ['strategy', 'technique', 'approach']):
+                growth_areas.append('strategies')
+                
+            # Simple stressor extraction
+            stressors = []
+            if 'workload' in journal_text or 'too much' in journal_text:
+                stressors.append('Workload')
+            if 'student' in journal_text and any(word in journal_text for word in ['behavior', 'difficult']):
+                stressors.append('Student Behavior')
+            if 'admin' in journal_text or 'principal' in journal_text:
+                stressors.append('Administration')
+                
+            # Log the insights
+            analytics.log_journal_insights(
+                entry_date=entry_date,
+                stress_level=stress_level,
+                stressors=stressors,
+                mood_indicators=mood_indicators,
+                growth_areas=growth_areas
+            )
+    except Exception as e:
+        # Silently continue if analytics fails
+        pass
 
 def get_weekly_reflection_prompts():
     """

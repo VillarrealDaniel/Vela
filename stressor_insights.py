@@ -15,6 +15,14 @@ from typing import List, Dict, Any, Optional
 # These imports will be resolved when the functions are actually called
 ai_analysis_functions = None
 
+def get_analytics_manager():
+    """Get analytics manager instance for stressor tracking"""
+    try:
+        from analytics_manager import get_analytics_manager
+        return get_analytics_manager()
+    except ImportError:
+        return None
+
 def get_keyword_fallback_analysis(journal_entries):
     """
     Provide keyword-based analysis when AI is unavailable
@@ -223,6 +231,17 @@ def display_stressor_insights(stress_history, journal_entries):
     
     # Display stressor insights if we have data
     if not df_insights.empty:
+        # Log stressors for analytics
+        analytics = get_analytics_manager()
+        if analytics:
+            for stressor in insights.get("stressors", []):
+                if isinstance(stressor, dict):
+                    analytics.log_stressor_identified(
+                        stressor_name=stressor.get("name", "Unknown"),
+                        category=stressor.get("category", "General"), 
+                        impact_score=stressor.get("impact_score", 5)
+                    )
+        
         # Display top stressors in wellness-themed cards first
         st.markdown("""
         <div style="
