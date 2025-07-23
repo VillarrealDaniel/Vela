@@ -202,6 +202,7 @@ class SupabaseManager:
     def _create_user_profile(self, user, user_data: Dict[str, Any]):
         """Create user profile in the users table"""
         try:
+            # Basic profile data that should exist in most schemas
             profile_data = {
                 "id": user.id,
                 "email": user.email,
@@ -209,10 +210,14 @@ class SupabaseManager:
                 "role": user_data.get("role", "teacher"),
                 "analytics_consent": user_data.get("analytics_consent", False),
                 "data_sharing_consent": user_data.get("data_sharing_consent", False),
-                "registration_source": user_data.get("registration_source", "teacher_wellness_app"),
-                "registration_timestamp": user_data.get("registration_timestamp"),
                 "created_at": datetime.now(timezone.utc).isoformat()
             }
+            
+            # Add optional fields if they exist in the data
+            if user_data.get("school"):
+                profile_data["school"] = user_data["school"]
+            if user_data.get("grade_level"):
+                profile_data["grade_level"] = user_data["grade_level"]
             
             self.supabase.table("users").insert(profile_data).execute()
             logger.info(f"User profile created for {user.email}")
