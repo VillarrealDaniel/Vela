@@ -362,10 +362,25 @@ class AuthManager:
             return st.session_state.local_user
         
         # Check Supabase user
-        if self.supabase.is_available():
-            user = self.supabase.get_current_user()
-            if user:
-                return user
+        if self.supabase.is_available() and self.supabase.user:
+            user_profile = self.supabase.get_current_user()
+            
+            # If user is authenticated but profile doesn't exist, create it
+            if not user_profile and self.supabase.user:
+                try:
+                    # Create basic profile for existing authenticated user
+                    self.supabase._create_user_profile(self.supabase.user, {
+                        "name": self.supabase.user.email.split('@')[0],
+                        "role": "teacher",
+                        "analytics_consent": False,
+                        "data_sharing_consent": False
+                    })
+                    # Try to get the profile again
+                    user_profile = self.supabase.get_current_user()
+                except Exception as e:
+                    logger.error(f"Failed to create user profile: {e}")
+            
+            return user_profile
         
         return None
     
