@@ -73,32 +73,8 @@ class SupabaseManager:
             })
             
             if response.user:
-                # If user is immediately confirmed (email confirmation disabled)
-                if response.user.email_confirmed_at or not response.user.confirmation_sent_at:
-                    # Create user profile in users table
-                    user_profile = {
-                        "id": response.user.id,
-                        "email": email,
-                        "name": enhanced_user_data.get("name", ""),
-                        "school": enhanced_user_data.get("school", ""),
-                        "grade_level": enhanced_user_data.get("grade_level", ""),
-                        "role": enhanced_user_data.get("role", "teacher"),
-                        "analytics_consent": enhanced_user_data.get("analytics_consent", False),
-                        "data_sharing_consent": enhanced_user_data.get("data_sharing_consent", False),
-                        "onboarding_completed": False,
-                        "created_at": datetime.now(timezone.utc).isoformat()
-                    }
-                    
-                    result = self.supabase.table("users").insert(user_profile).execute()
-                    
-                    if result.data:
-                        self.user = response.user
-                        st.session_state.supabase_user = response.user
-                        return True, "Account created and signed in successfully!"
-                    else:
-                        return False, "Failed to create user profile"
-                else:
-                    return True, "Account created! Please check your email to verify your account before signing in."
+                # Always require email confirmation - user profile created after confirmation
+                return True, "Account created! Please check your email to verify your account before signing in."
             else:
                 return False, "Failed to create account"
                 
