@@ -241,13 +241,27 @@ class AuthManager:
         if success:
             st.success(message)
             if "check your email" in message.lower():
-                st.info("Please check your email and click the confirmation link, then return to sign in.")
+                st.warning("⚠️ Email delivery can be unreliable. If you don't receive the email in 2-3 minutes:")
+                st.info("💡 **Recommended**: Create a local account instead for immediate access")
+                
+                # Add helpful buttons
+                col1, col2 = st.columns(2)
+                with col1:
+                    if st.button("🔄 Try Cloud Account Again", help="Delete this account and try again"):
+                        # Delete the unverified account
+                        self.supabase.delete_user(email)
+                        st.info("Unverified account deleted. Try creating a new cloud account.")
+                        st.rerun()
+                with col2:
+                    if st.button("📱 Create Local Account Instead", type="primary"):
+                        st.session_state.switch_to_local = True
+                        st.rerun()
             else:
                 st.rerun()
         else:
             st.error(message)
             if "email" in message.lower() or "confirm" in message.lower():
-                st.info("Try creating a local account if you don't want to use email confirmation.")
+                st.info("💡 Try creating a local account if you don't want to use email confirmation.")
     
     def reset_cloud_account(self, email: str):
         """Reset cloud account by deleting it from Supabase"""
