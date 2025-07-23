@@ -20,6 +20,8 @@ from utils import load_user_preferences, save_user_preferences
 from role_based_coach_dashboard import display_coach_dashboard
 from user_management import UserManager, display_user_setup, is_coach_or_above, get_current_user_role
 from calendar_integration import display_calendar_integration, display_stress_schedule_correlation
+from replit_auth import get_replit_auth
+from replit_auth_settings import get_replit_auth_settings
 
 
 def generate_yearly_teacher_data(current_date, latest_data):
@@ -462,6 +464,25 @@ def main():
         initial_sidebar_state="expanded"
     )
     
+    # ====== REPLIT AUTHENTICATION GATE ======
+    # This provides the first layer of security - only authorized Replit users can access the app
+    replit_auth = get_replit_auth()
+    replit_auth_settings = get_replit_auth_settings()
+    
+    # Get authorized users from settings (dynamically managed)
+    authorized_replit_users = replit_auth_settings.get_authorized_users()
+    
+    # Check if Replit authentication is required
+    if replit_auth_settings.is_replit_auth_required():
+        # Check Replit authentication first
+        replit_username = replit_auth.display_replit_auth_gate(authorized_replit_users)
+    else:
+        # Replit auth disabled, get username for display but don't gate access
+        replit_username = replit_auth.get_replit_username() or "local_dev"
+    
+    # ====== APP-LEVEL AUTHENTICATION ======
+    # Second layer: app's internal authentication system
+    
     # Temporary authentication bypass for debugging
     if st.sidebar.button("🔓 Bypass Auth (Debug Mode)"):
         st.session_state.authenticated = True
@@ -504,6 +525,12 @@ def main():
     # Main sidebar
     with st.sidebar:
         st.header("🔆 Teacher Stress Monitor")
+        
+        # Replit user info
+        if replit_auth_settings.is_replit_auth_required():
+            st.success(f"🔐 Replit: {replit_username}")
+        else:
+            st.info(f"👤 User: {replit_username}")
         
         # User info
         if current_user:
@@ -1052,7 +1079,7 @@ def main():
         analytics.log_feature_usage("settings")
         
         # Settings tabs for different categories
-        settings_tab1, settings_tab2, settings_tab3, settings_tab4 = st.tabs(["🔔 Notifications", "🔑 API Keys", "👤 Personal Info", "🤖 AI Analysis"])
+        settings_tab1, settings_tab2, settings_tab3, settings_tab4, settings_tab5 = st.tabs(["🔔 Notifications", "🔑 API Keys", "👤 Personal Info", "🤖 AI Analysis", "🔐 Replit Auth"])
         
         with settings_tab1:
             st.subheader("Notification Settings")
@@ -1458,6 +1485,10 @@ def main():
                         st.error("Please connect your OURA Ring first.")
                 except Exception as e:
                     st.error(f"Error retrieving historical data: {str(e)}")
+        
+        with settings_tab5:
+            # Replit Authentication Settings
+            replit_auth_settings.display_admin_settings(replit_username)
 
     with tab_mockup:
         # Show enhanced mockups with user feedback incorporated
