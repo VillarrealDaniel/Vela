@@ -1,0 +1,33 @@
+Account created! Please check your email to verify your account before signing in.
+
+⚠️ Email delivery can be unreliable. If you don't receive the email in 2-3 minutes:
+
+💡 Recommended: Create a local account instead for immediate access
+
+streamlit.errors.StreamlitAPIException: This app has encountered an error. The original error message is redacted to prevent data leaks. Full error details have been recorded in the logs (if you're on Streamlit Cloud, click on 'Manage app' in the lower right of your app).
+
+Traceback:
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/streamlit/runtime/scriptrunner/exec_code.py", line 121, in exec_func_with_error_handling
+    result = func()
+             ^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/streamlit/runtime/scriptrunner/script_runner.py", line 640, in code_to_exec
+    exec(code, module.__dict__)
+File "/home/runner/workspace/app.py", line 1499, in <module>
+    main()
+File "/home/runner/workspace/app.py", line 491, in main
+    auth_manager.display_auth_interface()
+File "/home/runner/workspace/auth_manager.py", line 61, in display_auth_interface
+    self.display_sign_up()
+File "/home/runner/workspace/auth_manager.py", line 184, in display_sign_up
+    self.register_user(email, password, user_data)
+File "/home/runner/workspace/auth_manager.py", line 250, in register_user
+    if st.button("🔄 Try Cloud Account Again", help="Delete this account and try again"):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/streamlit/runtime/metrics_util.py", line 410, in wrapped_func
+    result = non_optional_func(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/streamlit/elements/widgets/button.py", line 243, in button
+    return self.dg._button(
+           ^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/streamlit/elements/widgets/button.py", line 1027, in _button
+    raise StreamlitAPIException(
