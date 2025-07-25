@@ -905,7 +905,7 @@ def main():
             if manual_entry_container:
                 manual_stress = manual_entry_container.slider("Current stress level (1-10):", 1, 10, 5)
                 current_user_time = get_current_time_user_tz()
-                manual_date = manual_entry_container.date_input("Date:", current_user_time.date())
+                manual_date = manual_entry_container.date_input("Date:", current_user_time.date(), format="MM/DD/YYYY")
                 manual_time = manual_entry_container.time_input("Time:", current_user_time.time())
                 
                 # Submit button

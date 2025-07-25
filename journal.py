@@ -239,7 +239,7 @@ def display_journal(stress_level):
         with col1:
             # Use current date in user's timezone
             current_user_time = get_current_time_user_tz()
-            entry_date = st.date_input("Date", value=current_user_time.date(), key="journal_entry_date")
+            entry_date = st.date_input("Date", value=current_user_time.date(), key="journal_entry_date", format="MM/DD/YYYY")
         with col2:
             entry_time = st.time_input("Time", value=current_user_time.time(), key="journal_entry_time")
         st.write("Choose a prompt to reflect on or write freely in the text area below.")
