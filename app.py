@@ -906,7 +906,9 @@ def main():
                 manual_stress = manual_entry_container.slider("Current stress level (1-10):", 1, 10, 5)
                 current_user_time = get_current_time_user_tz()
                 manual_date = manual_entry_container.date_input("Date:", current_user_time.date(), format="MM/DD/YYYY")
-                manual_time = manual_entry_container.time_input("Time:", current_user_time.time())
+                manual_time = manual_entry_container.time_input("Time:", current_user_time.time(), step=60)
+                # Show the time in 12-hour format for clarity
+                manual_entry_container.caption(f"📅 Selected: {format_time_us(manual_time)}")
                 
                 # Submit button
                 if manual_entry_container.button("Save Manual Entry"):

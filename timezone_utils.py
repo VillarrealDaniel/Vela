@@ -108,6 +108,23 @@ def format_date_us(date_obj: Union[datetime.date, datetime.datetime]) -> str:
     
     return date_obj.strftime("%m/%d/%Y")
 
+def format_time_us(time_obj: Union[datetime.time, datetime.datetime]) -> str:
+    """
+    Format time in US format (HH:MM AM/PM).
+    
+    Args:
+        time_obj: Time or datetime object
+    
+    Returns:
+        Formatted string in US 12-hour format
+    """
+    if isinstance(time_obj, datetime.datetime):
+        time_obj = time_obj.time()
+    
+    # Convert to datetime to use strftime
+    dt = datetime.datetime.combine(datetime.date.today(), time_obj)
+    return dt.strftime("%I:%M %p")
+
 def parse_user_datetime_input(date_input: datetime.date, time_input: datetime.time) -> datetime.datetime:
     """
     Parse user datetime input from Streamlit widgets into a proper datetime object.
