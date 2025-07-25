@@ -202,6 +202,9 @@ Demo users: Use "Daniel" as the teacher name in prototypes and demo accounts.
 Calendar integration priority: Google Calendar first (easier web API), then Apple iCal (leveraging iPhone ecosystem integration).
 Project approach: Focus on smart solutions before building - analyze technical feasibility and user experience first.
 
+**CRITICAL INSTRUCTION - NEVER IGNORE:**
+When user says "Don't build" or "Explain what is happening" - STOP all building actions immediately. Only provide explanations. Never ignore explicit user instructions about not building or taking actions. This is mandatory for maintaining trust and following user direction.
+
 ### UI/UX Design Preferences
 Design direction: OURA Ring + Apple Watch Health Suite aesthetics with wellness content
 Messaging preference: Encouraging, validating, growth-focused language that helps with de-stressing
