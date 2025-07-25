@@ -660,40 +660,26 @@ def main():
                     with metric_col1:
                         st.markdown("""
                         <div style="
-                            background: rgba(255, 255, 255, 0.05);
-                            backdrop-filter: blur(10px);
-                            border: 1px solid rgba(255, 255, 255, 0.1);
-                            border-radius: 16px;
-                            padding: 20px;
                             text-align: center;
-                            color: white;
-                            background: linear-gradient(135deg, rgba(52, 168, 83, 0.15) 0%, rgba(52, 168, 83, 0.05) 100%);
-                            border: 1px solid rgba(52, 168, 83, 0.2);
+                            padding: 16px;
                         ">
                             <div style="font-size: 32px; margin-bottom: 8px;">💚</div>
-                            <h4 style="margin: 8px 0 4px 0; font-weight: 600; color: #34a853;">Heart Rate</h4>
+                            <h3 style="margin: 8px 0 4px 0; font-weight: 600; color: #1a1a1a;">Heart Rate</h3>
                             <h2 style="margin: 0; color: #34a853;">78</h2>
-                            <p style="margin: 4px 0 0 0; font-size: 12px; color: #1a5928; opacity: 0.8;">Active but controlled</p>
+                            <p style="margin: 4px 0 0 0; font-size: 12px; color: #666; opacity: 0.8;">Active but controlled</p>
                         </div>
                         """, unsafe_allow_html=True)
                     
                     with metric_col2:
                         st.markdown("""
                         <div style="
-                            background: rgba(255, 255, 255, 0.05);
-                            backdrop-filter: blur(10px);
-                            border: 1px solid rgba(255, 255, 255, 0.1);
-                            border-radius: 16px;
-                            padding: 20px;
                             text-align: center;
-                            color: white;
-                            background: linear-gradient(135deg, rgba(52, 168, 83, 0.15) 0%, rgba(52, 168, 83, 0.05) 100%);
-                            border: 1px solid rgba(52, 168, 83, 0.2);
+                            padding: 16px;
                         ">
                             <div style="font-size: 32px; margin-bottom: 8px;">🌱</div>
-                            <h4 style="margin: 8px 0 4px 0; font-weight: 600; color: #34a853;">Recovery</h4>
+                            <h3 style="margin: 8px 0 4px 0; font-weight: 600; color: #1a1a1a;">Recovery</h3>
                             <h2 style="margin: 0; color: #34a853;">85%</h2>
-                            <p style="margin: 4px 0 0 0; font-size: 12px; color: #1a5928; opacity: 0.8;">Building resilience</p>
+                            <p style="margin: 4px 0 0 0; font-size: 12px; color: #666; opacity: 0.8;">Building resilience</p>
                         </div>
                         """, unsafe_allow_html=True)
                     
@@ -701,20 +687,13 @@ def main():
                         growth_moments = min(12, int(st.session_state.stress_level * 2))  # Dynamic based on stress
                         st.markdown(f"""
                         <div style="
-                            background: rgba(255, 255, 255, 0.05);
-                            backdrop-filter: blur(10px);
-                            border: 1px solid rgba(255, 255, 255, 0.1);
-                            border-radius: 16px;
-                            padding: 20px;
                             text-align: center;
-                            color: white;
-                            background: linear-gradient(135deg, rgba(52, 168, 83, 0.15) 0%, rgba(52, 168, 83, 0.05) 100%);
-                            border: 1px solid rgba(52, 168, 83, 0.2);
+                            padding: 16px;
                         ">
                             <div style="font-size: 32px; margin-bottom: 8px;">⚖️</div>
-                            <h4 style="margin: 8px 0 4px 0; font-weight: 600; color: #34a853;">Balance</h4>
+                            <h3 style="margin: 8px 0 4px 0; font-weight: 600; color: #1a1a1a;">Balance</h3>
                             <h2 style="margin: 0; color: #34a853;">{growth_moments}</h2>
-                            <p style="margin: 4px 0 0 0; font-size: 12px; color: #1a5928; opacity: 0.8;">Growth opportunities</p>
+                            <p style="margin: 4px 0 0 0; font-size: 12px; color: #666; opacity: 0.8;">Growth opportunities</p>
                         </div>
                         """, unsafe_allow_html=True)
                 
