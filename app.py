@@ -547,7 +547,7 @@ def main():
     tab1, tab2, tab3, tab4, tab5, tab_mockup = st.tabs(["🏠 Dashboard", "🔆 Self-Regulation", "📖 Journal", "📊 Insights", "⚙️ Settings", "🎨 UI Preview"])
     
     with tab1:
-        st.title("🔆 Teacher Stress Monitor")
+        st.subheader("🔆 Teacher Stress Monitor")
         analytics.log_feature_usage("dashboard")
         
         # Check for user role and display appropriate dashboard
@@ -1044,7 +1044,7 @@ def main():
                 st.warning(f"Error displaying schedule analysis: {str(e)}")
 
     with tab5:
-        st.title("⚙️ Settings")
+        st.subheader("⚙️ Settings")
         analytics.log_feature_usage("settings")
         
         # Settings tabs for different categories
