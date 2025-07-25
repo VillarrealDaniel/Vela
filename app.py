@@ -791,7 +791,7 @@ def main():
             
             # 3. Quick Recommendations
             st.markdown("---")
-            st.subheader("💡 Suggested Techniques for You")
+            st.title("💡 Suggested Techniques for You")
             
             try:
                 current_stress = get_latest_stress_level()
@@ -945,7 +945,7 @@ def main():
 
 
     with tab2:
-        st.subheader("🔆 Self-Regulation Tools")
+        st.title("🔆 Self-Regulation Tools")
         analytics.log_feature_usage("self_regulation")
         
         # Get current stress level for recommendations
@@ -1050,7 +1050,7 @@ def main():
                 st.warning(f"Error displaying schedule analysis: {str(e)}")
 
     with tab5:
-        st.subheader("⚙️ Settings")
+        st.title("⚙️ Settings")
         analytics.log_feature_usage("settings")
         
         # Settings tabs for different categories

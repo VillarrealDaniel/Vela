@@ -232,7 +232,7 @@ def display_journal(stress_level):
         # Journal prompts based on stress level
         prompts = get_journal_prompts(stress_level if stress_level is not None else 5)
         
-        st.subheader("📝 Journal Prompts")
+        st.title("📝 Journal Prompts")
         
         # Date for entry - time will be automatically set to current time
         entry_date = st.date_input("Date", value=get_current_time_user_tz().date(), key="journal_entry_date", format="MM/DD/YYYY")
