@@ -221,14 +221,17 @@ def display_journal(stress_level):
     with tab1:
         st.write("Use this space to reflect on your teaching experiences and stress levels.")
         
-        # Date and time for entry
-        entry_date = st.date_input("Date", value=datetime.date.today(), key="journal_entry_date")
-        entry_time = st.time_input("Time", value=datetime.datetime.now().time(), key="journal_entry_time")
-        
         # Journal prompts based on stress level
         prompts = get_journal_prompts(stress_level if stress_level is not None else 5)
         
-        st.write("### Journal Prompts")
+        st.subheader("📝 Journal Prompts")
+        
+        # Date and time for entry (moved below header)
+        col1, col2 = st.columns(2)
+        with col1:
+            entry_date = st.date_input("Date", value=datetime.date.today(), key="journal_entry_date")
+        with col2:
+            entry_time = st.time_input("Time", value=datetime.datetime.now().time(), key="journal_entry_time")
         st.write("Choose a prompt to reflect on or write freely in the text area below.")
         
         # Initialize session state variables

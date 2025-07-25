@@ -276,6 +276,9 @@ def display_stressor_insights(stress_history, journal_entries):
             elif "parent" in stressor_name_lower:
                 growth_message = "Enhancing collaboration abilities"
                 icon = "👨‍👩‍👧‍👦"
+            elif "curriculum" in stressor_name_lower or "lesson" in stressor_name_lower or "teaching" in stressor_name_lower:
+                growth_message = "Developing curriculum expertise"
+                icon = "📚"
             else:
                 growth_message = "Growing through this challenge"
                 icon = "🌱"

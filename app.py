@@ -939,7 +939,7 @@ def main():
 
 
     with tab2:
-        st.title("🔆 Self-Regulation Tools")
+        st.subheader("🔆 Self-Regulation Tools")
         analytics.log_feature_usage("self_regulation")
         
         # Get current stress level for recommendations
