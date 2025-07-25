@@ -115,7 +115,7 @@ def display_stressor_insights(stress_history, journal_entries):
         stress_history (list): List of stress history entries
         journal_entries (list): List of journal entries
     """
-    st.subheader("🎯 AI-Identified Stress Patterns")
+    st.title("🎯 AI-Identified Stress Patterns")
     
     if not journal_entries:
         st.info("Create journal entries to get personalized insights about your stress patterns.")

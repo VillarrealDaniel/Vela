@@ -559,7 +559,7 @@ def main():
     tab1, tab2, tab3, tab4, tab5, tab_mockup = st.tabs(["🏠 Dashboard", "🔆 Self-Regulation", "📖 Journal", "📊 Insights", "⚙️ Settings", "🎨 UI Preview"])
     
     with tab1:
-        st.subheader("🔆 Teacher Stress Monitor")
+        st.title("🔆 Teacher Stress Monitor")
         analytics.log_feature_usage("dashboard")
         
         # Check for user role and display appropriate dashboard
@@ -740,7 +740,7 @@ def main():
             
             # 2. Personal Stress Patterns Summary (right after current stress level)
             st.markdown("---")
-            st.subheader("🎯 Your Main Stress Triggers This Week")
+            st.title("🎯 Your Main Stress Triggers This Week")
             
             try:
                 from smart_analysis import load_smart_analysis_cache
