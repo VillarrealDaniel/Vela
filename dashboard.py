@@ -5,6 +5,14 @@ import plotly.graph_objects as go
 import plotly.express as px
 from datetime import datetime, timedelta, timezone
 from stress_detection import analyze_stress_patterns, get_stress_triggers
+from timezone_utils import (
+    get_current_time_user_tz, 
+    format_datetime_us, 
+    format_date_us,
+    convert_to_user_timezone,
+    get_date_range_for_period,
+    iso_string_to_datetime
+)
 
 def display_dashboard(stress_history, manual_mode=False):
     """
@@ -32,89 +40,48 @@ def display_dashboard(stress_history, manual_mode=False):
     # Convert stress history to DataFrame (use full historical data for calculations)
     df_full = pd.DataFrame(stress_history)
     
-    # Convert timestamps to datetime if they're strings, handling timezone-aware timestamps
+    # Standardize timestamp handling using timezone utilities
     if df_full['timestamp'].dtype == 'object':
-        df_full['timestamp'] = pd.to_datetime(df_full['timestamp'], utc=True)
-    # For datetime objects with timezone info, convert to UTC
-    elif 'timestamp' in df_full.columns and len(df_full) > 0 and hasattr(df_full['timestamp'].iloc[0], 'tzinfo'):
-        # Convert timezone-aware datetime objects to UTC
-        df_full['timestamp'] = pd.to_datetime(df_full['timestamp'], utc=True)
+        # Convert strings to timezone-aware datetime objects
+        df_full['timestamp'] = df_full['timestamp'].apply(lambda x: iso_string_to_datetime(x) if isinstance(x, str) else x)
     
-    # Convert all timestamps to Pacific Time for display
-    pacific_tz = timezone(timedelta(hours=-7))  # Pacific Daylight Time (UTC-7)
-    df_full['timestamp'] = df_full['timestamp'].dt.tz_convert(pacific_tz)
+    # Convert all timestamps to user timezone for display
+    df_full['timestamp'] = df_full['timestamp'].apply(lambda x: convert_to_user_timezone(x))
     
     # Sort by timestamp
     df_full = df_full.sort_values('timestamp')
     
-    # Default to weekly view (past 7 days) but allow user to expand
+    # Time period selection
     time_period = st.radio(
         "Select time period:",
         ["Weekly", "Monthly", "Yearly", "All Historical Data"],
         horizontal=True
     )
     
-    # Filter data based on selected time period  
-    # Use Pacific Time for current time calculation
-    pacific_tz = timezone(timedelta(hours=-7))  # Pacific Daylight Time (UTC-7)
-    current_time = datetime.now(timezone.utc).astimezone(pacific_tz)
-    
-    # Make timestamp column timezone-naive for comparison
-    # This solves timezone comparison issues
-    df_full['timestamp'] = df_full['timestamp'].dt.tz_localize(None)
+    # Get current time in user timezone
+    current_time = get_current_time_user_tz()
     
     # Determine the time window based on selection
-    if time_period == "Daily":
-        # Use just the current day, starting at midnight
-        today_start = datetime(current_time.year, current_time.month, current_time.day, 0, 0, 0)
-        start_time = today_start
-        df_filtered = df_full[df_full['timestamp'] >= start_time]
-        timeline_title = "Today's Stress Levels"
-    elif time_period == "Weekly":
-        # Get start of week (previous Sunday or 6 days ago)
+    if time_period == "Weekly":
         start_time = current_time - timedelta(days=7)
-        # Convert to naive datetime for comparison
-        start_time = start_time.replace(tzinfo=None)
         df_filtered = df_full[df_full['timestamp'] >= start_time]
-        timeline_title = "This Week's Stress Levels"
+        timeline_title = "Weekly Stress Levels (Past 7 Days)"
     elif time_period == "Monthly":
-        # Get data from the first day of current month
-        month_start = datetime(current_time.year, current_time.month, 1)
-        
-        # If we have limited data for this month, go back to previous month
-        one_month_ago = current_time - timedelta(days=30)
-        # Convert to naive datetime for comparison
-        one_month_ago = one_month_ago.replace(tzinfo=None)
-        
-        # Check if we have enough data in current month
-        month_data = df_full[df_full['timestamp'] >= month_start]
-        if len(month_data) < 3:
-            start_time = one_month_ago
-        else:
-            start_time = month_start
-            
+        start_time = current_time - timedelta(days=30)
         df_filtered = df_full[df_full['timestamp'] >= start_time]
-        timeline_title = "This Month's Stress Levels"
-    else:  # Yearly
-        # Get data from first day of year
-        year_start = datetime(current_time.year, 1, 1)
-        
-        # If we have limited data for this year, use rolling 365 days
-        year_data = df_full[df_full['timestamp'] >= year_start]
-        if len(year_data) < 10:
-            start_time = current_time - timedelta(days=365)
-            # Convert to naive datetime for comparison
-            start_time = start_time.replace(tzinfo=None)
-        else:
-            start_time = year_start
-            
+        timeline_title = "Monthly Stress Levels (Past 30 Days)"
+    elif time_period == "Yearly":
+        start_time = localize_naive_datetime(datetime(current_time.year, 1, 1))
         df_filtered = df_full[df_full['timestamp'] >= start_time]
-        timeline_title = "This Year's Stress Levels"
+        timeline_title = "Yearly Stress Levels"
+    else:  # All Historical Data
+        df_filtered = df_full
+        timeline_title = "All Historical Stress Data"
     
-    # Show the date range in the title
+    # Show the date range in the title using US format
     if not df_filtered.empty:
-        min_date = df_filtered['timestamp'].min().strftime('%m/%d/%Y')
-        max_date = df_filtered['timestamp'].max().strftime('%m/%d/%Y')
+        min_date = format_date_us(df_filtered['timestamp'].min())
+        max_date = format_date_us(df_filtered['timestamp'].max())
         timeline_title += f" ({min_date} to {max_date})"
     
     # Handle empty filtered data

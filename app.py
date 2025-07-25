@@ -9,6 +9,16 @@ import threading
 import os
 import random
 import json
+from timezone_utils import (
+    get_current_time_user_tz, 
+    parse_user_datetime_input, 
+    format_datetime_us, 
+    format_date_us,
+    datetime_to_iso_string,
+    iso_string_to_datetime,
+    localize_naive_datetime,
+    convert_to_user_timezone
+)
 
 from oura_api import OuraAPI
 from stress_detection import detect_stress, get_stress_level
@@ -71,11 +81,12 @@ def generate_yearly_teacher_data(current_date, latest_data):
         for day in days_per_month:
             # For each day, generate data at 4 different times
             for hour in [8, 12, 15, 19]:  # Morning, noon, afternoon, evening
-                # Create timestamp for this data point (timezone-naive for consistency)
-                data_timestamp = datetime(
+                # Create timestamp with proper timezone handling
+                naive_timestamp = datetime(
                     target_year, target_month, day, hour, 
                     random.randint(0, 59)
                 )
+                data_timestamp = localize_naive_datetime(naive_timestamp)
                 
                 # Skip if this is in the future
                 if data_timestamp.date() > today:
@@ -122,7 +133,7 @@ def generate_yearly_teacher_data(current_date, latest_data):
                 sleep_score = max(40, min(100, sleep_score))
                 
                 historical_data.append({
-                    'timestamp': data_timestamp.replace(tzinfo=timezone.utc),
+                    'timestamp': datetime_to_iso_string(data_timestamp),
                     'stress_level': round(stress_level, 1),
                     'heart_rate': round(heart_rate, 1),
                     'hrv': round(hrv, 1),
@@ -893,22 +904,14 @@ def main():
             # Manual stress entry form
             if manual_entry_container:
                 manual_stress = manual_entry_container.slider("Current stress level (1-10):", 1, 10, 5)
-                manual_date = manual_entry_container.date_input("Date:", datetime.now().date())
-                manual_time = manual_entry_container.time_input("Time:", datetime.now().time())
+                current_user_time = get_current_time_user_tz()
+                manual_date = manual_entry_container.date_input("Date:", current_user_time.date())
+                manual_time = manual_entry_container.time_input("Time:", current_user_time.time())
                 
                 # Submit button
                 if manual_entry_container.button("Save Manual Entry"):
-                    # Create timestamp and convert to UTC for storage
-                    local_timestamp = datetime.combine(manual_date, manual_time)
-                    # Assume user's local timezone (you could enhance this with user preference)
-                    # For now, convert assuming Pacific timezone, but store as UTC
-                    try:
-                        # Try to get user's timezone from browser or session
-                        user_tz = timezone(timedelta(hours=-8))  # Pacific Standard Time default
-                        timestamp = local_timestamp.replace(tzinfo=user_tz).astimezone(timezone.utc)
-                    except:
-                        # Fallback to treating as UTC if timezone conversion fails
-                        timestamp = local_timestamp.replace(tzinfo=timezone.utc)
+                    # Parse user input with proper timezone handling
+                    timestamp = parse_user_datetime_input(manual_date, manual_time)
                     
                     # Estimate heart rate and HRV based on stress level
                     estimated_hr = 65 + (manual_stress * 3)  # Higher stress = higher HR
@@ -916,7 +919,7 @@ def main():
                     
                     # Add manual entry to stress history
                     st.session_state.stress_history.append({
-                        'timestamp': timestamp,
+                        'timestamp': datetime_to_iso_string(timestamp),
                         'stress_level': manual_stress,
                         'heart_rate': estimated_hr,
                         'hrv': estimated_hrv,
@@ -931,7 +934,7 @@ def main():
                     
                     # Log manual stress entry for analytics
                     analytics.log_feature_usage("manual_stress_entry")
-                    st.session_state.last_refresh = datetime.now(timezone.utc)
+                    st.session_state.last_refresh = get_current_time_user_tz()
                     
                     manual_entry_container.success(f"Manual stress entry saved: {manual_stress}/10")
                     time.sleep(1)

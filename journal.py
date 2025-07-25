@@ -5,6 +5,14 @@ import json
 import pandas as pd
 import time
 import random
+from timezone_utils import (
+    get_current_time_user_tz, 
+    parse_user_datetime_input, 
+    format_datetime_us, 
+    format_date_us,
+    datetime_to_iso_string,
+    iso_string_to_datetime
+)
 
 # Define the path for journal entries
 JOURNAL_PATH = "journal_entries.json"
@@ -229,9 +237,11 @@ def display_journal(stress_level):
         # Date and time for entry (moved below header)
         col1, col2 = st.columns(2)
         with col1:
-            entry_date = st.date_input("Date", value=datetime.date.today(), key="journal_entry_date")
+            # Use current date in user's timezone
+            current_user_time = get_current_time_user_tz()
+            entry_date = st.date_input("Date", value=current_user_time.date(), key="journal_entry_date")
         with col2:
-            entry_time = st.time_input("Time", value=datetime.datetime.now().time(), key="journal_entry_time")
+            entry_time = st.time_input("Time", value=current_user_time.time(), key="journal_entry_time")
         st.write("Choose a prompt to reflect on or write freely in the text area below.")
         
         # Initialize session state variables
@@ -355,9 +365,10 @@ def display_journal(stress_level):
         # Submit button - only show if not in saved state
         elif st.button("Save Journal Entry"):
             if journal_text.strip():
-                # Create entry dictionary
+                # Create entry dictionary with proper timezone handling
+                entry_datetime = parse_user_datetime_input(entry_date, entry_time)
                 entry = {
-                    "timestamp": datetime.datetime.combine(entry_date, entry_time).isoformat(),
+                    "timestamp": datetime_to_iso_string(entry_datetime),
                     "stress_level": stress_level if stress_level is not None else 0,
                     "journal_text": journal_text,
                     "stressors": stressors,
@@ -528,8 +539,9 @@ def display_journal(stress_level):
         elif st.button("Save Weekly Reflection", key="save_weekly"):
             if weekly_reflection_text.strip():
                 # Create entry dictionary with special flag for weekly reflection
+                current_time = get_current_time_user_tz()
                 entry = {
-                    "timestamp": datetime.datetime.now().isoformat(),
+                    "timestamp": datetime_to_iso_string(current_time),
                     "stress_level": weekly_avg_stress,
                     "peak_stress": weekly_high_stress,
                     "stress_variation": weekly_stress_variation,
@@ -537,8 +549,8 @@ def display_journal(stress_level):
                     "stressors": ", ".join(all_weekly_stressors),
                     "strategy_ratings": strategy_ratings,
                     "entry_type": "weekly_reflection",
-                    "week_start": start_of_week.isoformat(),
-                    "week_end": end_of_week.isoformat()
+                    "week_start": datetime_to_iso_string(localize_naive_datetime(start_of_week)),
+                    "week_end": datetime_to_iso_string(localize_naive_datetime(end_of_week))
                 }
                 
                 # Save entry
@@ -560,7 +572,7 @@ def display_journal(stress_level):
             # Convert to pandas DataFrame for easier manipulation
             df_entries = pd.DataFrame(entries)
             
-            # Convert timestamps to datetime
+            # Convert timestamps to datetime and format in US style
             df_entries['timestamp'] = pd.to_datetime(df_entries['timestamp'])
             
             # Sort by timestamp (newest first)
@@ -568,8 +580,9 @@ def display_journal(stress_level):
             
             # Display entries
             for i, entry in df_entries.iterrows():
-                # Safe timestamp formatting
-                timestamp_str = pd.to_datetime(entry['timestamp']).strftime('%Y-%m-%d %H:%M')
+                # Format timestamp in US format using our utility function
+                timestamp_dt = iso_string_to_datetime(entry['timestamp'])
+                timestamp_str = format_datetime_us(timestamp_dt)
                     
                 with st.expander(f"Entry: {timestamp_str}"):
                     st.write(f"**Stress Level:** {entry['stress_level']}/10")
