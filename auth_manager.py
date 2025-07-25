@@ -44,6 +44,13 @@ class AuthManager:
         
         # Check if user is authenticated but missing profile
         if self.supabase.is_available() and self.supabase.user and not current_user:
+            # Add bypass option to prevent infinite loops
+            if st.session_state.get('skip_profile_completion', False):
+                # Create a minimal local profile to bypass this check
+                self.create_minimal_local_profile()
+                st.success("Profile bypass activated - you can now access the app!")
+                st.rerun()
+                return
             self.display_complete_profile()
             return
         
@@ -107,6 +114,13 @@ class AuthManager:
         """Display profile completion form for authenticated users without profiles"""
         st.title("🔆 Complete Your Profile")
         st.info("You're signed in! Please complete your profile to access all features.")
+        
+        # Add bypass button to escape the loop
+        col1, col2 = st.columns([3, 1])
+        with col2:
+            if st.button("Skip for Now", help="Continue without completing profile", type="secondary"):
+                st.session_state.skip_profile_completion = True
+                st.rerun()
         
         with st.form("complete_profile_form"):
             col1, col2 = st.columns(2)
@@ -640,6 +654,64 @@ class AuthManager:
         except Exception as e:
             print(f"Error resetting password: {e}")
             return False
+    
+    def create_minimal_local_profile(self):
+        """Create a minimal local profile to bypass Supabase profile requirements"""
+        try:
+            # Get the current Supabase user ID if available
+            user_id = self.supabase.user.id if self.supabase.user else str(uuid.uuid4())
+            
+            # Create minimal profile data
+            minimal_profile = {
+                'id': user_id,
+                'email': self.supabase.user.email if self.supabase.user else 'local@app.com',
+                'name': 'Local User',
+                'school': 'Not Specified',
+                'grade_level': 'teacher',
+                'role': 'teacher',
+                'created_at': datetime.now().isoformat(),
+                'analytics_consent': False,
+                'data_sharing_consent': False
+            }
+            
+            # Store in session state
+            st.session_state.current_user = minimal_profile
+            st.session_state.user_id = user_id
+            st.session_state.authenticated = True
+            
+            # Save to local storage as backup
+            self.save_local_user(minimal_profile['email'], 'temp_password', minimal_profile)
+            
+        except Exception as e:
+            logger.error(f"Error creating minimal profile: {e}")
+            # Fallback - just clear the Supabase user to force local mode
+            if hasattr(self.supabase, 'user'):
+                self.supabase.user = None
+    
+    def save_local_user(self, email: str, password: str, user_data: Dict[str, Any]):
+        """Save user data to local storage"""
+        try:
+            users = []
+            if os.path.exists(LOCAL_USERS_FILE):
+                with open(LOCAL_USERS_FILE, 'r') as f:
+                    users = json.load(f)
+            
+            # Check if user exists, if so update, otherwise add
+            user_exists = False
+            for i, user in enumerate(users):
+                if user['email'] == email:
+                    users[i] = user_data
+                    user_exists = True
+                    break
+            
+            if not user_exists:
+                users.append(user_data)
+            
+            with open(LOCAL_USERS_FILE, 'w') as f:
+                json.dump(users, f, indent=2)
+                
+        except Exception as e:
+            logger.error(f"Error saving local user: {e}")
 
 
 # Global instance
