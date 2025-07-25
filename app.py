@@ -34,6 +34,25 @@ from calendar_integration import display_calendar_integration, display_stress_sc
 from replit_auth import get_replit_auth
 from replit_auth_settings import get_replit_auth_settings
 
+def is_development_environment():
+    """
+    Detect if we're running in development mode vs deployed production.
+    Returns True for development (show UI Preview), False for production (hide UI Preview).
+    """
+    # Check multiple indicators for development environment
+    return (
+        # Running locally on default Streamlit port
+        os.environ.get('STREAMLIT_SERVER_PORT') == '8501' or
+        # Replit development environment indicators
+        os.environ.get('REPL_SLUG') is not None or
+        # Local development file indicators
+        os.path.exists('.replit') or
+        # Debug mode indicators
+        os.environ.get('STREAMLIT_DEBUG') == 'true' or
+        # Default to development if no clear production indicators
+        not os.environ.get('DEPLOYED', False)
+    )
+
 
 def generate_yearly_teacher_data(current_date, latest_data):
     """
@@ -555,8 +574,15 @@ def main():
             auth_manager.sign_out_user()
             st.rerun()
 
-    # Main app content - Regular user tabs (with UI Mockups for preview)
-    tab1, tab2, tab3, tab4, tab5, tab_mockup = st.tabs(["🏠 Dashboard", "🔆 Self-Regulation", "📖 Journal", "📊 Insights", "⚙️ Settings", "🎨 UI Preview"])
+    # Main app content - Regular user tabs (with UI Preview for development only)
+    if is_development_environment():
+        # Development: Show UI Preview tab for design iteration
+        tab1, tab2, tab3, tab4, tab5, tab_mockup = st.tabs(["🏠 Dashboard", "🔆 Self-Regulation", "📖 Journal", "📊 Insights", "⚙️ Settings", "🎨 UI Preview"])
+        show_ui_preview = True
+    else:
+        # Production: Hide UI Preview tab for clean user experience
+        tab1, tab2, tab3, tab4, tab5 = st.tabs(["🏠 Dashboard", "🔆 Self-Regulation", "📖 Journal", "📊 Insights", "⚙️ Settings"])
+        show_ui_preview = False
     
     with tab1:
         st.title("🔆 Teacher Stress Monitor")
@@ -1465,25 +1491,27 @@ def main():
             # Replit Authentication Settings
             replit_auth_settings.display_admin_settings(replit_username)
 
-    with tab_mockup:
-        # Show enhanced mockups with user feedback incorporated
-        mockup_option = st.selectbox("Choose mockup to view:", 
-                                   ["OURA + Apple Watch Design", "Final Implementation Ready", "Enhanced Options (5 stressors)", "Original Comparison"])
-        
-        if mockup_option == "OURA + Apple Watch Design":
-            from ui_oura_apple_design import show_oura_apple_design, show_comparison_with_current
-            show_oura_apple_design()
-            st.markdown("---")
-            show_comparison_with_current()
-        elif mockup_option == "Enhanced Options (5 stressors)":
-            from ui_mockups_enhanced import show_enhanced_mockups
-            show_enhanced_mockups()
-        elif mockup_option == "Final Implementation Ready":
-            from ui_final_adjustments import show_final_design_adjustments
-            show_final_design_adjustments()
-        else:
-            from ui_mockups_preview import show_current_vs_new_design
-            show_current_vs_new_design()
+    # Only show UI Preview tab content in development environment
+    if show_ui_preview and 'tab_mockup' in locals():
+        with tab_mockup:
+            # Show enhanced mockups with user feedback incorporated
+            mockup_option = st.selectbox("Choose mockup to view:", 
+                                       ["OURA + Apple Watch Design", "Final Implementation Ready", "Enhanced Options (5 stressors)", "Original Comparison"])
+            
+            if mockup_option == "OURA + Apple Watch Design":
+                from ui_oura_apple_design import show_oura_apple_design, show_comparison_with_current
+                show_oura_apple_design()
+                st.markdown("---")
+                show_comparison_with_current()
+            elif mockup_option == "Enhanced Options (5 stressors)":
+                from ui_mockups_enhanced import show_enhanced_mockups
+                show_enhanced_mockups()
+            elif mockup_option == "Final Implementation Ready":
+                from ui_final_adjustments import show_final_design_adjustments
+                show_final_design_adjustments()
+            else:
+                from ui_mockups_preview import show_current_vs_new_design
+                show_current_vs_new_design()
 
 if __name__ == "__main__":
     main()

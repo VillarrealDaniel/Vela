@@ -147,6 +147,8 @@ This is a comprehensive Streamlit application designed to support educator menta
 
 ## Recent Changes
 
+- **July 25, 2025**: Implemented environment-based UI Preview visibility - development mode shows UI Preview tab for design iteration, production deployment hides it for clean user experience
+- **July 25, 2025**: Fixed authentication loop bug by adding "Skip for Now" bypass option on profile completion page, preventing users from getting trapped
 - **July 23, 2025**: Added comprehensive Replit authentication system with double-layer security (Replit + app auth), dynamic user management through Settings tab, and admin controls for authorized user lists
 - **July 23, 2025**: Fresh Supabase database setup with fixed schema - removed problematic CHECK constraints and established clean analytics infrastructure for cross-user insights
 - **July 23, 2025**: Resolved database connection issues by properly configuring DATABASE_URL with actual password instead of placeholder
