@@ -234,17 +234,9 @@ def display_journal(stress_level):
         
         st.subheader("📝 Journal Prompts")
         
-        # Date and time for entry (moved below header)
-        col1, col2 = st.columns(2)
-        with col1:
-            # Use current date in user's timezone
-            current_user_time = get_current_time_user_tz()
-            entry_date = st.date_input("Date", value=current_user_time.date(), key="journal_entry_date", format="MM/DD/YYYY")
-        with col2:
-            entry_time = st.time_input("Time", value=current_user_time.time(), key="journal_entry_time", step=60)
-            # Show the time in 12-hour format for clarity
-            from timezone_utils import format_time_us
-            st.caption(f"📅 Selected: {format_time_us(entry_time)}")
+        # Date for entry - time will be automatically set to current time
+        entry_date = st.date_input("Date", value=get_current_time_user_tz().date(), key="journal_entry_date", format="MM/DD/YYYY")
+        # Time is automatically set to current time when saving
         st.write("Choose a prompt to reflect on or write freely in the text area below.")
         
         # Initialize session state variables
@@ -369,7 +361,9 @@ def display_journal(stress_level):
         elif st.button("Save Journal Entry"):
             if journal_text.strip():
                 # Create entry dictionary with proper timezone handling
-                entry_datetime = parse_user_datetime_input(entry_date, entry_time)
+                # Use current time since user only selects date
+                current_time = get_current_time_user_tz()
+                entry_datetime = parse_user_datetime_input(entry_date, current_time.time())
                 entry = {
                     "timestamp": datetime_to_iso_string(entry_datetime),
                     "stress_level": stress_level if stress_level is not None else 0,
