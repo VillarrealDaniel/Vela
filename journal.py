@@ -233,6 +233,7 @@ def display_journal(stress_level):
         prompts = get_journal_prompts(stress_level if stress_level is not None else 5)
         
         st.title("📝 Journal Prompts")
+        st.write("Use this space to reflect on your teaching experiences and stress levels.")
         
         # Date for entry - time will be automatically set to current time
         entry_date = st.date_input("Date", value=get_current_time_user_tz().date(), key="journal_entry_date", format="MM/DD/YYYY")
