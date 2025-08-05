@@ -691,10 +691,11 @@ def main():
             
             # Add Apple Watch style wellness metrics below the centered stress card
             if st.session_state.stress_level is not None:
-                st.markdown("### Your Wellness Today")
+                # Center the "Your Wellness Today" heading
+                st.markdown("<h3 style='text-align: center; margin: 32px 0 24px 0;'>Your Wellness Today</h3>", unsafe_allow_html=True)
                 
-                # Three wellness metrics in OURA style - full width
-                metric_col1, metric_col2, metric_col3 = st.columns(3)
+                # Three wellness metrics in OURA style - centered with proper spacing
+                metric_left, metric_col1, metric_col2, metric_col3, metric_right = st.columns([0.5, 1, 1, 1, 0.5])
                 
                 with metric_col1:
                     st.markdown("""
@@ -736,34 +737,37 @@ def main():
                     </div>
                     """, unsafe_allow_html=True)
             
-            # If user has wearable configured - move outside column structure
+            # If user has wearable configured - center the button
             if has_wearable_configured():
-                if st.button("⚡ Generate Stress Data Now", type="primary"):
-                    with st.spinner("Generating your stress data..."):
-                        try:
-                            update_stress_data()
-                            st.success("Stress data generated successfully!")
-                            time.sleep(1)  # Give user time to see the success message
-                            st.rerun()
-                        except Exception as e:
-                            print(f"Error generating stress data: {e}")
-                            # Generate demo data instead of showing error
-                            if not st.session_state.stress_history:
-                                # Create some demo data for visualization
-                                demo_data = {
-                                    'timestamp': datetime.now(),
-                                    'stress_level': 7.0,
-                                    'heart_rate': 85,
-                                    'hrv': 45,
-                                    'respiratory_rate': 16,
-                                    'sleep_score': 75,
-                                    'body_temperature': 98.6,
-                                    'source': 'demo'
-                                }
-                                st.session_state.stress_history.append(demo_data)
-                                st.session_state.stress_level = 7.0
-                            st.info("Demo stress data is being displayed. Connect a wearable device for real biometric data.")
-                            st.rerun()
+                # Center the generate button
+                btn_left, btn_center, btn_right = st.columns([1, 2, 1])
+                with btn_center:
+                    if st.button("⚡ Generate Stress Data Now", type="primary"):
+                        with st.spinner("Generating your stress data..."):
+                            try:
+                                update_stress_data()
+                                st.success("Stress data generated successfully!")
+                                time.sleep(1)  # Give user time to see the success message
+                                st.rerun()
+                            except Exception as e:
+                                print(f"Error generating stress data: {e}")
+                                # Generate demo data instead of showing error
+                                if not st.session_state.stress_history:
+                                    # Create some demo data for visualization
+                                    demo_data = {
+                                        'timestamp': datetime.now(),
+                                        'stress_level': 7.0,
+                                        'heart_rate': 85,
+                                        'hrv': 45,
+                                        'respiratory_rate': 16,
+                                        'sleep_score': 75,
+                                        'body_temperature': 98.6,
+                                        'source': 'demo'
+                                    }
+                                    st.session_state.stress_history.append(demo_data)
+                                    st.session_state.stress_level = 7.0
+                                st.info("Demo stress data is being displayed. Connect a wearable device for real biometric data.")
+                                st.rerun()
             
             # 2. Personal Stress Patterns Summary (right after current stress level)
             st.markdown("---")
