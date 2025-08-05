@@ -684,6 +684,35 @@ def main():
                         <p style="margin: 0; line-height: 1.4;">Generate stress data or connect your wearable device to start your wellness journey</p>
                     </div>
                     """, unsafe_allow_html=True)
+                    
+                    # Center the "Ready to Begin" generate button
+                    btn_left_ready, btn_center_ready, btn_right_ready = st.columns([1, 2, 1])
+                    with btn_center_ready:
+                        if st.button("⚡ Generate Stress Data Now", key="ready_to_begin_btn", type="primary"):
+                            with st.spinner("Generating your stress data..."):
+                                try:
+                                    update_stress_data()
+                                    st.success("Stress data generated successfully!")
+                                    time.sleep(1)
+                                    st.rerun()
+                                except Exception as e:
+                                    print(f"Error generating stress data: {e}")
+                                    # Generate demo data
+                                    if not st.session_state.stress_history:
+                                        demo_data = {
+                                            'timestamp': datetime.now(),
+                                            'stress_level': 7.0,
+                                            'heart_rate': 85,
+                                            'hrv': 45,
+                                            'respiratory_rate': 16,
+                                            'sleep_score': 75,
+                                            'body_temperature': 98.6,
+                                            'source': 'demo'
+                                        }
+                                        st.session_state.stress_history.append(demo_data)
+                                        st.session_state.stress_level = 7.0
+                                    st.info("Demo stress data is being displayed. Connect a wearable device for real biometric data.")
+                                    st.rerun()
                 
                 # Last refresh time
                 if st.session_state.last_refresh:
