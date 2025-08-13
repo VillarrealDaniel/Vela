@@ -1,6 +1,6 @@
 """
-Supabase Client for Teacher Stress Monitor - Updated for Profiles Architecture
-Handles authentication and data synchronization with proper auth.users integration
+Supabase Client and Database Management for Teacher Stress Monitor
+Handles authentication, database operations, and real-time sync
 """
 
 import os
@@ -184,37 +184,23 @@ class SupabaseManager:
             return False, f"Failed to delete account: {str(e)}"
     
     def get_current_user(self) -> Optional[Dict[str, Any]]:
-        """Get current authenticated user - handles both users and profiles table"""
+        """Get current authenticated user"""
         if not self.is_available() or not self.user:
             return None
             
         try:
-            # First try the new profiles table (proper Supabase architecture)
-            try:
-                result = self.supabase.table("profiles").select("*").eq("id", self.user.id).execute()
-                if result.data:
-                    logger.info("Using profiles table (proper Supabase auth)")
-                    return result.data[0]
-            except Exception as e:
-                logger.info(f"Profiles table not available: {e}")
-            
-            # Fallback to old users table (legacy architecture)
-            try:
-                result = self.supabase.table("users").select("*").eq("id", self.user.id).execute()
-                if result.data:
-                    logger.info("Using users table (legacy architecture)")
-                    return result.data[0]
-            except Exception as e:
-                logger.error(f"Users table error: {e}")
-            
+            # Get user profile from users table
+            result = self.supabase.table("users").select("*").eq("id", self.user.id).execute()
+            if result.data:
+                return result.data[0]
             return None
             
         except Exception as e:
-            logger.error(f"Get current user error: {e}")
+            logger.error(f"Get user error: {e}")
             return None
     
     def _create_user_profile(self, user, user_data: Dict[str, Any]):
-        """Create user profile - tries profiles table first, falls back to users table"""
+        """Create user profile in the users table"""
         try:
             # Basic profile data that should exist in most schemas
             profile_data = {
@@ -233,17 +219,8 @@ class SupabaseManager:
             if user_data.get("grade_level"):
                 profile_data["grade_level"] = user_data["grade_level"]
             
-            # Try profiles table first (proper Supabase architecture)
-            try:
-                self.supabase.table("profiles").insert(profile_data).execute()
-                logger.info(f"User profile created in profiles table for {user.email}")
-                return
-            except Exception as e:
-                logger.info(f"Profiles table not available, trying users table: {e}")
-            
-            # Fallback to users table (legacy)
             self.supabase.table("users").insert(profile_data).execute()
-            logger.info(f"User profile created in users table for {user.email}")
+            logger.info(f"User profile created for {user.email}")
             
         except Exception as e:
             logger.error(f"Failed to create user profile: {e}")
@@ -274,30 +251,17 @@ class SupabaseManager:
             logger.error(f"Failed to log user activity: {e}")
     
     def update_analytics_consent(self, user_id: str, analytics_consent: bool, data_sharing_consent: bool) -> tuple[bool, str]:
-        """Update user's analytics and data sharing consent - handles both table structures"""
+        """Update user's analytics and data sharing consent"""
         if not self.is_available():
             return False, "Supabase not configured"
             
         try:
-            consent_data = {
+            result = self.supabase.table("users").update({
                 "analytics_consent": analytics_consent,
                 "data_sharing_consent": data_sharing_consent,
-                "consent_updated_at": datetime.now(timezone.utc).isoformat(),
-                "updated_at": datetime.now(timezone.utc).isoformat()
-            }
+                "consent_updated_at": datetime.now(timezone.utc).isoformat()
+            }).eq("id", user_id).execute()
             
-            # Try profiles table first (proper Supabase architecture)
-            try:
-                result = self.supabase.table("profiles").update(consent_data).eq("id", user_id).execute()
-                if result.data:
-                    logger.info("Consent updated in profiles table")
-                    return True, "Consent preferences updated successfully"
-            except Exception as e:
-                logger.info(f"Profiles table update failed, trying users table: {e}")
-            
-            # Fallback to users table (legacy)
-            result = self.supabase.table("users").update(consent_data).eq("id", user_id).execute()
-            logger.info("Consent updated in users table")
             return True, "Consent preferences updated successfully"
             
         except Exception as e:
@@ -305,7 +269,7 @@ class SupabaseManager:
             return False, f"Failed to update consent: {str(e)}"
     
     def sync_stress_readings(self, stress_data: List[Dict[str, Any]]) -> tuple[bool, str]:
-        """Sync stress readings to Supabase - handles both old and new table structure"""
+        """Sync stress readings to Supabase"""
         if not self.is_available() or not self.user:
             return False, "Not authenticated"
             
