@@ -1,6 +1,6 @@
 """
-Supabase Client and Database Management for Teacher Stress Monitor
-Handles authentication, database operations, and real-time sync
+Supabase Client for Teacher Stress Monitor - Updated for Profiles Architecture
+Handles authentication and data synchronization with proper auth.users integration
 """
 
 import os
@@ -184,12 +184,20 @@ class SupabaseManager:
             return False, f"Failed to delete account: {str(e)}"
     
     def get_current_user(self) -> Optional[Dict[str, Any]]:
-        """Get current authenticated user"""
+        """Get current authenticated user - handles both users and profiles table"""
         if not self.is_available() or not self.user:
             return None
             
         try:
-            # Get user profile from users table
+            # First try the new profiles table
+            try:
+                result = self.supabase.table("profiles").select("*").eq("id", self.user.id).execute()
+                if result.data:
+                    return result.data[0]
+            except:
+                pass  # profiles table doesn't exist yet, try users table
+            
+            # Fallback to old users table
             result = self.supabase.table("users").select("*").eq("id", self.user.id).execute()
             if result.data:
                 return result.data[0]
@@ -269,7 +277,7 @@ class SupabaseManager:
             return False, f"Failed to update consent: {str(e)}"
     
     def sync_stress_readings(self, stress_data: List[Dict[str, Any]]) -> tuple[bool, str]:
-        """Sync stress readings to Supabase"""
+        """Sync stress readings to Supabase - handles both old and new table structure"""
         if not self.is_available() or not self.user:
             return False, "Not authenticated"
             
