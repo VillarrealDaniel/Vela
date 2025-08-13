@@ -189,26 +189,32 @@ class SupabaseManager:
             return None
             
         try:
-            # First try the new profiles table
+            # First try the new profiles table (proper Supabase architecture)
             try:
                 result = self.supabase.table("profiles").select("*").eq("id", self.user.id).execute()
                 if result.data:
+                    logger.info("Using profiles table (proper Supabase auth)")
                     return result.data[0]
-            except:
-                pass  # profiles table doesn't exist yet, try users table
+            except Exception as e:
+                logger.info(f"Profiles table not available: {e}")
             
-            # Fallback to old users table
-            result = self.supabase.table("users").select("*").eq("id", self.user.id).execute()
-            if result.data:
-                return result.data[0]
+            # Fallback to old users table (legacy architecture)
+            try:
+                result = self.supabase.table("users").select("*").eq("id", self.user.id).execute()
+                if result.data:
+                    logger.info("Using users table (legacy architecture)")
+                    return result.data[0]
+            except Exception as e:
+                logger.error(f"Users table error: {e}")
+            
             return None
             
         except Exception as e:
-            logger.error(f"Get user error: {e}")
+            logger.error(f"Get current user error: {e}")
             return None
     
     def _create_user_profile(self, user, user_data: Dict[str, Any]):
-        """Create user profile in the users table"""
+        """Create user profile - tries profiles table first, falls back to users table"""
         try:
             # Basic profile data that should exist in most schemas
             profile_data = {
@@ -227,8 +233,17 @@ class SupabaseManager:
             if user_data.get("grade_level"):
                 profile_data["grade_level"] = user_data["grade_level"]
             
+            # Try profiles table first (proper Supabase architecture)
+            try:
+                self.supabase.table("profiles").insert(profile_data).execute()
+                logger.info(f"User profile created in profiles table for {user.email}")
+                return
+            except Exception as e:
+                logger.info(f"Profiles table not available, trying users table: {e}")
+            
+            # Fallback to users table (legacy)
             self.supabase.table("users").insert(profile_data).execute()
-            logger.info(f"User profile created for {user.email}")
+            logger.info(f"User profile created in users table for {user.email}")
             
         except Exception as e:
             logger.error(f"Failed to create user profile: {e}")
@@ -259,17 +274,30 @@ class SupabaseManager:
             logger.error(f"Failed to log user activity: {e}")
     
     def update_analytics_consent(self, user_id: str, analytics_consent: bool, data_sharing_consent: bool) -> tuple[bool, str]:
-        """Update user's analytics and data sharing consent"""
+        """Update user's analytics and data sharing consent - handles both table structures"""
         if not self.is_available():
             return False, "Supabase not configured"
             
         try:
-            result = self.supabase.table("users").update({
+            consent_data = {
                 "analytics_consent": analytics_consent,
                 "data_sharing_consent": data_sharing_consent,
-                "consent_updated_at": datetime.now(timezone.utc).isoformat()
-            }).eq("id", user_id).execute()
+                "consent_updated_at": datetime.now(timezone.utc).isoformat(),
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }
             
+            # Try profiles table first (proper Supabase architecture)
+            try:
+                result = self.supabase.table("profiles").update(consent_data).eq("id", user_id).execute()
+                if result.data:
+                    logger.info("Consent updated in profiles table")
+                    return True, "Consent preferences updated successfully"
+            except Exception as e:
+                logger.info(f"Profiles table update failed, trying users table: {e}")
+            
+            # Fallback to users table (legacy)
+            result = self.supabase.table("users").update(consent_data).eq("id", user_id).execute()
+            logger.info("Consent updated in users table")
             return True, "Consent preferences updated successfully"
             
         except Exception as e:
