@@ -675,7 +675,7 @@ def main():
                         padding: 24px;
                         color: #1a5928;
                         text-align: center;
-                        margin: 16px 0;
+                        margin: 16px auto;
                         border: 1px solid rgba(52, 168, 83, 0.2);
                         max-width: 300px;
                     ">
