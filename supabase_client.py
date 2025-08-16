@@ -98,6 +98,33 @@ class SupabaseManager:
             else:
                 return False, f"Sign up failed: {error_msg}"
     
+    def test_simple_sign_up_and_insert(self, email: str, password: str) -> tuple[bool, str]:
+        """Test simple Supabase sign up and stress reading insertion"""
+        if not self.is_available():
+            return False, "Supabase not configured"
+            
+        try:
+            # Simple sign up without extra options
+            response = self.supabase.auth.sign_up({"email": email, "password": password})
+            
+            if response.user:
+                # Insert one row into stress_readings table
+                insert_result = self.supabase.table("stress_readings").insert({
+                    "user_id": response.user.id, 
+                    "stress_level": 5
+                }).execute()
+                
+                if insert_result.data:
+                    return True, f"Success! User {response.user.id} created and stress reading inserted"
+                else:
+                    return False, "User created but stress reading insertion failed"
+            else:
+                return False, "Failed to create user"
+                
+        except Exception as e:
+            logger.error(f"Test sign up error: {e}")
+            return False, f"Test failed: {str(e)}"
+    
     def sign_in_with_google(self) -> tuple[bool, str]:
         """Sign in with Google OAuth (setup for future implementation)"""
         if not self.is_available():
