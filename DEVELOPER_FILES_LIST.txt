@@ -1,0 +1,25 @@
+FILES TO SHARE WITH DEVELOPER (10 files total)
+
+ESSENTIAL CODE FILES (8):
+✅ supabase_client.py
+✅ auth_manager.py  
+✅ db_setup.py
+✅ app.py
+✅ url_config.py
+✅ sync_manager.py
+✅ user_management.py
+✅ pyproject.toml
+
+SQL SCHEMA FILES (2):
+✅ supabase_setup.sql
+✅ supabase_fixed_schema.sql
+
+DOCUMENTATION FILES (4):
+✅ README_DEVELOPER.md
+✅ SUPABASE_DEVELOPER_BRIEF.md
+✅ DEVELOPMENT.md
+✅ replit.md
+
+TOTAL: 14 files (not all 41+ files in the project)
+
+METHOD: Export project as ZIP or download these specific files
