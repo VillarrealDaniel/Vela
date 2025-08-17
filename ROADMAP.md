@@ -2,6 +2,15 @@
 
 This document outlines the future development plans for the Teacher Stress Monitor application, organized by priority and timeline.
 
+## Critical Issues (Immediate)
+
+### Supabase Database Architecture Problems
+- **RLS Policy Violations** - User profile creation fails due to Row Level Security policy conflicts
+- **Schema Migration Failures** - Cannot fix database structure due to "relation 'users' already exists" (ERROR 42P07)
+- **Missing Database Columns** - Schema mismatches causing data sync failures (timestamp, ai_analysis columns)
+- **Silent Form Failures** - No user feedback when profile saves fail, creating poor user experience
+- **Requires Manual Supabase Console Access** - Issues cannot be resolved remotely through code changes
+
 ## Short-Term (Next 2-4 Weeks)
 
 ### High Priority

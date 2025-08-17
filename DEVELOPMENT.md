@@ -40,6 +40,38 @@ This document outlines the development process, current tasks, and guidelines fo
 - Clean up or archive completed items
 - Identify emerging patterns that might suggest larger refactoring needs
 
+## Critical Issues Blocking Production
+
+### [CRITICAL] P0 - Supabase Database Architecture Problems
+**Status**: [BLOCKED - Requires Manual Intervention]
+
+**Issues Summary**:
+1. **RLS Policy Violations** 
+   - Error: `'new row violates row-level security policy for table "users"'`
+   - Profile form saves fail silently, users cannot complete registration
+   
+2. **Migration System Failure**
+   - Error: `ERROR 42P07: relation 'users' already exists`
+   - Cannot run database migrations to fix security policies
+   - Conflict between Supabase auth.users and custom users table
+
+3. **Schema Mismatches**
+   - Missing columns: `stress_readings.timestamp`, `journal_entries.ai_analysis`
+   - Data sync operations fail with column not found errors
+   
+4. **UI Feedback Failures**
+   - Forms submit but show no success/failure messages
+   - Users have no indication whether data was saved
+
+**Root Cause**: Database security architecture conflicts that cannot be resolved through code changes alone
+
+**Resolution Requirements**: 
+- Manual access to Supabase console needed
+- Database schema reconciliation required
+- RLS policy redesign necessary
+
+**Workaround**: Added `test_simple_sign_up_and_insert()` method for database connectivity testing
+
 ## Current Tasks
 
 ### Recently Completed
