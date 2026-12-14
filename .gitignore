@@ -52,10 +52,21 @@ user_data/
 
 # API keys and secrets
 .secret-*
+.api_token.json
 
 # JWT tokens
 token.json
 tokens/
+
+# Local JSON data stores (personal/user data)
+local_users.json
+journal_entries.json
+user_preferences.json
+user_roles.json
+recommendation_history.json
+analysis_cache.json
+analysis_state.json
+backup/
 
 # Pytest
 .coverage
